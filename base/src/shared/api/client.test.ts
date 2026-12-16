@@ -86,3 +86,24 @@ it('gắn Authorization khi có token', async () => {
   await apiFetch('/me')
   expect(lastHeaders().get('Authorization')).toBe('Bearer abc')
 })
+
+it('200 nhưng body không phải JSON (SPA fallback trả index.html) thành ApiError', async () => {
+  fetchMock.mockResolvedValue(
+    new Response('<!doctype html><html></html>', {
+      status: 200,
+      headers: { 'Content-Type': 'text/html' },
+    }),
+  )
+  await expect(apiFetch('/trips')).rejects.toMatchObject({
+    name: 'ApiError',
+    status: 200,
+    title: 'Phản hồi không hợp lệ từ máy chủ',
+  })
+})
+
+it('200 với JSON hỏng thành ApiError', async () => {
+  fetchMock.mockResolvedValue(
+    new Response('{bad', { status: 200, headers: { 'Content-Type': 'application/json' } }),
+  )
+  await expect(apiFetch('/trips')).rejects.toMatchObject({ name: 'ApiError', status: 200 })
+})

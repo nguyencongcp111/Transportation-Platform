@@ -39,7 +39,16 @@ export async function apiFetch<T>(path: string, options: ApiRequestOptions = {})
   if (!response.ok) throw await toApiError(response)
 
   const text = await response.text()
-  return (text ? JSON.parse(text) : undefined) as T
+  if (!text) return undefined as T
+
+  // A non-JSON success usually means /api is not routed (the SPA fallback served index.html).
+  const contentType = response.headers.get('Content-Type') ?? ''
+  try {
+    if (!contentType.includes('json')) throw new SyntaxError('Not JSON')
+    return JSON.parse(text) as T
+  } catch {
+    throw new ApiError({ status: response.status, title: 'Phản hồi không hợp lệ từ máy chủ' })
+  }
 }
 
 async function toApiError(response: Response): Promise<ApiError> {

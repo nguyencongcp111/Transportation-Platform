@@ -5,11 +5,20 @@ import { createRoot } from 'react-dom/client'
 import { RouterProvider } from 'react-router'
 import { AppProviders } from '@/app/AppProviders'
 import { router } from '@/app/router'
+import { getStartupError } from '@/app/startup'
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <AppProviders>
-      <RouterProvider router={router} />
-    </AppProviders>
-  </StrictMode>,
-)
+const rootElement = document.getElementById('root')!
+const startupError = getStartupError(import.meta.env)
+
+if (startupError) {
+  // Fail loudly at startup instead of later inside a lazy-loaded area.
+  rootElement.textContent = `Lỗi cấu hình: ${startupError}`
+} else {
+  createRoot(rootElement).render(
+    <StrictMode>
+      <AppProviders>
+        <RouterProvider router={router} />
+      </AppProviders>
+    </StrictMode>,
+  )
+}

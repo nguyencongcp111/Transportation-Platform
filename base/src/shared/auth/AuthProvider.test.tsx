@@ -25,3 +25,14 @@ it('useAuth ngoài provider báo lỗi', () => {
   vi.spyOn(console, 'error').mockImplementation(() => {})
   expect(() => renderHook(() => useAuth())).toThrow('useAuth phải nằm trong AuthProvider')
 })
+
+it('khi tắt mock auth: không khôi phục, không đăng nhập được', () => {
+  sessionStorage.setItem(MOCK_AUTH_STORAGE_KEY, JSON.stringify(createMockUser('admin')))
+  const { result } = renderHook(() => useAuth(), {
+    wrapper: ({ children }) => <AuthProvider mockAuthEnabled={false}>{children}</AuthProvider>,
+  })
+  expect(result.current.mockAuthEnabled).toBe(false)
+  expect(result.current.user).toBeNull()
+  act(() => result.current.signInAs('admin'))
+  expect(result.current.user).toBeNull()
+})

@@ -78,4 +78,50 @@ describe('ranh giới import', () => {
     ).toEqual([])
     expect(await ruleIds("void import('./AdminLayout')\n", 'src/areas/admin/x.ts')).toEqual([])
   })
+
+  it.each([
+    "import '@/./areas/customer/routes'\n",
+    "import '@//areas/customer/routes'\n",
+    "import '@/areas\\\\customer\\\\routes'\n",
+    'void import(`@/areas/customer/routes`)\n',
+    "const p = 'x'\nvoid import(p)\n",
+    "type R = typeof import('@/areas/customer/routes')\n",
+    "type A = typeof import('@/app/routes')\n",
+    "void import.meta.glob('@/areas/customer/**')\n",
+  ])('chặn cách lách từ area: %s', async (code) => {
+    const ids = await ruleIds(code, 'src/areas/admin/x.ts')
+    expect(
+      ids.some((id) => id?.endsWith('no-restricted-imports') || id === 'no-restricted-syntax'),
+    ).toBe(true)
+  })
+
+  it.each(["import '@/./app/routes'\n", "import '@/test/render'\n", "import '@/main'\n"])(
+    'chặn cách lách từ shared: %s',
+    async (code) => {
+      const ids = await ruleIds(code, 'src/shared/x.ts')
+      expect(
+        ids.some((id) => id?.endsWith('no-restricted-imports') || id === 'no-restricted-syntax'),
+      ).toBe(true)
+    },
+  )
+
+  it('file test trong area/shared vẫn dùng được @/test', async () => {
+    expect(await ruleIds("import '@/test/render'\n", 'src/shared/x.test.tsx')).toEqual([])
+    expect(await ruleIds("import '@/test/render'\n", 'src/areas/admin/x.test.tsx')).toEqual([])
+  })
+
+  it('file test vẫn bị chặn import area khác', async () => {
+    expect(await ruleIds("import '@/areas/customer/x'\n", 'src/areas/admin/x.test.tsx')).toContain(
+      'no-restricted-imports',
+    )
+  })
+
+  it('áp dụng cho cả .mts và .js', async () => {
+    expect(await ruleIds("import '@/areas/customer/x'\n", 'src/areas/admin/x.mts')).toContain(
+      'no-restricted-imports',
+    )
+    expect(await ruleIds("import '@/areas/customer/x'\n", 'src/areas/admin/x.js')).toContain(
+      'no-restricted-imports',
+    )
+  })
 })

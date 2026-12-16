@@ -5,7 +5,7 @@ import { safeRedirect } from '@/app/safeRedirect'
 
 // Mock sign-in for development and testing only. Not a security mechanism.
 export function LoginPage() {
-  const { signInAs } = useAuth()
+  const { signInAs, mockAuthEnabled } = useAuth()
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
 
@@ -20,14 +20,20 @@ export function LoginPage() {
         <Title order={1} size="h2">
           Đăng nhập (giả lập)
         </Title>
-        <Alert color="yellow">
-          Chỉ dùng cho phát triển và kiểm thử. Đây không phải cơ chế bảo mật.
-        </Alert>
-        {ROLES.map((role) => (
-          <Button key={role} variant="default" size="md" onClick={() => handleSignIn(role)}>
-            {roleLabel[role]}
-          </Button>
-        ))}
+        {!mockAuthEnabled ? (
+          <Alert color="gray">Đăng nhập giả lập đã bị tắt ở bản build này.</Alert>
+        ) : (
+          <>
+            <Alert color="yellow">
+              Chỉ dùng cho phát triển và kiểm thử. Đây không phải cơ chế bảo mật.
+            </Alert>
+            {ROLES.map((role) => (
+              <Button key={role} variant="default" size="md" onClick={() => handleSignIn(role)}>
+                {roleLabel[role]}
+              </Button>
+            ))}
+          </>
+        )}
       </Stack>
     </Container>
   )

@@ -51,3 +51,19 @@ it('lỗi mutation hiện notification đúng một lần', async () => {
   expect(await screen.findByText('Bạn không có quyền thực hiện thao tác này.')).toBeInTheDocument()
   expect(screen.getAllByText('Bạn không có quyền thực hiện thao tác này.')).toHaveLength(1)
 })
+
+it('nhiều query cùng lỗi chỉ hiện một notification', async () => {
+  vi.spyOn(console, 'error').mockImplementation(() => {})
+  const fail = () => Promise.reject(new ApiError({ status: 404, title: 'Not Found' }))
+  function Probe() {
+    useQuery({ queryKey: ['a'], queryFn: fail })
+    useQuery({ queryKey: ['b'], queryFn: fail })
+    useQuery({ queryKey: ['c'], queryFn: fail })
+    return null
+  }
+  renderWithProviders(<Probe />)
+  expect(await screen.findByText('Not Found')).toBeInTheDocument()
+  // give the other failures time to (not) add toasts
+  await new Promise((r) => setTimeout(r, 50))
+  expect(screen.getAllByText('Not Found')).toHaveLength(1)
+})

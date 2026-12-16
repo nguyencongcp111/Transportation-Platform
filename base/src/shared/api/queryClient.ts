@@ -12,9 +12,11 @@ function shouldRetry(failureCount: number, error: unknown): boolean {
 }
 
 // The single place where API errors are reported to the user and logged.
+// Identical toasts share an id, so N failing queries (e.g. backend down) show one toast.
 function reportError(title: string, error: unknown) {
+  const message = getErrorMessage(error)
   logger.error(title, error)
-  notifications.show({ color: 'red', title, message: getErrorMessage(error) })
+  notifications.show({ id: `api-error:${title}:${message}`, color: 'red', title, message })
 }
 
 export function createQueryClient(): QueryClient {
