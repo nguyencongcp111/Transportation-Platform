@@ -1,0 +1,35 @@
+.root {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+  background: var(--mantine-color-gray-0);
+}
+
+.topBar {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--mantine-spacing-sm);
+  padding: var(--mantine-spacing-sm) var(--mantine-spacing-md);
+  padding-top: calc(var(--mantine-spacing-sm) + env(safe-area-inset-top));
+  border-bottom: 1px solid var(--mantine-color-default-border);
+  background: var(--mantine-color-body);
+}
+
+.main {
+  flex: 1;
+  padding: var(--mantine-spacing-md);
+}
+
+/* Large primary action at thumb reach, above the iPhone home indicator. */
+.actionBar {
+  position: sticky;
+  bottom: 0;
+  padding: var(--mantine-spacing-md);
+  padding-bottom: calc(var(--mantine-spacing-md) + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--mantine-color-default-border);
+  background: var(--mantine-color-body);
+}

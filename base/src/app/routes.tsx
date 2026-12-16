@@ -1,6 +1,7 @@
 import type { RouteObject } from 'react-router'
 import { adminRoutes } from '@/areas/admin/routes'
 import { customerRoutes } from '@/areas/customer/routes'
+import { driverRoutes } from '@/areas/driver/routes'
 import { providerRoutes } from '@/areas/provider/routes'
 import { supportRoutes } from '@/areas/support/routes'
 import { FullPageLoader } from '@/shared/ui'
@@ -23,6 +24,12 @@ export const routes: RouteObject[] = [
         element: <RequireRole allow={['provider']} />,
         errorElement: <RouteErrorPage />,
         children: [providerRoutes],
+      },
+      {
+        path: 'driver',
+        element: <RequireRole allow={['driver']} />,
+        errorElement: <RouteErrorPage />,
+        children: [driverRoutes],
       },
       {
         path: 'admin',

@@ -61,3 +61,15 @@ it('đăng xuất về login', async () => {
   await user.click(await screen.findByRole('button', { name: 'Đăng xuất' }))
   expect(await screen.findByText('Đăng nhập (giả lập)')).toBeInTheDocument()
 })
+
+it('/driver cho tài xế', async () => {
+  renderRoute('/driver', { signedInAs: 'driver' })
+  expect(await screen.findByText('Chưa có chuyến nào')).toBeInTheDocument()
+  expect(screen.getByText('Tài xế')).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Sẵn sàng nhận chuyến (sắp có)' })).toBeDisabled()
+})
+
+it('/driver sai vai trò → 403', async () => {
+  renderRoute('/driver', { signedInAs: 'customer' })
+  expect(await screen.findByText('Không có quyền truy cập')).toBeInTheDocument()
+})
