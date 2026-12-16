@@ -1,8 +1,16 @@
-# Transportation Platform – Web (Vite Base Project)
+# Transportation Platform – Web
 
-Nền tảng frontend cho 5 khu vực người dùng: Customer, Provider, Driver, Admin, Supporter.
-Chưa có chức năng nghiệp vụ. Các quyết định kỹ thuật và những việc được trì hoãn nằm trong
-[`docs/superpowers/specs/2026-12-16-vite-base-project-design.md`](../docs/superpowers/specs/2026-12-16-vite-base-project-design.md).
+Frontend cho 5 khu vực người dùng: Customer, Provider, Driver, Admin, Supporter. Các quyết định kỹ thuật
+nền tảng và những việc được trì hoãn nằm trong
+[`docs/superpowers/specs/2026-12-16-vite-base-project-design.md`](../docs/superpowers/specs/2026-12-16-vite-base-project-design.md);
+luồng đặt vé xe khách trong
+[`docs/coach-booking-design-plan/coach-booking-design.md`](../docs/coach-booking-design-plan/coach-booking-design.md).
+
+Đến Sprint 1 có: đăng ký, đăng nhập, hồ sơ và đổi mật khẩu, chuyển khu vực theo vai trò; tìm chuyến xe khách,
+danh sách kết quả và chi tiết chuyến (không cần đăng nhập).
+
+Chạy cùng backend (`base-backend`, xem README ở đó): `npm run dev` proxy `/api` tới API Gateway ở cổng 8080.
+Tài khoản mẫu ở profile `local` của backend: `customer@demo.local`, `provider@demo.local`, … mật khẩu `Demo@12345`.
 
 ## Yêu cầu
 
@@ -30,11 +38,10 @@ npm run verify    # typecheck + lint + format:check + test + build
 
 ## Biến môi trường
 
-| Biến                    | Ở đâu                                        | Ý nghĩa                                                                                  |
-| ----------------------- | -------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| `VITE_API_BASE_URL`     | `.env`, `.env.production`                    | Base URL của API (mặc định `/api`); thiếu thì app hiện "Lỗi cấu hình" ngay khi khởi động |
-| `VITE_ENABLE_MOCK_AUTH` | `.env` (`true`), `.env.production` (`false`) | Bật đăng nhập giả lập tại `/login`; chỉ giá trị `true` mới bật                           |
-| `API_PROXY_TARGET`      | `.env.development`                           | Đích của proxy `/api` khi chạy `npm run dev` (không lộ ra trình duyệt)                   |
+| Biến                | Ở đâu                     | Ý nghĩa                                                                                  |
+| ------------------- | ------------------------- | ---------------------------------------------------------------------------------------- |
+| `VITE_API_BASE_URL` | `.env`, `.env.production` | Base URL của API (mặc định `/api`); thiếu thì app hiện "Lỗi cấu hình" ngay khi khởi động |
+| `API_PROXY_TARGET`  | `.env.development`        | Đích của proxy `/api` khi chạy `npm run dev` (không lộ ra trình duyệt)                   |
 
 - Ghi đè trên máy cá nhân bằng `.env.local` (không commit). Xem `.env.example`.
 - **Mọi biến `VITE_*` đều nằm trong bundle gửi xuống trình duyệt: không bao giờ đặt secret.**
@@ -71,17 +78,43 @@ src/
      hiện chi tiết kỹ thuật của lỗi máy chủ.
    - Notification và log lỗi chỉ phát ra từ `QueryCache`/`MutationCache` của TanStack Query.
      Component không tự gọi `notifications.show` cho lỗi API. Thông báo giống hệt nhau dùng chung
-     `id`, nên nhiều query cùng lỗi chỉ hiện một thông báo.
+     `id`, nên nhiều query cùng lỗi chỉ hiện một thông báo. Query mà trang tự hiển thị trạng thái lỗi
+     (ví dụ kết quả tìm chuyến, chi tiết chuyến) đặt `meta: { errorHandledByPage: true }` để không hiện
+     thêm thông báo.
+   - Lỗi nghiệp vụ hiển thị tiếng Việt theo `ApiError.code` (ví dụ `authErrorMessage` cho
+     `INVALID_CREDENTIALS`, `EMAIL_ALREADY_EXISTS`); `detail` tiếng Anh của backend không hiện ra.
    - Không retry lỗi 4xx; lỗi mạng và 5xx retry tối đa 2 lần.
 
-## Đăng nhập giả lập
+## Phiên đăng nhập
 
-Vào `/login` để chọn một trong 5 vai trò; lựa chọn được giữ trong `sessionStorage` của phiên
-trình duyệt. **Chỉ dùng cho phát triển và kiểm thử:** bản build production tắt hẳn (không ai đăng
-nhập được) trừ khi đặt `VITE_ENABLE_MOCK_AUTH=true`, ví dụ trong `.env.production.local` để thử
-`npm run preview` trên máy. `RequireRole` chỉ điều hướng giao diện,
-không phải cơ chế bảo mật: backend luôn phải tự kiểm tra quyền. Khi tích hợp auth thật, thay phần
-thân `AuthProvider` và giữ nguyên `AuthContextValue`.
+- `/login`, `/register`; sau đăng nhập về trang chủ của vai trò ưu tiên
+  (`admin` > `supporter` > `provider` > `driver` > `customer`), hoặc về `redirectTo` nếu có.
+- Access token (15 phút) **chỉ nằm trong bộ nhớ** (`shared/auth/tokenStore.ts`), không ghi vào
+  `localStorage`/`sessionStorage`. Refresh token nằm trong cookie `tp_refresh` `HttpOnly` do backend đặt,
+  JavaScript không đọc được.
+- Tải lại trang → `AuthProvider` gọi `POST /api/auth/refresh` để khôi phục phiên. `apiFetch` gặp `401` thì làm
+  mới một lần rồi gửi lại request; làm mới thất bại → về `/login?redirectTo=...`.
+- Refresh token xoay vòng mỗi lần dùng, nên mọi lần làm mới đi qua `refreshSession` (`shared/auth/session.ts`):
+  một request cho mỗi tab (single-flight) và khoá Web Locks `tp-auth-refresh` giữa các tab, để hai tab mở cùng
+  lúc không dùng lại cùng một token (backend sẽ coi là bị đánh cắp và thu hồi mọi phiên).
+- `AuthUser.roles` là mảng; `RequireRole` cho vào nếu có ít nhất một vai trò được phép. Người có nhiều vai trò
+  chuyển khu vực bằng menu trên header (`AreaSwitcher`). `RequireRole` chỉ điều hướng giao diện: backend luôn
+  tự kiểm tra quyền.
+- Test dùng backend giả `stubAuthServer` (`src/test/authServer.ts`) và `renderRoute(path, { signedInAs })`
+  (`src/test/render.tsx`).
+
+## Trang
+
+| Đường dẫn                                        | Quyền                                                | Nội dung                                                                        |
+| ------------------------------------------------ | ---------------------------------------------------- | ------------------------------------------------------------------------------- |
+| `/`                                              | công khai                                            | Trang chủ khách hàng: form tìm chuyến (điểm đi/đến có gợi ý, ngày đi, số khách) |
+| `/search?origin=&destination=&date=&passengers=` | công khai                                            | Kết quả tìm chuyến, "Xem thêm", số ghế trống hoặc "Chưa rõ số ghế trống"        |
+| `/trips/:tripId?origin=&destination=`            | công khai                                            | Chi tiết chuyến: nhà xe, giờ đi/đến, giá theo hạng ghế, điểm đón/trả            |
+| `/login`, `/register`                            | công khai                                            | Đăng nhập, đăng ký                                                              |
+| `/account`                                       | đã đăng nhập (chưa đăng nhập thì hiện nút đăng nhập) | Hồ sơ, đổi mật khẩu, đăng xuất                                                  |
+| `/provider`, `/driver`, `/admin`, `/support`     | theo vai trò                                         | Khu vực của từng vai trò (chưa có nghiệp vụ)                                    |
+
+Ngày giờ hiển thị theo múi giờ `Asia/Ho_Chi_Minh` (`shared/lib/format.ts`), tiền theo VND.
 
 ## Ghi chú phiên bản
 

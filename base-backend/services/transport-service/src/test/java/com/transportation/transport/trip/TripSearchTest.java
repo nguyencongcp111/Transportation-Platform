@@ -180,4 +180,17 @@ class TripSearchTest {
         search(catalog.stopA, catalog.stopC, "2026-12-17", 1, "&size=100").andExpect(jsonPath("$.totalElements").value(250));
         assertThat(booking.requestsTo("/internal/inventory/availability/batch")).hasSize(2);
     }
+
+    @Test
+    void forwardsRequestIdAndInternalTokenToBooking() throws Exception {
+        catalog.trip(Instant.parse("2026-12-17T01:00:00Z"), "ON_SALE");
+        mvc.perform(get("/api/trips/search?originStopId={o}&destinationStopId={d}&date=2026-12-17",
+                        catalog.stopA, catalog.stopC).header("X-Request-Id", "trace-search-1"))
+                .andExpect(status().isOk());
+        var calls = booking.requestsTo("/internal/inventory/availability/batch");
+        assertThat(calls).hasSize(1);
+        assertThat(calls.getFirst().headers())
+                .containsEntry("x-request-id", "trace-search-1")
+                .containsKey("x-internal-token");
+    }
 }
