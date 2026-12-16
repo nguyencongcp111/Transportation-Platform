@@ -1,0 +1,7 @@
+# Local development against the PostgreSQL started by base-backend/docker-compose.yml.
+# The password has no default on purpose: set IDENTITY_DB_PASSWORD (same value as in .env).
+spring:
+  datasource:
+    url: ${IDENTITY_DB_URL:jdbc:postgresql://localhost:5433/identity_db}
+    username: ${IDENTITY_DB_USERNAME:identity_user}
+    password: ${IDENTITY_DB_PASSWORD}

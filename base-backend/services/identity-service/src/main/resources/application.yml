@@ -1,6 +1,20 @@
 spring:
   application:
     name: identity-service
+  profiles:
+    # Running the app by hand uses "local"; automated tests activate "test".
+    default: local
+  jpa:
+    open-in-view: false
+    hibernate:
+      # Flyway owns the schema; Hibernate only checks that mappings match it.
+      ddl-auto: validate
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+  jackson:
+    time-zone: UTC
 
 server:
   port: 8081

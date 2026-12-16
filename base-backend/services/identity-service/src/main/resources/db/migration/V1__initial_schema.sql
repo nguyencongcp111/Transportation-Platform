@@ -1,0 +1,3 @@
+-- Baseline of the identity-service schema (identity_db).
+-- No business tables yet: they are added from Sprint 1 through new migrations
+-- (V2__..., V3__...). Never edit a migration that has already been applied.
