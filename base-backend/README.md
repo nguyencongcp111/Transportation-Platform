@@ -37,11 +37,13 @@ Terminal 2, api-gateway:
 .\mvnw.cmd -pl api-gateway spring-boot:run
 ```
 
-Kiểm tra:
+Kiểm tra (trong PowerShell phải gõ `curl.exe`: `curl` là alias của `Invoke-WebRequest` và sẽ hỏi `Uri`):
 
 ```powershell
-curl -i http://localhost:8080/api/health/identity
+curl.exe -i http://localhost:8080/api/health/identity
 ```
+
+Kết quả mong đợi: `HTTP/1.1 200 OK`, header `X-Request-Id` và body `{"status":"UP",...}`.
 
 Frontend (`base-frontend`, `npm run dev`) gọi `/api/...` qua Vite proxy tới gateway ở cổng 8080.
 
