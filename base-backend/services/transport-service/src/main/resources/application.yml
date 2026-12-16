@@ -31,6 +31,9 @@ transport:
     internal-token: ${TRANSPORT_INTERNAL_TOKEN:}
     search-timeout: 2s
     command-timeout: 10s
+  search:
+    # Travel dates are local dates in this zone; instants are stored and exchanged in UTC.
+    zone: Asia/Ho_Chi_Minh
 
 server:
   port: 8082
