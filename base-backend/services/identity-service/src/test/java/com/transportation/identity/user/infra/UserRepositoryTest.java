@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.transportation.identity.TestcontainersConfiguration;
 import com.transportation.identity.auth.domain.RefreshToken;
+import com.transportation.identity.auth.domain.RevocationReason;
 import com.transportation.identity.auth.infra.RefreshTokenRepository;
 import com.transportation.identity.user.domain.Role;
 import com.transportation.identity.user.domain.User;
@@ -78,8 +79,8 @@ class UserRepositoryTest {
         User user = users.saveAndFlush(newUser("t@mail.com", null, Set.of(Role.CUSTOMER)));
         RefreshToken token = refreshTokens.saveAndFlush(
                 RefreshToken.create(user.getId(), "a".repeat(64), NOW.plusSeconds(3600), NOW));
-        assertThat(refreshTokens.revoke(token.getId(), NOW)).isEqualTo(1);
-        assertThat(refreshTokens.revoke(token.getId(), NOW)).isZero();
+        assertThat(refreshTokens.revoke(token.getId(), NOW, RevocationReason.LOGOUT)).isEqualTo(1);
+        assertThat(refreshTokens.revoke(token.getId(), NOW, RevocationReason.LOGOUT)).isZero();
     }
 
     @Test

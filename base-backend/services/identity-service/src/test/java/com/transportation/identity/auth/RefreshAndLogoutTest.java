@@ -102,6 +102,21 @@ class RefreshAndLogoutTest {
     }
 
     @Test
+    void loggedOutTokenDoesNotRevokeOtherSessions() throws Exception {
+        String email = "s" + UUID.randomUUID().toString().substring(0, 8) + "@mail.com";
+        // two sessions of the same user: logging one out must not revoke the other
+        MvcResult second = mvc.perform(post("/api/auth/register").contentType(APPLICATION_JSON)
+                .content("{\"email\":\"%s\",\"password\":\"Secret123\",\"fullName\":\"S\"}".formatted(email)))
+                .andReturn();
+        String other = cookieValue(mvc.perform(post("/api/auth/login").contentType(APPLICATION_JSON)
+                .content("{\"email\":\"%s\",\"password\":\"Secret123\"}".formatted(email))).andReturn());
+        String first = cookieValue(second);
+        mvc.perform(post("/api/auth/logout").cookie(new Cookie("tp_refresh", first))).andExpect(status().isNoContent());
+        mvc.perform(post("/api/auth/refresh").cookie(new Cookie("tp_refresh", first))).andExpect(status().isUnauthorized());
+        mvc.perform(post("/api/auth/refresh").cookie(new Cookie("tp_refresh", other))).andExpect(status().isOk());
+    }
+
+    @Test
     void logoutWithoutCookieIs204() throws Exception {
         mvc.perform(post("/api/auth/logout")).andExpect(status().isNoContent());
     }

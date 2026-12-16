@@ -58,15 +58,18 @@ public class RefreshTokenService {
         Instant now = clock.instant();
         RefreshToken token = repository.findByTokenHash(hash(rawToken)).orElseThrow(RefreshTokenService::invalid);
         if (token.getRevokedAt() != null) {
-            repository.revokeAllForUser(token.getUserId(), now);
+            if (token.getRevokedReason() == RevocationReason.ROTATED) {
+                // A token that was already exchanged is presented again: it may have been stolen.
+                repository.revokeAllForUser(token.getUserId(), now, RevocationReason.REUSE_DETECTED);
+            }
             throw invalid();
         }
         if (!now.isBefore(token.getExpiresAt())) {
             throw invalid();
         }
-        if (repository.revoke(token.getId(), now) == 0) {
+        if (repository.revoke(token.getId(), now, RevocationReason.ROTATED) == 0) {
             // Revoked concurrently by another request with the same token: treat as reuse.
-            repository.revokeAllForUser(token.getUserId(), now);
+            repository.revokeAllForUser(token.getUserId(), now, RevocationReason.REUSE_DETECTED);
             throw invalid();
         }
         return token.getUserId();
@@ -78,12 +81,13 @@ public class RefreshTokenService {
         if (rawToken == null || rawToken.isBlank()) {
             return;
         }
-        repository.findByTokenHash(hash(rawToken)).ifPresent(t -> repository.revoke(t.getId(), clock.instant()));
+        repository.findByTokenHash(hash(rawToken))
+                .ifPresent(t -> repository.revoke(t.getId(), clock.instant(), RevocationReason.LOGOUT));
     }
 
     @Transactional
-    public void revokeAll(UUID userId) {
-        repository.revokeAllForUser(userId, clock.instant());
+    public void revokeAll(UUID userId, RevocationReason reason) {
+        repository.revokeAllForUser(userId, clock.instant(), reason);
     }
 
     static ApiException invalid() {

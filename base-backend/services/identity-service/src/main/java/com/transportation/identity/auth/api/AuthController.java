@@ -57,7 +57,7 @@ public class AuthController {
         cookies.clear(response);
     }
 
-    AuthResponse respond(AuthService.Session session, HttpServletResponse response) {
+    public AuthResponse respond(AuthService.Session session, HttpServletResponse response) {
         cookies.set(response, session.refreshToken());
         return new AuthResponse(session.accessToken().token(), "Bearer",
                 jwtProperties.accessTokenTtl().toSeconds(), UserResponse.from(session.user()));

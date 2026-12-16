@@ -76,7 +76,7 @@ public class AuthService {
         var userId = refreshTokens.consume(rawRefreshToken);
         User user = users.findById(userId).orElseThrow(RefreshTokenService::invalid);
         if (!user.isActive()) {
-            refreshTokens.revokeAll(userId);
+            refreshTokens.revokeAll(userId, RevocationReason.ACCOUNT_LOCKED);
             throw RefreshTokenService.invalid();
         }
         return signIn(user);
@@ -85,6 +85,21 @@ public class AuthService {
     @Transactional
     public void logout(String rawRefreshToken) {
         refreshTokens.revoke(rawRefreshToken);
+    }
+
+    /** Changes the password, revokes every refresh token and signs this device in again. */
+    @Transactional
+    public Session changePassword(java.util.UUID userId, String currentPassword, String newPassword) {
+        User user = users.findById(userId).orElseThrow(() -> new ApiException(HttpStatus.UNAUTHORIZED,
+                "UNAUTHORIZED", "Authentication is required."));
+        if (!passwordEncoder.matches(currentPassword, user.getPasswordHash())) {
+            throw new ApiException(HttpStatus.UNPROCESSABLE_CONTENT, AuthErrorCodes.INVALID_CURRENT_PASSWORD,
+                    "The current password is incorrect.");
+        }
+        user.changePasswordHash(passwordEncoder.encode(newPassword), clock.instant());
+        users.save(user);
+        refreshTokens.revokeAll(userId, RevocationReason.PASSWORD_CHANGED);
+        return signIn(user);
     }
 
     Session signIn(User user) {
