@@ -1,7 +1,5 @@
 export type AppEnv = {
   apiBaseUrl: string
-  /** Mock sign-in for development and testing only; off unless explicitly "true". */
-  enableMockAuth: boolean
 }
 
 export function readEnv(source: Record<string, string | boolean | undefined>): AppEnv {
@@ -14,7 +12,6 @@ export function readEnv(source: Record<string, string | boolean | undefined>): A
 
   return {
     apiBaseUrl: value.replace(/\/+$/, ''),
-    enableMockAuth: source.VITE_ENABLE_MOCK_AUTH === 'true',
   }
 }
 

@@ -9,12 +9,12 @@ const navItems = [{ label: 'Tổng quan', to: '/support', icon: IconLayoutDashbo
 // Support operations: sidebar now, ticket queue | detail/chat split view later.
 export function SupportLayout() {
   const [opened, { toggle, close }] = useDisclosure()
-  const { user, signOut } = useAuth()
+  const { user, logout } = useAuth()
   const { pathname } = useLocation()
   const navigate = useNavigate()
 
-  function handleSignOut() {
-    signOut()
+  async function handleSignOut() {
+    await logout()
     navigate('/login')
   }
 
@@ -40,7 +40,7 @@ export function SupportLayout() {
           </Group>
           <Group gap="sm" wrap="nowrap">
             <Text size="sm" visibleFrom="xs">
-              {user?.displayName}
+              {user?.fullName}
             </Text>
             <Button variant="default" size="xs" onClick={handleSignOut}>
               Đăng xuất

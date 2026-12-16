@@ -18,12 +18,25 @@ export const roleHomePath: Record<Role, string> = {
   supporter: '/support',
 }
 
+/** Where a user with several roles lands after signing in. */
+const ROLE_PRIORITY: readonly Role[] = ['admin', 'supporter', 'provider', 'driver', 'customer']
+
 export type AuthUser = {
   id: string
-  displayName: string
-  role: Role
+  email: string
+  fullName: string
+  phone: string | null
+  roles: Role[]
 }
 
 export function isRole(value: unknown): value is Role {
   return typeof value === 'string' && (ROLES as readonly string[]).includes(value)
+}
+
+export function primaryRole(roles: readonly Role[]): Role {
+  return ROLE_PRIORITY.find((role) => roles.includes(role)) ?? 'customer'
+}
+
+export function hasAnyRole(user: AuthUser | null, allow: readonly Role[]): boolean {
+  return !!user && user.roles.some((role) => allow.includes(role))
 }

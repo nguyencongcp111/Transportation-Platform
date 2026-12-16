@@ -4,10 +4,19 @@ import { ApiError } from './ApiError'
 export type ApiRequestOptions = Omit<RequestInit, 'body'> & { body?: unknown }
 
 let getAccessToken: () => string | null = () => null
+let onUnauthorized: () => Promise<boolean> = async () => false
 
-/** Hook point for real authentication later; the mock auth does not use it. */
+/** Supplies the in-memory access token (set by AuthProvider). */
 export function setAccessTokenGetter(getter: () => string | null): void {
   getAccessToken = getter
+}
+
+/**
+ * Called once when a request gets 401: should try to refresh the session and return true if the
+ * request may be retried. Requests to /auth/ never trigger it, so refreshing cannot loop.
+ */
+export function setUnauthorizedHandler(handler: () => Promise<boolean>): void {
+  onUnauthorized = handler
 }
 
 /**
@@ -15,6 +24,10 @@ export function setAccessTokenGetter(getter: () => string | null): void {
  * that is done centrally by the TanStack Query caches.
  */
 export async function apiFetch<T>(path: string, options: ApiRequestOptions = {}): Promise<T> {
+  return send<T>(path, options, true)
+}
+
+async function send<T>(path: string, options: ApiRequestOptions, mayRetry: boolean): Promise<T> {
   const { body, headers: initHeaders, ...init } = options
   const headers = new Headers(initHeaders)
   headers.set('Accept', 'application/json')
@@ -36,6 +49,14 @@ export async function apiFetch<T>(path: string, options: ApiRequestOptions = {})
     throw new ApiError({ status: 0, title: 'Không thể kết nối tới máy chủ' })
   }
 
+  if (
+    response.status === 401 &&
+    mayRetry &&
+    !path.startsWith('/auth/') &&
+    (await onUnauthorized())
+  ) {
+    return send<T>(path, options, false)
+  }
   if (!response.ok) throw await toApiError(response)
 
   const text = await response.text()

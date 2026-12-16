@@ -1,40 +1,62 @@
-import { Alert, Button, Container, Stack, Title } from '@mantine/core'
+import { Alert, Button, Container, PasswordInput, Stack, TextInput, Title } from '@mantine/core'
+import { useState, type FormEvent } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
-import { roleHomePath, roleLabel, ROLES, useAuth, type Role } from '@/shared/auth'
 import { safeRedirect } from '@/app/safeRedirect'
+import { getErrorMessage } from '@/shared/api/ApiError'
+import { primaryRole, roleHomePath, useAuth } from '@/shared/auth'
 
-// Mock sign-in for development and testing only. Not a security mechanism.
 export function LoginPage() {
-  const { signInAs, mockAuthEnabled } = useAuth()
+  const { login } = useAuth()
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [error, setError] = useState<string | null>(null)
+  const [submitting, setSubmitting] = useState(false)
 
-  function handleSignIn(role: Role) {
-    signInAs(role)
-    navigate(safeRedirect(searchParams.get('redirectTo'), roleHomePath[role]), { replace: true })
+  async function handleSubmit(event: FormEvent) {
+    event.preventDefault()
+    setSubmitting(true)
+    setError(null)
+    try {
+      const user = await login(email, password)
+      const home = roleHomePath[primaryRole(user.roles)]
+      navigate(safeRedirect(searchParams.get('redirectTo'), home), { replace: true })
+    } catch (err) {
+      setError(getErrorMessage(err))
+    } finally {
+      setSubmitting(false)
+    }
   }
 
   return (
     <Container size="xs" py="xl">
-      <Stack>
-        <Title order={1} size="h2">
-          Đăng nhập (giả lập)
-        </Title>
-        {!mockAuthEnabled ? (
-          <Alert color="gray">Đăng nhập giả lập đã bị tắt ở bản build này.</Alert>
-        ) : (
-          <>
-            <Alert color="yellow">
-              Chỉ dùng cho phát triển và kiểm thử. Đây không phải cơ chế bảo mật.
-            </Alert>
-            {ROLES.map((role) => (
-              <Button key={role} variant="default" size="md" onClick={() => handleSignIn(role)}>
-                {roleLabel[role]}
-              </Button>
-            ))}
-          </>
-        )}
-      </Stack>
+      <form onSubmit={handleSubmit} noValidate>
+        <Stack>
+          <Title order={1} size="h2">
+            Đăng nhập
+          </Title>
+          {error && <Alert color="red">{error}</Alert>}
+          <TextInput
+            label="Email"
+            type="email"
+            autoComplete="email"
+            required
+            value={email}
+            onChange={(e) => setEmail(e.currentTarget.value)}
+          />
+          <PasswordInput
+            label="Mật khẩu"
+            autoComplete="current-password"
+            required
+            value={password}
+            onChange={(e) => setPassword(e.currentTarget.value)}
+          />
+          <Button type="submit" loading={submitting}>
+            Đăng nhập
+          </Button>
+        </Stack>
+      </form>
     </Container>
   )
 }

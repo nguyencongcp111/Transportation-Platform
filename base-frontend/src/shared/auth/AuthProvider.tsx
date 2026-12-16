@@ -1,42 +1,84 @@
-import { useMemo, useState, type ReactNode } from 'react'
-import { env } from '@/shared/config/env'
-import { AuthContext, type AuthContextValue } from './authContext'
-import { createMockUser, MOCK_AUTH_STORAGE_KEY, readStoredUser } from './mockUser'
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { setAccessTokenGetter, setUnauthorizedHandler } from '@/shared/api/client'
+import * as authApi from './authApi'
+import { AuthContext, type AuthContextValue, type AuthStatus } from './authContext'
 import type { AuthUser } from './roles'
+import { refreshSession } from './session'
+import { getAccessToken, setAccessToken } from './tokenStore'
 
 /**
- * Mock auth for development and testing only: lets you switch roles and keeps the
- * choice for the browser session. It is NOT security; the backend must always
- * check permissions. Replace the body with real auth, keeping AuthContextValue.
- * Disabled (fail closed: nobody is signed in) unless VITE_ENABLE_MOCK_AUTH=true.
+ * Real sign-in: a short-lived access token kept in memory and an HttpOnly refresh cookie set by
+ * identity-service. The UI guards built on this context are not security; every API checks
+ * permissions itself.
  */
-export function AuthProvider({
-  children,
-  mockAuthEnabled = env.enableMockAuth,
-}: {
-  children: ReactNode
-  mockAuthEnabled?: boolean
-}) {
-  const [user, setUser] = useState<AuthUser | null>(() =>
-    mockAuthEnabled ? readStoredUser(sessionStorage) : null,
-  )
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const [status, setStatus] = useState<AuthStatus>('loading')
+  const [user, setUserState] = useState<AuthUser | null>(null)
+
+  const applySession = useCallback((response: { accessToken: string; user: AuthUser }) => {
+    setAccessToken(response.accessToken)
+    setUserState(response.user)
+    setStatus('authenticated')
+  }, [])
+
+  const clearSession = useCallback(() => {
+    setAccessToken(null)
+    setUserState(null)
+    setStatus('anonymous')
+  }, [])
+
+  useEffect(() => {
+    setAccessTokenGetter(getAccessToken)
+    setUnauthorizedHandler(async () => {
+      const response = await refreshSession().catch(() => null)
+      if (response) {
+        applySession(response)
+        return true
+      }
+      clearSession()
+      return false
+    })
+
+    let active = true
+    refreshSession()
+      .catch(() => null)
+      .then((response) => {
+        if (!active) return
+        if (response) applySession(response)
+        else clearSession()
+      })
+    return () => {
+      active = false
+    }
+  }, [applySession, clearSession])
 
   const value = useMemo<AuthContextValue>(
     () => ({
+      status,
       user,
-      mockAuthEnabled,
-      signInAs(role) {
-        if (!mockAuthEnabled) return
-        const next = createMockUser(role)
-        sessionStorage.setItem(MOCK_AUTH_STORAGE_KEY, JSON.stringify(next))
-        setUser(next)
+      async login(email, password) {
+        const response = await authApi.login(email, password)
+        applySession(response)
+        return response.user
       },
-      signOut() {
-        sessionStorage.removeItem(MOCK_AUTH_STORAGE_KEY)
-        setUser(null)
+      async register(input) {
+        const response = await authApi.register(input)
+        applySession(response)
+        return response.user
       },
+      async logout() {
+        try {
+          await authApi.logout()
+        } catch {
+          // The local session ends anyway; the refresh token expires on its own.
+        } finally {
+          clearSession()
+        }
+      },
+      applySession,
+      setUser: setUserState,
     }),
-    [user, mockAuthEnabled],
+    [status, user, applySession, clearSession],
   )
 
   return <AuthContext value={value}>{children}</AuthContext>

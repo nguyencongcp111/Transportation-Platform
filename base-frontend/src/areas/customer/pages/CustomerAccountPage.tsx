@@ -4,7 +4,7 @@ import { useAuth } from '@/shared/auth'
 import { PageHeader } from '@/shared/ui'
 
 export function CustomerAccountPage() {
-  const { user, signOut } = useAuth()
+  const { user, logout } = useAuth()
 
   return (
     <>
@@ -12,8 +12,8 @@ export function CustomerAccountPage() {
       <Card>
         {user ? (
           <Group justify="space-between">
-            <Text fw={600}>{user.displayName}</Text>
-            <Button variant="light" onClick={signOut}>
+            <Text fw={600}>{user.fullName}</Text>
+            <Button variant="light" onClick={() => void logout()}>
               Đăng xuất
             </Button>
           </Group>

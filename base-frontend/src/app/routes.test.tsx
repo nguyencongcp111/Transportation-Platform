@@ -1,6 +1,5 @@
 import { screen, within } from '@testing-library/react'
 import { expect, it } from 'vitest'
-import { roleLabel, ROLES } from '@/shared/auth'
 import { renderRoute } from '@/test/render'
 
 it('trang chủ Customer công khai', async () => {
@@ -13,27 +12,11 @@ it('route lạ → 404', async () => {
   expect(await screen.findByText('Không tìm thấy trang')).toBeInTheDocument()
 })
 
-it('login có nút cho cả 5 vai trò và cảnh báo giả lập', async () => {
+it('trang đăng nhập có form email và mật khẩu', async () => {
   renderRoute('/login')
-  expect(
-    await screen.findByText('Chỉ dùng cho phát triển và kiểm thử. Đây không phải cơ chế bảo mật.'),
-  ).toBeInTheDocument()
-  for (const role of ROLES) {
-    expect(await screen.findByRole('button', { name: roleLabel[role] })).toBeInTheDocument()
-  }
-})
-
-it('đăng nhập rồi quay về redirectTo', async () => {
-  const { user } = renderRoute('/login?redirectTo=%2Faccount')
-  await user.click(await screen.findByRole('button', { name: 'Khách hàng' }))
-  expect(await screen.findByRole('heading', { name: 'Tài khoản' })).toBeInTheDocument()
-  expect(screen.getByText('Khách hàng (demo)')).toBeInTheDocument()
-})
-
-it('redirectTo ra ngoài bị bỏ qua', async () => {
-  const { user } = renderRoute('/login?redirectTo=%2F%2Fevil.com')
-  await user.click(await screen.findByRole('button', { name: 'Khách hàng' }))
-  expect(await screen.findByRole('heading', { name: 'Trang chủ' })).toBeInTheDocument()
+  expect(await screen.findByRole('heading', { name: 'Đăng nhập' })).toBeInTheDocument()
+  expect(screen.getByLabelText(/Email/)).toBeInTheDocument()
+  expect(screen.getByLabelText(/Mật khẩu/)).toBeInTheDocument()
 })
 
 it.each([
@@ -48,7 +31,7 @@ it.each([
 
 it('dashboard chưa đăng nhập → login', async () => {
   renderRoute('/admin')
-  expect(await screen.findByText('Đăng nhập (giả lập)')).toBeInTheDocument()
+  expect(await screen.findByRole('heading', { name: 'Đăng nhập' })).toBeInTheDocument()
 })
 
 it('dashboard sai vai trò → 403', async () => {
@@ -59,7 +42,7 @@ it('dashboard sai vai trò → 403', async () => {
 it('đăng xuất về login', async () => {
   const { user } = renderRoute('/provider', { signedInAs: 'provider' })
   await user.click(await screen.findByRole('button', { name: 'Đăng xuất' }))
-  expect(await screen.findByText('Đăng nhập (giả lập)')).toBeInTheDocument()
+  expect(await screen.findByRole('heading', { name: 'Đăng nhập' })).toBeInTheDocument()
 })
 
 it('/driver cho tài xế', async () => {

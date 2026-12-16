@@ -1,38 +1,92 @@
-import { act, renderHook } from '@testing-library/react'
-import { expect, it, vi } from 'vitest'
+import { act, renderHook, waitFor } from '@testing-library/react'
+import { afterEach, expect, it, vi } from 'vitest'
+import { callsTo, fakeUser, problem, stubAuthServer } from '@/test/authServer'
 import { AuthProvider } from './AuthProvider'
-import { createMockUser, MOCK_AUTH_STORAGE_KEY, readStoredUser } from './mockUser'
+import { getAccessToken } from './tokenStore'
 import { useAuth } from './useAuth'
 
-it('đăng nhập, lưu phiên và đăng xuất', () => {
-  const { result } = renderHook(() => useAuth(), { wrapper: AuthProvider })
-  expect(result.current.user).toBeNull()
-  act(() => result.current.signInAs('provider'))
-  expect(result.current.user?.role).toBe('provider')
-  expect(readStoredUser(sessionStorage)?.role).toBe('provider')
-  act(() => result.current.signOut())
-  expect(result.current.user).toBeNull()
-  expect(sessionStorage.getItem(MOCK_AUTH_STORAGE_KEY)).toBeNull()
+afterEach(() => {
+  vi.unstubAllGlobals()
 })
 
-it('khôi phục user từ sessionStorage', () => {
-  sessionStorage.setItem(MOCK_AUTH_STORAGE_KEY, JSON.stringify(createMockUser('driver')))
+it('khôi phục phiên khi tải trang', async () => {
+  stubAuthServer({ user: fakeUser(['customer', 'provider']) })
   const { result } = renderHook(() => useAuth(), { wrapper: AuthProvider })
-  expect(result.current.user?.role).toBe('driver')
+  expect(result.current.status).toBe('loading')
+  await waitFor(() => expect(result.current.status).toBe('authenticated'))
+  expect(result.current.user?.fullName).toBe('Nguyễn Văn An')
+  expect(result.current.user?.roles).toEqual(['customer', 'provider'])
+})
+
+it('refresh thất bại → chưa đăng nhập', async () => {
+  stubAuthServer({ user: null })
+  const { result } = renderHook(() => useAuth(), { wrapper: AuthProvider })
+  await waitFor(() => expect(result.current.status).toBe('anonymous'))
+  expect(result.current.user).toBeNull()
+})
+
+it('đăng nhập lưu token trong bộ nhớ', async () => {
+  stubAuthServer({
+    user: null,
+    extra: (url) =>
+      url.endsWith('/auth/login')
+        ? new Response(
+            JSON.stringify({
+              accessToken: 'access-9',
+              tokenType: 'Bearer',
+              expiresIn: 900,
+              user: fakeUser(),
+            }),
+            { status: 200, headers: { 'Content-Type': 'application/json' } },
+          )
+        : undefined,
+  })
+  const { result } = renderHook(() => useAuth(), { wrapper: AuthProvider })
+  await waitFor(() => expect(result.current.status).toBe('anonymous'))
+  await act(() => result.current.login('an@mail.com', 'Secret123'))
+  expect(result.current.status).toBe('authenticated')
+  expect(getAccessToken()).toBe('access-9')
+  expect(sessionStorage.length).toBe(0)
+  expect(localStorage.getItem('access-9')).toBeNull()
+})
+
+it('đăng xuất xoá phiên cục bộ kể cả khi mạng lỗi', async () => {
+  const fetchMock = stubAuthServer({
+    user: fakeUser(),
+    extra: (url) =>
+      url.endsWith('/auth/logout') ? Promise.reject(new TypeError('offline')) : undefined,
+  })
+  const { result } = renderHook(() => useAuth(), { wrapper: AuthProvider })
+  await waitFor(() => expect(result.current.status).toBe('authenticated'))
+  await act(() => result.current.logout())
+  expect(result.current.status).toBe('anonymous')
+  expect(getAccessToken()).toBeNull()
+  expect(callsTo(fetchMock, '/auth/logout')).toHaveLength(1)
+})
+
+it('vai trò lạ từ server bị bỏ qua', async () => {
+  stubAuthServer({
+    user: null,
+    extra: (url) =>
+      url.endsWith('/auth/refresh')
+        ? new Response(
+            JSON.stringify({
+              accessToken: 'a',
+              tokenType: 'Bearer',
+              expiresIn: 900,
+              user: { ...fakeUser(), roles: ['customer', 'hacker'] },
+            }),
+            { status: 200, headers: { 'Content-Type': 'application/json' } },
+          )
+        : undefined,
+  })
+  const { result } = renderHook(() => useAuth(), { wrapper: AuthProvider })
+  await waitFor(() => expect(result.current.status).toBe('authenticated'))
+  expect(result.current.user?.roles).toEqual(['customer'])
+  expect(problem(401, 'X').status).toBe(401)
 })
 
 it('useAuth ngoài provider báo lỗi', () => {
   vi.spyOn(console, 'error').mockImplementation(() => {})
   expect(() => renderHook(() => useAuth())).toThrow('useAuth phải nằm trong AuthProvider')
-})
-
-it('khi tắt mock auth: không khôi phục, không đăng nhập được', () => {
-  sessionStorage.setItem(MOCK_AUTH_STORAGE_KEY, JSON.stringify(createMockUser('admin')))
-  const { result } = renderHook(() => useAuth(), {
-    wrapper: ({ children }) => <AuthProvider mockAuthEnabled={false}>{children}</AuthProvider>,
-  })
-  expect(result.current.mockAuthEnabled).toBe(false)
-  expect(result.current.user).toBeNull()
-  act(() => result.current.signInAs('admin'))
-  expect(result.current.user).toBeNull()
 })

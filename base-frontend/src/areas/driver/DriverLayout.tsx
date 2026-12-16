@@ -5,11 +5,11 @@ import classes from './DriverLayout.module.css'
 
 // Mobile-first operational UI: full screen, no sidebar, big action bar at the bottom.
 export function DriverLayout() {
-  const { user, signOut } = useAuth()
+  const { user, logout } = useAuth()
   const navigate = useNavigate()
 
-  function handleSignOut() {
-    signOut()
+  async function handleSignOut() {
+    await logout()
     navigate('/login')
   }
 
@@ -21,7 +21,7 @@ export function DriverLayout() {
         </Title>
         <Group gap="sm" wrap="nowrap">
           <Text size="sm" truncate>
-            {user?.displayName}
+            {user?.fullName}
           </Text>
           <Button variant="default" size="xs" onClick={handleSignOut}>
             Đăng xuất
