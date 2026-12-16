@@ -1,0 +1,71 @@
+import { AppShell, Burger, Button, Group, NavLink, Text, Title } from '@mantine/core'
+import { useDisclosure } from '@mantine/hooks'
+import { IconLayoutDashboard } from '@tabler/icons-react'
+import { Link, Outlet, useLocation, useNavigate } from 'react-router'
+import { roleLabel, useAuth } from '@/shared/auth'
+
+const navItems = [{ label: 'Tổng quan', to: '/support', icon: IconLayoutDashboard }]
+
+// Support operations: sidebar now, ticket queue | detail/chat split view later.
+export function SupportLayout() {
+  const [opened, { toggle, close }] = useDisclosure()
+  const { user, signOut } = useAuth()
+  const { pathname } = useLocation()
+  const navigate = useNavigate()
+
+  function handleSignOut() {
+    signOut()
+    navigate('/login')
+  }
+
+  return (
+    <AppShell
+      header={{ height: 56 }}
+      navbar={{ width: 260, breakpoint: 'sm', collapsed: { mobile: !opened } }}
+      padding="md"
+    >
+      <AppShell.Header>
+        <Group h="100%" px="md" justify="space-between" wrap="nowrap">
+          <Group gap="sm" wrap="nowrap">
+            <Burger
+              opened={opened}
+              onClick={toggle}
+              hiddenFrom="sm"
+              size="sm"
+              aria-label="Mở menu"
+            />
+            <Title order={2} size="h4">
+              {roleLabel.supporter}
+            </Title>
+          </Group>
+          <Group gap="sm" wrap="nowrap">
+            <Text size="sm" visibleFrom="xs">
+              {user?.displayName}
+            </Text>
+            <Button variant="default" size="xs" onClick={handleSignOut}>
+              Đăng xuất
+            </Button>
+          </Group>
+        </Group>
+      </AppShell.Header>
+
+      <AppShell.Navbar p="sm" aria-label="Điều hướng">
+        {navItems.map(({ label, to, icon: Icon }) => (
+          <NavLink
+            key={to}
+            component={Link}
+            to={to}
+            label={label}
+            leftSection={<Icon size={18} stroke={1.6} />}
+            active={pathname === to}
+            onClick={close}
+          />
+        ))}
+      </AppShell.Navbar>
+
+      <AppShell.Main>
+        <Outlet />
+      </AppShell.Main>
+    </AppShell>
+  )
+}

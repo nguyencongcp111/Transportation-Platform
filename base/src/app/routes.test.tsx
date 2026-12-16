@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react'
+import { screen, within } from '@testing-library/react'
 import { expect, it } from 'vitest'
 import { roleLabel, ROLES } from '@/shared/auth'
 import { renderRoute } from '@/test/render'
@@ -34,4 +34,30 @@ it('redirectTo ra ngoài bị bỏ qua', async () => {
   const { user } = renderRoute('/login?redirectTo=%2F%2Fevil.com')
   await user.click(await screen.findByRole('button', { name: 'Khách hàng' }))
   expect(await screen.findByRole('heading', { name: 'Trang chủ' })).toBeInTheDocument()
+})
+
+it.each([
+  ['/provider', 'provider', 'Nhà cung cấp'],
+  ['/admin', 'admin', 'Quản trị viên'],
+  ['/support', 'supporter', 'Nhân viên hỗ trợ'],
+] as const)('%s hiển thị dashboard cho vai trò %s', async (path, role, title) => {
+  renderRoute(path, { signedInAs: role })
+  expect(await screen.findByRole('heading', { name: 'Tổng quan' })).toBeInTheDocument()
+  expect(within(screen.getByRole('banner')).getByText(title)).toBeInTheDocument()
+})
+
+it('dashboard chưa đăng nhập → login', async () => {
+  renderRoute('/admin')
+  expect(await screen.findByText('Đăng nhập (giả lập)')).toBeInTheDocument()
+})
+
+it('dashboard sai vai trò → 403', async () => {
+  renderRoute('/admin', { signedInAs: 'provider' })
+  expect(await screen.findByText('Không có quyền truy cập')).toBeInTheDocument()
+})
+
+it('đăng xuất về login', async () => {
+  const { user } = renderRoute('/provider', { signedInAs: 'provider' })
+  await user.click(await screen.findByRole('button', { name: 'Đăng xuất' }))
+  expect(await screen.findByText('Đăng nhập (giả lập)')).toBeInTheDocument()
 })
