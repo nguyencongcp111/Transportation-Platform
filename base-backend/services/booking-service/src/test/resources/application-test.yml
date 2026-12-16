@@ -3,3 +3,7 @@
 spring:
   main:
     banner-mode: off
+
+booking:
+  internal:
+    transport-token: test-internal-token

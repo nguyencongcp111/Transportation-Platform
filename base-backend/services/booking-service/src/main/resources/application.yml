@@ -24,6 +24,11 @@ spring:
     problemdetails:
       enabled: true
 
+booking:
+  internal:
+    # Shared secret transport-service sends in X-Internal-Token. No default: required at startup.
+    transport-token: ${TRANSPORT_INTERNAL_TOKEN:}
+
 server:
   port: 8083
 
