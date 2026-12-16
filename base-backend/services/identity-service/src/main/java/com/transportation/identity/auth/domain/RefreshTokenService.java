@@ -1,6 +1,8 @@
 package com.transportation.identity.auth.domain;
 
+import com.transportation.identity.auth.AuthErrorCodes;
 import com.transportation.identity.auth.infra.RefreshTokenRepository;
+import com.transportation.identity.common.error.ApiException;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -12,6 +14,7 @@ import java.util.Base64;
 import java.util.HexFormat;
 import java.util.UUID;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -40,6 +43,52 @@ public class RefreshTokenService {
         Instant now = clock.instant();
         repository.save(RefreshToken.create(userId, hash(raw), now.plus(ttl), now));
         return raw;
+    }
+
+    /**
+     * Consumes a refresh token and returns its owner. A token that was already used (rotated or
+     * revoked) means it may have been stolen: every refresh token of that user is revoked.
+     * Runs without rollback on {@link ApiException} so that revocations are kept.
+     */
+    @Transactional(noRollbackFor = ApiException.class)
+    public UUID consume(String rawToken) {
+        if (rawToken == null || rawToken.isBlank()) {
+            throw invalid();
+        }
+        Instant now = clock.instant();
+        RefreshToken token = repository.findByTokenHash(hash(rawToken)).orElseThrow(RefreshTokenService::invalid);
+        if (token.getRevokedAt() != null) {
+            repository.revokeAllForUser(token.getUserId(), now);
+            throw invalid();
+        }
+        if (!now.isBefore(token.getExpiresAt())) {
+            throw invalid();
+        }
+        if (repository.revoke(token.getId(), now) == 0) {
+            // Revoked concurrently by another request with the same token: treat as reuse.
+            repository.revokeAllForUser(token.getUserId(), now);
+            throw invalid();
+        }
+        return token.getUserId();
+    }
+
+    /** Revokes the token if it exists and is active. Unknown tokens are ignored. */
+    @Transactional
+    public void revoke(String rawToken) {
+        if (rawToken == null || rawToken.isBlank()) {
+            return;
+        }
+        repository.findByTokenHash(hash(rawToken)).ifPresent(t -> repository.revoke(t.getId(), clock.instant()));
+    }
+
+    @Transactional
+    public void revokeAll(UUID userId) {
+        repository.revokeAllForUser(userId, clock.instant());
+    }
+
+    static ApiException invalid() {
+        return new ApiException(HttpStatus.UNAUTHORIZED, AuthErrorCodes.INVALID_REFRESH_TOKEN,
+                "The refresh token is missing, expired or revoked.");
     }
 
     static String hash(String raw) {

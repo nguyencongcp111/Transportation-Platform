@@ -70,6 +70,23 @@ public class AuthService {
         return signIn(user);
     }
 
+    /** Rotates the refresh token and issues a new access token. */
+    @Transactional(noRollbackFor = ApiException.class)
+    public Session refresh(String rawRefreshToken) {
+        var userId = refreshTokens.consume(rawRefreshToken);
+        User user = users.findById(userId).orElseThrow(RefreshTokenService::invalid);
+        if (!user.isActive()) {
+            refreshTokens.revokeAll(userId);
+            throw RefreshTokenService.invalid();
+        }
+        return signIn(user);
+    }
+
+    @Transactional
+    public void logout(String rawRefreshToken) {
+        refreshTokens.revoke(rawRefreshToken);
+    }
+
     Session signIn(User user) {
         return new Session(user, accessTokens.issue(user), refreshTokens.issue(user.getId()));
     }

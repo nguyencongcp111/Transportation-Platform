@@ -2,9 +2,11 @@ package com.transportation.identity.auth.api;
 
 import com.transportation.identity.auth.domain.AuthService;
 import com.transportation.identity.auth.infra.JwtProperties;
+import com.transportation.identity.common.error.ApiException;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.CookieValue;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -34,6 +36,25 @@ public class AuthController {
     @PostMapping("/login")
     AuthResponse login(@Valid @RequestBody LoginRequest request, HttpServletResponse response) {
         return respond(authService.login(request.email(), request.password()), response);
+    }
+
+    @PostMapping("/refresh")
+    AuthResponse refresh(@CookieValue(name = RefreshCookies.NAME, required = false) String refreshToken,
+            HttpServletResponse response) {
+        try {
+            return respond(authService.refresh(refreshToken), response);
+        } catch (ApiException e) {
+            cookies.clear(response);
+            throw e;
+        }
+    }
+
+    @PostMapping("/logout")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void logout(@CookieValue(name = RefreshCookies.NAME, required = false) String refreshToken,
+            HttpServletResponse response) {
+        authService.logout(refreshToken);
+        cookies.clear(response);
     }
 
     AuthResponse respond(AuthService.Session session, HttpServletResponse response) {
