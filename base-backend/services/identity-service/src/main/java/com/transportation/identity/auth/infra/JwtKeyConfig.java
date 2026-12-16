@@ -13,7 +13,6 @@ import java.security.interfaces.RSAPublicKey;
 import java.security.spec.PKCS8EncodedKeySpec;
 import java.security.spec.RSAPublicKeySpec;
 import java.time.Clock;
-import java.util.Arrays;
 import java.util.Base64;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -21,6 +20,7 @@ import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.env.Environment;
+import org.springframework.core.env.Profiles;
 import org.springframework.security.oauth2.core.DelegatingOAuth2TokenValidator;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.JwtEncoder;
@@ -37,12 +37,11 @@ public class JwtKeyConfig {
     private static final Logger log = LoggerFactory.getLogger(JwtKeyConfig.class);
 
     @Bean
-    RSAKey rsaKey(JwtProperties properties, Environment environment) throws Exception {
+    public RSAKey rsaKey(JwtProperties properties, Environment environment) throws Exception {
         String pem = properties.privateKey();
         if (pem == null || pem.isBlank()) {
-            boolean devProfile = Arrays.stream(environment.getActiveProfiles())
-                    .anyMatch(p -> p.equals("local") || p.equals("test"));
-            if (!devProfile) {
+            // acceptsProfiles also covers spring.profiles.default=local (running by hand).
+            if (!environment.acceptsProfiles(Profiles.of("local", "test"))) {
                 throw new IllegalStateException(
                         "IDENTITY_JWT_PRIVATE_KEY must be set (RSA private key, PEM PKCS#8) outside the local profile");
             }
