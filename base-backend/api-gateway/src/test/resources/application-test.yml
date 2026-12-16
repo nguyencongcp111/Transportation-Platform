@@ -1,0 +1,4 @@
+# Automated tests: upstream URLs are injected by each test (@DynamicPropertySource).
+spring:
+  main:
+    banner-mode: off

@@ -1,9 +1,34 @@
 spring:
   application:
     name: api-gateway
+  cloud:
+    gateway:
+      server:
+        webflux:
+          httpclient:
+            connect-timeout: 2000
+            response-timeout: 10s
+          # Routes are resource-based: the frontend never sees service names.
+          # Add each new identity resource to the Path predicate of the "identity" route.
+          routes:
+            - id: identity-health
+              uri: ${IDENTITY_SERVICE_URL:http://localhost:8081}
+              predicates:
+                - Path=/api/health/identity
+              filters:
+                - SetPath=/actuator/health
+            - id: identity
+              uri: ${IDENTITY_SERVICE_URL:http://localhost:8081}
+              predicates:
+                - Path=/api/auth/**,/api/users/**
 
 server:
   port: 8080
+
+logging:
+  pattern:
+    # [api-gateway,<requestId>]: the request id is guaranteed on the access-log line.
+    level: "%5p [${spring.application.name:},%X{requestId:-}]"
 
 management:
   endpoints:
