@@ -12,6 +12,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
 import org.springframework.http.MediaType;
+import org.springframework.web.util.UrlPathHelper;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
@@ -36,8 +37,9 @@ public class InternalTokenFilter extends OncePerRequestFilter {
 
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
-        // Request URI without the context path: independent of how the servlet is mapped.
-        String path = request.getRequestURI().substring(request.getContextPath().length());
+        // Decoded path without ";" parameters and with "//" collapsed, as Spring MVC sees it when it picks the
+        // handler: the raw URI would let "/%69nternal/..." or "/internal;x=1/..." skip the token check.
+        String path = UrlPathHelper.defaultInstance.getPathWithinApplication(request);
         return !path.startsWith("/internal/");
     }
 
