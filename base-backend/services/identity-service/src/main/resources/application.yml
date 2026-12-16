@@ -15,6 +15,9 @@ spring:
           time_zone: UTC
   jackson:
     time-zone: UTC
+  mvc:
+    problemdetails:
+      enabled: true
 
 server:
   port: 8081
