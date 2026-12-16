@@ -31,6 +31,10 @@ identity:
     key-id: ${IDENTITY_JWT_KEY_ID:local-dev}
     # RSA private key, PEM PKCS#8. Required outside the local and test profiles (no default in Git).
     private-key: ${IDENTITY_JWT_PRIVATE_KEY:}
+  auth:
+    refresh-token-ttl: 7d
+    # Secure cookies need HTTPS; disabled only in the local and test profiles.
+    refresh-cookie-secure: true
 
 server:
   port: 8081

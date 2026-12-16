@@ -3,3 +3,7 @@
 spring:
   main:
     banner-mode: off
+
+identity:
+  auth:
+    refresh-cookie-secure: false

@@ -1,0 +1,86 @@
+package com.transportation.identity.auth.domain;
+
+import com.transportation.identity.auth.AuthErrorCodes;
+import com.transportation.identity.common.error.ApiException;
+import com.transportation.identity.user.domain.Role;
+import com.transportation.identity.user.domain.User;
+import com.transportation.identity.user.infra.UserRepository;
+import java.time.Clock;
+import java.util.Set;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+public class AuthService {
+
+    /** Signed-in result: the user, a new access token and a new raw refresh token. */
+    public record Session(User user, IssuedAccessToken accessToken, String refreshToken) {
+    }
+
+    private final UserRepository users;
+    private final PasswordEncoder passwordEncoder;
+    private final AccessTokenIssuer accessTokens;
+    private final RefreshTokenService refreshTokens;
+    private final Clock clock;
+    /** Hash compared when the email is unknown, so both failures take about the same time. */
+    private final String dummyHash;
+
+    public AuthService(UserRepository users, PasswordEncoder passwordEncoder, AccessTokenIssuer accessTokens,
+            RefreshTokenService refreshTokens, Clock clock) {
+        this.users = users;
+        this.passwordEncoder = passwordEncoder;
+        this.accessTokens = accessTokens;
+        this.refreshTokens = refreshTokens;
+        this.clock = clock;
+        this.dummyHash = passwordEncoder.encode("dummy-password-for-timing");
+    }
+
+    @Transactional
+    public Session register(String email, String password, String fullName) {
+        String normalized = User.normalizeEmail(email);
+        if (users.existsByEmail(normalized)) {
+            throw emailTaken();
+        }
+        User user = User.create(normalized, passwordEncoder.encode(password), fullName, Set.of(Role.CUSTOMER),
+                clock.instant());
+        try {
+            users.saveAndFlush(user);
+        } catch (DataIntegrityViolationException concurrentRegistration) {
+            throw emailTaken();
+        }
+        return signIn(user);
+    }
+
+    @Transactional
+    public Session login(String email, String password) {
+        User user = users.findByEmail(User.normalizeEmail(email)).orElse(null);
+        if (user == null) {
+            passwordEncoder.matches(password, dummyHash);
+            throw invalidCredentials();
+        }
+        if (!passwordEncoder.matches(password, user.getPasswordHash())) {
+            throw invalidCredentials();
+        }
+        if (!user.isActive()) {
+            throw new ApiException(HttpStatus.FORBIDDEN, AuthErrorCodes.ACCOUNT_LOCKED, "The account is locked.");
+        }
+        return signIn(user);
+    }
+
+    Session signIn(User user) {
+        return new Session(user, accessTokens.issue(user), refreshTokens.issue(user.getId()));
+    }
+
+    private static ApiException emailTaken() {
+        return new ApiException(HttpStatus.CONFLICT, AuthErrorCodes.EMAIL_ALREADY_EXISTS,
+                "The email address is already registered.");
+    }
+
+    private static ApiException invalidCredentials() {
+        return new ApiException(HttpStatus.UNAUTHORIZED, AuthErrorCodes.INVALID_CREDENTIALS,
+                "Email or password is incorrect.");
+    }
+}

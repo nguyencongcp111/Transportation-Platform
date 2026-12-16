@@ -88,6 +88,11 @@ public class User {
         this.updatedAt = now;
     }
 
+    public void lock(Instant now) {
+        this.status = UserStatus.LOCKED;
+        this.updatedAt = now;
+    }
+
     public boolean isActive() {
         return status == UserStatus.ACTIVE;
     }

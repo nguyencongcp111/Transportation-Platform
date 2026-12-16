@@ -5,3 +5,7 @@ spring:
     url: ${IDENTITY_DB_URL:jdbc:postgresql://localhost:5433/identity_db}
     username: ${IDENTITY_DB_USERNAME:identity_user}
     password: ${IDENTITY_DB_PASSWORD}
+
+identity:
+  auth:
+    refresh-cookie-secure: false
