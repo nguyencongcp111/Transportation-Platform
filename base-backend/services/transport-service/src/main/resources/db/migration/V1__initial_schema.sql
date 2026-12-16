@@ -1,0 +1,2 @@
+-- Baseline of the transport-service schema (transport_db).
+-- Business tables are added by later migrations (V2__..., V3__...). Never edit an applied migration.

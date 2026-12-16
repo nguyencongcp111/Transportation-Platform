@@ -9,7 +9,8 @@ spring:
             connect-timeout: 2000
             response-timeout: 10s
           # Routes are resource-based: the frontend never sees service names.
-          # Add each new identity resource to the Path predicate of the "identity" route.
+          # Add each new resource to the Path predicate of the service that owns it.
+          # /internal/** is never routed: internal APIs are called service to service only.
           routes:
             - id: identity-health
               uri: ${IDENTITY_SERVICE_URL:http://localhost:8081}
@@ -21,6 +22,22 @@ spring:
               uri: ${IDENTITY_SERVICE_URL:http://localhost:8081}
               predicates:
                 - Path=/api/auth/**,/api/users/**
+            - id: transport-health
+              uri: ${TRANSPORT_SERVICE_URL:http://localhost:8082}
+              predicates:
+                - Path=/api/health/transport
+              filters:
+                - SetPath=/actuator/health
+            - id: booking-health
+              uri: ${BOOKING_SERVICE_URL:http://localhost:8083}
+              predicates:
+                - Path=/api/health/booking
+              filters:
+                - SetPath=/actuator/health
+            - id: transport
+              uri: ${TRANSPORT_SERVICE_URL:http://localhost:8082}
+              predicates:
+                - Path=/api/trips/**,/api/providers/**,/api/routes/**,/api/vehicles/**,/api/stops/**
 
 server:
   port: 8080

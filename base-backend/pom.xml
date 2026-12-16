@@ -24,6 +24,8 @@
     <modules>
         <module>api-gateway</module>
         <module>services/identity-service</module>
+        <module>services/transport-service</module>
+        <module>services/booking-service</module>
     </modules>
 
     <properties>

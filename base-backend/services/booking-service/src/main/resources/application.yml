@@ -1,0 +1,39 @@
+spring:
+  application:
+    name: booking-service
+  profiles:
+    # Running the app by hand uses "local"; automated tests activate "test".
+    default: local
+  datasource:
+    hikari:
+      # Fail fast when the database is unreachable, so /actuator/health reports DOWN well
+      # within the gateway's 10s response timeout instead of hanging for Hikari's default 30s.
+      connection-timeout: 3000
+  jpa:
+    open-in-view: false
+    hibernate:
+      # Flyway owns the schema; Hibernate only checks that mappings match it.
+      ddl-auto: validate
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+  jackson:
+    time-zone: UTC
+  mvc:
+    problemdetails:
+      enabled: true
+
+server:
+  port: 8083
+
+logging:
+  pattern:
+    # Adds service name and request id to every log line: [booking-service,<requestId>]
+    level: "%5p [${spring.application.name:},%X{requestId:-}]"
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
