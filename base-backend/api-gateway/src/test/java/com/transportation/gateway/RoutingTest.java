@@ -114,6 +114,16 @@ class RoutingTest {
     }
 
     @Test
+    void forwardsCookieAndSetCookie() {
+        upstream.respondWithHeader("Set-Cookie", "tp_refresh=x; Path=/api/auth; HttpOnly; SameSite=Strict");
+        client.post().uri("/api/auth/refresh").header("Cookie", "tp_refresh=y").exchange()
+                .expectStatus().isOk()
+                .expectHeader().valueEquals("Set-Cookie", "tp_refresh=x; Path=/api/auth; HttpOnly; SameSite=Strict");
+        assertThat(upstream.lastPath()).isEqualTo("/api/auth/refresh");
+        assertThat(upstream.lastHeader("Cookie")).isEqualTo("tp_refresh=y");
+    }
+
+    @Test
     void gatewayHealthIsUp() {
         client.get().uri("/actuator/health").exchange().expectStatus().isOk()
                 .expectBody().jsonPath("$.status").isEqualTo("UP");

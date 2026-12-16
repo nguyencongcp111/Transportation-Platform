@@ -20,6 +20,7 @@ final class StubUpstream implements AutoCloseable {
     private volatile String body = "{}";
     private volatile String contentType = "application/json";
     private volatile Duration delay = Duration.ZERO;
+    private final Map<String, String> extraHeaders = new ConcurrentHashMap<>();
 
     StubUpstream() {
         try {
@@ -33,6 +34,7 @@ final class StubUpstream implements AutoCloseable {
             sleep(delay);
             byte[] bytes = body.getBytes(StandardCharsets.UTF_8);
             exchange.getResponseHeaders().set("Content-Type", contentType);
+            extraHeaders.forEach((name, value) -> exchange.getResponseHeaders().add(name, value));
             exchange.sendResponseHeaders(status, bytes.length);
             try (OutputStream out = exchange.getResponseBody()) {
                 out.write(bytes);
@@ -55,6 +57,10 @@ final class StubUpstream implements AutoCloseable {
         this.contentType = contentType;
     }
 
+    void respondWithHeader(String name, String value) {
+        extraHeaders.put(name, value);
+    }
+
     void delay(Duration delay) {
         this.delay = delay;
     }
@@ -72,6 +78,7 @@ final class StubUpstream implements AutoCloseable {
         lastHeaders.clear();
         respond(200, "{}");
         delay = Duration.ZERO;
+        extraHeaders.clear();
     }
 
     @Override
