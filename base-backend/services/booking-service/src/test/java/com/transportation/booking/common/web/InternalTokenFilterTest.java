@@ -13,7 +13,6 @@ class InternalTokenFilterTest {
 
     boolean passes(String token) throws Exception {
         var request = new MockHttpServletRequest("POST", "/internal/inventory/availability/batch");
-        request.setServletPath("/internal/inventory/availability/batch");
         if (token != null) {
             request.addHeader("X-Internal-Token", token);
         }
@@ -38,7 +37,6 @@ class InternalTokenFilterTest {
     @Test
     void ignoresNonInternalPaths() throws Exception {
         var request = new MockHttpServletRequest("GET", "/actuator/health");
-        request.setServletPath("/actuator/health");
         AtomicBoolean reached = new AtomicBoolean();
         filter.doFilter(request, new MockHttpServletResponse(), (rq, rs) -> reached.set(true));
         assertThat(reached).isTrue();

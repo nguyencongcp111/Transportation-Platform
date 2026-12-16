@@ -28,6 +28,8 @@ booking:
   internal:
     # Shared secret transport-service sends in X-Internal-Token. No default: required at startup.
     transport-token: ${TRANSPORT_INTERNAL_TOKEN:}
+  # No new holds from this long before departure (Coach Booking Design PC13).
+  sale-cutoff-before-departure: 30m
 
 server:
   port: 8083

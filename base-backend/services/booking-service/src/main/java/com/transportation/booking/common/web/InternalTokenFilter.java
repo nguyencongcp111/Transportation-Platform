@@ -36,7 +36,9 @@ public class InternalTokenFilter extends OncePerRequestFilter {
 
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
-        return !request.getServletPath().startsWith("/internal/");
+        // Request URI without the context path: independent of how the servlet is mapped.
+        String path = request.getRequestURI().substring(request.getContextPath().length());
+        return !path.startsWith("/internal/");
     }
 
     @Override
