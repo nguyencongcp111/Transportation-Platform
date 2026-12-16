@@ -52,7 +52,7 @@ môi trường `IDENTITY_DB_PASSWORD` cho identity. Profile mặc định là `l
 
 | Biến | Dùng bởi | Mặc định | Ý nghĩa |
 | --- | --- | --- | --- |
-| `POSTGRES_PORT` | Docker Compose | `5433` | Cổng PostgreSQL trên máy. 5433 để tránh trùng PostgreSQL cài sẵn ở 5432 |
+| `POSTGRES_PORT` | Docker Compose | `5433` | Cổng PostgreSQL trên máy (chỉ `127.0.0.1`, không mở ra LAN). 5433 để tránh trùng PostgreSQL cài sẵn ở 5432 |
 | `POSTGRES_PASSWORD` | Docker Compose | (bắt buộc) | Mật khẩu superuser `postgres` của container |
 | `IDENTITY_DB_PASSWORD` | Compose và identity-service | (bắt buộc) | Mật khẩu của `identity_user` |
 | `IDENTITY_DB_URL` | identity-service | `jdbc:postgresql://localhost:5433/identity_db` | JDBC URL |
@@ -144,7 +144,8 @@ môi trường `IDENTITY_DB_PASSWORD` cho identity. Profile mặc định là `l
 | Service: lỗi không lường trước | 500 | `INTERNAL_ERROR` |
 | Gateway: không có route | 404 | `ROUTE_NOT_FOUND` |
 | Gateway: sai method trên endpoint của gateway | 405 | `METHOD_NOT_ALLOWED` |
-| Gateway: service không kết nối được | 503 | `SERVICE_UNAVAILABLE` |
+| Gateway: service không kết nối được (từ chối kết nối, sai host) | 503 | `SERVICE_UNAVAILABLE` |
+| Gateway: service đóng kết nối giữa chừng | 502 | `BAD_GATEWAY` |
 | Gateway: service quá thời gian (10s) | 504 | `GATEWAY_TIMEOUT` |
 | Gateway: lỗi không lường trước | 500 | `INTERNAL_ERROR` |
 
@@ -185,3 +186,17 @@ base-backend/
 - Không tạo module `common`/`shared` giữa các service; trùng lặp nhỏ (hằng số request ID, mã lỗi) được chấp nhận.
 - Không dùng Lombok, MapStruct. Version dependency chỉ khai báo ở `pom.xml` gốc.
 - Validation cấu trúc bằng Jakarta Bean Validation ở API; quy tắc nghiệp vụ nằm ở `domain`.
+
+## Checklist cho Sprint 1 (authentication)
+
+Khi thêm Spring Security vào identity-service:
+
+- `GlobalExceptionHandler` đang bắt mọi `Exception` thành 500. Phải để `AccessDeniedException`,
+  `AuthorizationDeniedException`, `AuthenticationException` trả về **401/403** (handler riêng, hoặc ném lại để
+  Spring Security xử lý), có test cho từng trường hợp.
+- Viết `AuthenticationEntryPoint` và `AccessDeniedHandler` trả Problem Details (`code`, `requestId`): lỗi phát sinh
+  trong security filter chain không đi qua `@RestControllerAdvice`.
+- Ánh xạ `DataIntegrityViolationException` (ví dụ trùng email do hai request cùng lúc) thành **409**.
+- Lỗi validation ở mức class (ví dụ xác nhận mật khẩu) cần được đưa vào `errors[]` (hiện chỉ có lỗi theo field).
+- Thêm route mới vào gateway nếu dùng resource khác `/api/auth/**`, `/api/users/**`.
+

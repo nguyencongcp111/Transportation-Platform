@@ -6,6 +6,7 @@ public final class GatewayErrorCodes {
     public static final String ROUTE_NOT_FOUND = "ROUTE_NOT_FOUND";
     public static final String METHOD_NOT_ALLOWED = "METHOD_NOT_ALLOWED";
     public static final String BAD_REQUEST = "BAD_REQUEST";
+    public static final String BAD_GATEWAY = "BAD_GATEWAY";
     public static final String SERVICE_UNAVAILABLE = "SERVICE_UNAVAILABLE";
     public static final String GATEWAY_TIMEOUT = "GATEWAY_TIMEOUT";
     public static final String INTERNAL_ERROR = "INTERNAL_ERROR";

@@ -1,7 +1,9 @@
 package com.transportation.gateway.error;
 
 import com.transportation.gateway.web.RequestIdWebFilter;
+import java.io.IOException;
 import java.net.ConnectException;
+import java.net.UnknownHostException;
 import java.nio.charset.StandardCharsets;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -67,11 +69,17 @@ public class GatewayErrorHandler implements ErrorWebExceptionHandler {
     }
 
     static GatewayError classify(Throwable ex) {
-        if (hasCause(ex, ConnectException.class) || hasCause(ex, io.netty.channel.ConnectTimeoutException.class)) {
+        // Could not reach the upstream at all: refused, connect timeout, unknown host.
+        if (hasCause(ex, ConnectException.class) || hasCause(ex, UnknownHostException.class)) {
             return unavailable();
         }
         if (hasCause(ex, TimeoutException.class)) {
             return timeout();
+        }
+        // Reached the upstream but the exchange broke (premature close, connection reset).
+        if (hasCause(ex, IOException.class)) {
+            return new GatewayError(HttpStatus.BAD_GATEWAY, GatewayErrorCodes.BAD_GATEWAY,
+                    "The upstream service closed the connection unexpectedly.");
         }
         if (ex instanceof ResponseStatusException rse) {
             HttpStatus status = HttpStatus.resolve(rse.getStatusCode().value());
