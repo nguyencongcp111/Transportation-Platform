@@ -1,7 +1,17 @@
 # Local development against the PostgreSQL started by base-backend/docker-compose.yml.
 # The password has no default on purpose: set TRANSPORT_DB_PASSWORD (same value as in .env).
 spring:
+  flyway:
+    # Local only: also load the demo catalog (db/seed). Never enabled in other profiles.
+    locations: classpath:db/migration,classpath:db/seed
   datasource:
     url: ${TRANSPORT_DB_URL:jdbc:postgresql://localhost:5433/transport_db}
     username: ${TRANSPORT_DB_USERNAME:transport_user}
     password: ${TRANSPORT_DB_PASSWORD}
+
+transport:
+  demo:
+    # Generate demo trips for the next days and open them for sale (DemoTripGenerator).
+    enabled: true
+    days-ahead: 14
+    interval: 10m
