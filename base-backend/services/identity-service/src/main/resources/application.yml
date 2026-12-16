@@ -19,6 +19,11 @@ spring:
 server:
   port: 8081
 
+logging:
+  pattern:
+    # Adds service name and request id to every log line: [identity-service,<requestId>]
+    level: "%5p [${spring.application.name:},%X{requestId:-}]"
+
 management:
   endpoints:
     web:
