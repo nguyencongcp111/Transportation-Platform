@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { ESLint } from 'eslint'
-import { describe, expect, it } from 'vitest'
+import { beforeAll, describe, expect, it } from 'vitest'
 
 const eslint = new ESLint()
 
@@ -10,6 +10,11 @@ async function ruleIds(code: string, filePath: string) {
 }
 
 describe('ranh giới import', () => {
+  // The first lint loads the whole config (typescript-eslint etc.) and can take several seconds.
+  beforeAll(async () => {
+    await eslint.lintText('', { filePath: 'src/warmup.ts' })
+  }, 30_000)
+
   it('area không import area khác', async () => {
     expect(
       await ruleIds("import '@/areas/customer/CustomerLayout'\n", 'src/areas/admin/x.ts'),
