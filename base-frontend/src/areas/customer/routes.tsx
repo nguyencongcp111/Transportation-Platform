@@ -10,6 +10,18 @@ export const customerRoutes: RouteObject = {
       }),
     },
     {
+      path: 'search',
+      lazy: async () => ({
+        Component: (await import('./pages/SearchResultsPage')).SearchResultsPage,
+      }),
+    },
+    {
+      path: 'trips/:tripId',
+      lazy: async () => ({
+        Component: (await import('./pages/TripDetailPage')).TripDetailPage,
+      }),
+    },
+    {
       path: 'account',
       lazy: async () => ({
         Component: (await import('./pages/CustomerAccountPage')).CustomerAccountPage,

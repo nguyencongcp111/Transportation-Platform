@@ -22,7 +22,11 @@ function reportError(title: string, error: unknown) {
 export function createQueryClient(): QueryClient {
   return new QueryClient({
     queryCache: new QueryCache({
-      onError: (error) => reportError('Không tải được dữ liệu', error),
+      // A query can opt out when its page shows the error itself (meta.errorHandledByPage).
+      onError: (error, query) => {
+        if (query.meta?.errorHandledByPage) return
+        reportError('Không tải được dữ liệu', error)
+      },
     }),
     mutationCache: new MutationCache({
       onError: (error) => reportError('Thao tác thất bại', error),
