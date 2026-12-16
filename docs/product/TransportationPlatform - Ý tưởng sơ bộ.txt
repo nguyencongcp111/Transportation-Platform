@@ -1,0 +1,47 @@
+Đề tài: Xây dựng nền tảng vận tải đa phương thức điều phối theo thời gian thực
+
+Các nghiệp vụ:
+- Đặt vé xe bus, xe khách đường dài, limousine, tàu hỏa (dành cho người đi xa)
+- Tra cứu tuyến, ga và giá vé metro (tham khảo Hanoi Metro, không đặt vé)
+- Đặt vé taxi (tài xế của chính ứng dụng hoặc các đối tác của ứng dụng)
+- AI so sánh giá vé các nhà xe, các khung giờ và các ngày khởi hành (cho người đi xa), lộ trình kết hợp nhiều phương tiện (nội thành), AI Travel Assistant (chatbot)
+
+Hệ thống được xây dựng phục vụ 05 nhóm vai trò với cơ chế phân quyền chặt chẽ:
+
+Phân hệ Khách hàng (Customer)
+- Khám phá các phương thức: Chọn các phương thức vận chuyển khác nhau theo nhu cầu của bản thân.
+- So sánh và đối chiếu giá vé của các đối tác, qua đó đưa ra lựa chọn cho bản thân.
+- Đặt ghế xe khách/gọi taxi, áp dụng khuyến mãi: Chọn điểm A và B, tính cước theo khoảng cách (đối với xe taxi), chọn tuyến cố định (đối với xe khách), nhận thông báo tùy chỉnh với từng loại phương thức vận chuyển
+- Đánh giá sau chuyến đi, có thể liên hệ với nhân viên hỗ trợ
+
+Phân hệ nhà cung cấp dịch vụ (Provider)
+- Quản lý hồ sơ nhà cung cấp + Trạng thái Đang tiếp nhận/ngừng tiếp nhận: Cập nhật giờ hoạt động, số chuyến xe trong ngày (đối với xe khách), trạng thái nhận đơn
+- Quản lý Hạng ghế & Tùy chọn (với xe khách): Thêm/sửa/xóa xe và số ghế, bật/tắt trạng thái còn hạng ghế, cấu hình các nhóm tùy chọn và giá cộng thêm.
+- Quản lý loại xe: Thêm/sửa/xóa thông tin xe, phân loại xe và bật/tắt trạng thái các phân loại, cấu hình các nhóm tùy chọn và giá cộng thêm.
+- Tiếp nhận và xử lý đơn hàng: Nhận thông báo đơn mới tức thì, xác nhận đơn, từ chối kèm lý do hoặc chuyển sang trạng thái sẵn sàng điều phối cho tài xế
+- Quản lý nhận xét & phản ánh: Xem các nhận xét và phản ánh từ người dùng đối với các chuyến đi của nhà cung cấp
+- Thống kê doanh thu đơn vị cung cấp: Theo dõi doanh thu tuần (sau khi trừ chiết khấu nền tảng), xe và hạng ghế bán chạy (xe khách), loại xe được đi nhiều nhất (taxi)
+
+Phân hệ tài xế (Driver) - Chỉ Taxi
+- Quản lý trạng thái hoạt động: Bật/tắt chế độ sẵn sàng nhận chuyến
+- Nhận đơn & Xử lý Chống Tranh chấp: Xem danh sách cuốc xe sẵn sàng quanh khu vực; khi nhiều tài xế cùng bấm nhận một đơn, hệ thống dùng cơ chế khóa giao dịch để đảm bảo chỉ 01 tài xế nhận chuyến thành công.
+- Cập nhật Tiến trình Chuyến đi: Xác nhận đã đón khách tại địa điểm A, đang chở khách và xác nhận hoàn tất chở khách (hoặc báo sự cố/hủy đơn theo quy định). 
+- Quản lý nhận xét & phản ánh: Xem các nhận xét và phản ánh từ người dùng đối với các chuyến đi của tài xế
+- Ví Thu nhập & Lịch sử Chuyến đi: Theo dõi thu nhập từ các chuyến tích lũy theo ngày/tuần và lịch sử các chuyến đã hoàn thành.
+
+Phân hệ Quản trị Hệ thống (ADMIN)
+- Quản lý Người dùng & Phê duyệt Đối tác: Duyệt hồ sơ nhà cung cấp, kích hoạt tài khoản tài xế, khóa tài khoản vi phạm.
+- Quản lý Khuyến mãi & Cấu hình Sàn: Tạo mã giảm giá toàn sàn, cấu hình đơn giá cước vận chuyển theo km và tỷ lệ chiết khấu hoa hồng.
+- Giám sát Vận hành & Đối soát Doanh thu: Dashboard tổng quan số lượng đơn hàng theo trạng thái, tổng giá trị giao dịch (GMV), doanh thu chiết khấu của sàn và đối soát công nợ với nhà cung cấp/tài xế.
+
+Phân hệ Nhân viên hỗ trợ (SUPPORTER)
+- Quản lý nhận xét & phản ánh: Xem các nhận xét và phản ánh từ người dùng dành cho tất cả các tài xế và nhà cung cấp
+- Tiếp nhận hỗ trợ: Giúp đỡ các tài khoản người dùng, nhà cung cấp và tài xế, gửi cảnh báo cho các phân hệ này thông qua kênh chat và kênh thông báo đẩy.
+- Báo cáo cho Admin nếu thấy bất thường.
+
+Công cụ sử dụng
+Backend- intelliJ java spring boot
+Frontend- vscode ReactJS Vite
+Cơ sở dữ liệu PostgreSQL
+Quản lý mã nguồn & Quy trình làm việc Git, GitHub, hệ thống LMS-PM, Notion
+Thiết bị phát triển & Kiểm thử: Laptop Windows 11, PC Ubuntu 26.04 và điện thoại iPhone 13
