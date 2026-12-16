@@ -1,0 +1,45 @@
+import { screen } from '@testing-library/react'
+import { expect, it } from 'vitest'
+import { authResponse, callsTo, fakeUser, problem } from '@/test/authServer'
+import { renderRoute } from '@/test/render'
+
+async function fill(user: ReturnType<typeof renderRoute>['user'], confirm = 'Secret123') {
+  await user.type(await screen.findByLabelText(/Họ và tên/), 'Nguyễn Văn An')
+  await user.type(screen.getByLabelText(/^Email/), 'an@mail.com')
+  await user.type(screen.getByLabelText(/^Mật khẩu/), 'Secret123')
+  await user.type(screen.getByLabelText(/Nhập lại mật khẩu/), confirm)
+  await user.click(screen.getByRole('button', { name: 'Đăng ký' }))
+}
+
+it('email trùng hiển thị dưới ô email', async () => {
+  const { user } = renderRoute('/register', {
+    extra: (url) =>
+      url.endsWith('/auth/register') ? problem(409, 'EMAIL_ALREADY_EXISTS') : undefined,
+  })
+  await fill(user)
+  const message = await screen.findByText('Email này đã được sử dụng.')
+  expect(screen.getByLabelText(/^Email/)).toHaveAttribute('aria-invalid', 'true')
+  expect(message).toBeInTheDocument()
+})
+
+it('mật khẩu nhập lại không khớp thì không gọi API', async () => {
+  const { user, fetchMock } = renderRoute('/register')
+  await fill(user, 'Khac12345')
+  expect(await screen.findByText('Mật khẩu nhập lại không khớp.')).toBeInTheDocument()
+  expect(callsTo(fetchMock, '/auth/register')).toHaveLength(0)
+})
+
+it('đăng ký thành công thì vào trang chủ khách', async () => {
+  const { user, router } = renderRoute('/register', {
+    extra: (url) =>
+      url.endsWith('/auth/register')
+        ? new Response(JSON.stringify(authResponse(fakeUser(['customer']))), {
+            status: 201,
+            headers: { 'Content-Type': 'application/json' },
+          })
+        : undefined,
+  })
+  await fill(user)
+  await screen.findByRole('heading', { name: 'Trang chủ' })
+  expect(router.state.location.pathname).toBe('/')
+})

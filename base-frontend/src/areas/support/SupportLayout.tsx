@@ -3,6 +3,7 @@ import { useDisclosure } from '@mantine/hooks'
 import { IconLayoutDashboard } from '@tabler/icons-react'
 import { Link, Outlet, useLocation, useNavigate } from 'react-router'
 import { roleLabel, useAuth } from '@/shared/auth'
+import { AreaSwitcher } from '@/shared/ui'
 
 const navItems = [{ label: 'Tổng quan', to: '/support', icon: IconLayoutDashboard }]
 
@@ -39,6 +40,7 @@ export function SupportLayout() {
             </Title>
           </Group>
           <Group gap="sm" wrap="nowrap">
+            <AreaSwitcher />
             <Text size="sm" visibleFrom="xs">
               {user?.fullName}
             </Text>

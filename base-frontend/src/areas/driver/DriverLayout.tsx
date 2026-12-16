@@ -1,6 +1,7 @@
 import { Button, Group, Text, Title } from '@mantine/core'
 import { Outlet, useNavigate } from 'react-router'
 import { roleLabel, useAuth } from '@/shared/auth'
+import { AreaSwitcher } from '@/shared/ui'
 import classes from './DriverLayout.module.css'
 
 // Mobile-first operational UI: full screen, no sidebar, big action bar at the bottom.
@@ -20,6 +21,7 @@ export function DriverLayout() {
           {roleLabel.driver}
         </Title>
         <Group gap="sm" wrap="nowrap">
+          <AreaSwitcher />
           <Text size="sm" truncate>
             {user?.fullName}
           </Text>

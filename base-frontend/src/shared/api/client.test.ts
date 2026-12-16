@@ -154,3 +154,16 @@ it('làm mới thất bại → ném 401', async () => {
   await expect(apiFetch('/users/me')).rejects.toMatchObject({ kind: 'unauthorized' })
   expect(fetchMock).toHaveBeenCalledTimes(1)
 })
+
+it('đọc code từ ProblemDetail', async () => {
+  fetchMock.mockResolvedValue(
+    jsonResponse(
+      409,
+      { status: 409, title: 'Conflict', code: 'EMAIL_ALREADY_EXISTS' },
+      'application/problem+json',
+    ),
+  )
+  await expect(apiFetch('/auth/register', { method: 'POST', body: {} })).rejects.toMatchObject({
+    code: 'EMAIL_ALREADY_EXISTS',
+  })
+})

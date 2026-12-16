@@ -1,9 +1,18 @@
-import { Alert, Button, Container, PasswordInput, Stack, TextInput, Title } from '@mantine/core'
+import {
+  Alert,
+  Anchor,
+  Button,
+  Container,
+  PasswordInput,
+  Stack,
+  Text,
+  TextInput,
+  Title,
+} from '@mantine/core'
 import { useState, type FormEvent } from 'react'
-import { useNavigate, useSearchParams } from 'react-router'
+import { Link, useNavigate, useSearchParams } from 'react-router'
 import { safeRedirect } from '@/app/safeRedirect'
-import { getErrorMessage } from '@/shared/api/ApiError'
-import { primaryRole, roleHomePath, useAuth } from '@/shared/auth'
+import { authErrorMessage, primaryRole, roleHomePath, useAuth } from '@/shared/auth'
 
 export function LoginPage() {
   const { login } = useAuth()
@@ -13,6 +22,7 @@ export function LoginPage() {
   const [password, setPassword] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
+  const redirectTo = searchParams.get('redirectTo')
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault()
@@ -20,10 +30,9 @@ export function LoginPage() {
     setError(null)
     try {
       const user = await login(email, password)
-      const home = roleHomePath[primaryRole(user.roles)]
-      navigate(safeRedirect(searchParams.get('redirectTo'), home), { replace: true })
+      navigate(safeRedirect(redirectTo, roleHomePath[primaryRole(user.roles)]), { replace: true })
     } catch (err) {
-      setError(getErrorMessage(err))
+      setError(authErrorMessage(err))
     } finally {
       setSubmitting(false)
     }
@@ -55,6 +64,17 @@ export function LoginPage() {
           <Button type="submit" loading={submitting}>
             Đăng nhập
           </Button>
+          <Text size="sm" ta="center">
+            Chưa có tài khoản?{' '}
+            <Anchor
+              component={Link}
+              to={
+                redirectTo ? `/register?redirectTo=${encodeURIComponent(redirectTo)}` : '/register'
+              }
+            >
+              Đăng ký
+            </Anchor>
+          </Text>
         </Stack>
       </form>
     </Container>

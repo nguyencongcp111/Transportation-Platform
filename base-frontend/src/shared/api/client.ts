@@ -87,6 +87,7 @@ async function toApiError(response: Response): Promise<ApiError> {
       title: typeof problem.title === 'string' ? problem.title : fallbackTitle,
       detail: typeof problem.detail === 'string' ? problem.detail : undefined,
       type: typeof problem.type === 'string' ? problem.type : undefined,
+      code: typeof problem.code === 'string' ? problem.code : undefined,
       body: problem,
     })
   } catch {

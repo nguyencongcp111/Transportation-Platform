@@ -1,0 +1,58 @@
+import { screen } from '@testing-library/react'
+import { expect, it } from 'vitest'
+import { fakeUser, problem } from '@/test/authServer'
+import { renderRoute } from '@/test/render'
+
+const ok = (body: unknown) =>
+  new Response(JSON.stringify(body), {
+    status: 200,
+    headers: { 'Content-Type': 'application/json' },
+  })
+
+it('cập nhật số điện thoại', async () => {
+  const { user } = renderRoute('/account', {
+    signedInAs: 'customer',
+    extra: (url, init) =>
+      url.endsWith('/users/me') && init.method === 'PATCH'
+        ? ok({ ...fakeUser(['customer']), phone: '0900000001' })
+        : undefined,
+  })
+  const phone = await screen.findByLabelText(/Số điện thoại/)
+  await user.type(phone, '0900000001')
+  await user.click(screen.getByRole('button', { name: 'Lưu thay đổi' }))
+  expect(await screen.findByText('Đã lưu hồ sơ.')).toBeInTheDocument()
+  expect(screen.getByLabelText(/Số điện thoại/)).toHaveValue('0900000001')
+})
+
+it('số điện thoại trùng hiển thị dưới ô', async () => {
+  const { user } = renderRoute('/account', {
+    signedInAs: 'customer',
+    extra: (url, init) =>
+      url.endsWith('/users/me') && init.method === 'PATCH'
+        ? problem(409, 'PHONE_ALREADY_EXISTS')
+        : undefined,
+  })
+  await user.type(await screen.findByLabelText(/Số điện thoại/), '0900000001')
+  await user.click(screen.getByRole('button', { name: 'Lưu thay đổi' }))
+  expect(await screen.findByText('Số điện thoại này đã được sử dụng.')).toBeInTheDocument()
+})
+
+it('đổi mật khẩu sai mật khẩu hiện tại', async () => {
+  const { user } = renderRoute('/account', {
+    signedInAs: 'customer',
+    extra: (url) =>
+      url.endsWith('/users/me/password') ? problem(422, 'INVALID_CURRENT_PASSWORD') : undefined,
+  })
+  await user.type(await screen.findByLabelText(/Mật khẩu hiện tại/), 'Wrong1234')
+  await user.type(screen.getByLabelText(/^Mật khẩu mới/), 'NewSecret456')
+  await user.type(screen.getByLabelText(/Nhập lại mật khẩu mới/), 'NewSecret456')
+  await user.click(screen.getByRole('button', { name: 'Đổi mật khẩu' }))
+  expect(await screen.findByText('Mật khẩu hiện tại không đúng.')).toBeInTheDocument()
+})
+
+it('đăng xuất về trang đăng nhập', async () => {
+  const { user, router } = renderRoute('/account', { signedInAs: 'customer' })
+  await user.click(await screen.findByRole('button', { name: 'Đăng xuất' }))
+  await screen.findByRole('heading', { name: 'Đăng nhập' })
+  expect(router.state.location.pathname).toBe('/login')
+})
