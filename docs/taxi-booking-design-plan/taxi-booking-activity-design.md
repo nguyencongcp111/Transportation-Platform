@@ -1,6 +1,6 @@
 # Taxi – Thiết kế sơ đồ hoạt động (UCTaxi01–04)
 
-**Trạng thái:** Proposed – chờ chủ dự án duyệt
+**Trạng thái:** Accepted – chủ dự án duyệt ngày 2026-12-17 (gồm các đề xuất)
 **Ngày:** 2026-12-17
 **Liên quan:** [Phase 0 – §2.5 Taxi](../product/transportation-platform-phase-0-product-definition.md),
 [Ý tưởng sơ bộ – Phân hệ tài xế](../product/TransportationPlatform%20-%20Ý%20tưởng%20sơ%20bộ.txt),
@@ -41,7 +41,7 @@ Khách huỷ (từ Đang tìm tài xế hoặc Đã có tài xế) ──► Đ�
 
 ## 4. Quyết định
 
-Cột **Nguồn**: *Chủ dự án* = đã chọn trong hội thoại; *Đề xuất* = đề xuất của người thiết kế, chờ duyệt cùng
+Cột **Nguồn**: *Chủ dự án* = đã chọn trong hội thoại; *Đề xuất* = đề xuất của người thiết kế, được duyệt cùng
 tài liệu này.
 
 ### 4.1 UCTaxi01 – Đặt xe
@@ -93,9 +93,13 @@ tài liệu này.
 | C. Cả hai | Hai bản song song | Phải giữ hai bản khớp nhau, không thêm thông tin |
 
 Kèm theo cách A: sửa nhẹ [`DemoOverallDiagram.drawio.xml`](../diagrams/DemoOverallDiagram.drawio.xml) cho khớp:
-- trang **Khách hàng**: thêm use case "Huỷ cuốc taxi"; nối "Gọi taxi" với "Thanh toán";
+- trang **Khách hàng**: thêm use case "Huỷ cuốc taxi" ngay dưới "Theo dõi chuyến taxi" (các mục bên dưới dời
+  xuống một hàng). "Gọi taxi" đã có sẵn «include» tới "Thanh toán", không cần thêm;
 - trang **Tài xế**: đổi "Cập nhật tiến trình chuyến (đã đón, đang chở, hoàn thành)" thành
   "(đã đến điểm đón, đã đón, hoàn thành)".
+
+**Chưa sửa, chờ chủ dự án quyết:** trang Tài xế của sơ đồ tổng quan còn "Nhận cuốc xe (tự động / thủ công)" và
+"Từ chối cuốc xe". Theo T1, tài xế chỉ bấm nhận (không có nhận tự động) và không có bước từ chối riêng.
 
 ## 6. Để người vẽ quyết định
 
