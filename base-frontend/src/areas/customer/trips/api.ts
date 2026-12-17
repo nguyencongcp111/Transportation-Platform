@@ -34,6 +34,8 @@ export function useTripSearch(params: TripSearchParams) {
     },
     initialPageParam: 0,
     getNextPageParam: (last) => (last.last ? undefined : last.page + 1),
+    // The results page shows the error with a retry button; no extra toast.
+    meta: { errorHandledByPage: true },
   })
 }
 

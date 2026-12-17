@@ -1,5 +1,6 @@
 import { screen, waitFor } from '@testing-library/react'
-import { expect, it } from 'vitest'
+import { expect, it, vi } from 'vitest'
+import { problem } from '@/test/authServer'
 import { renderRoute } from '@/test/render'
 import { json, page, STOP_A, STOP_B, trip } from '@/areas/customer/trips/testData'
 
@@ -49,4 +50,15 @@ it('xem chi tiết mở trang chuyến', async () => {
   await waitFor(() =>
     expect(router.state.location.pathname).toBe('/trips/11111111-1111-1111-1111-111111111111'),
   )
+})
+
+it('lỗi tìm chuyến chỉ hiện trên trang, không bật thêm notification', async () => {
+  vi.spyOn(console, 'error').mockImplementation(() => {})
+  const { notifications } = await import('@mantine/notifications')
+  const show = vi.spyOn(notifications, 'show')
+  renderRoute(URL, {
+    extra: (url) => (url.includes('/trips/search') ? problem(422, 'VALIDATION_ERROR') : undefined),
+  })
+  expect(await screen.findByRole('button', { name: 'Thử lại' })).toBeInTheDocument()
+  expect(show).not.toHaveBeenCalled()
 })
