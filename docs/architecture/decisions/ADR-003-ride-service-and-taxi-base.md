@@ -1,7 +1,7 @@
 # ADR-003: Ride Service and Taxi Base
 
 - **Project:** Transportation Platform
-- **Status:** Proposed
+- **Status:** Accepted (approved by the project owner on 2026-12-17)
 - **Date:** 2026-12-17
 - **Decision Scope:** Taxi base – service boundary, driver onboarding, vehicles, vehicle types and fares, driver availability
 - **Related Services:** `ride-service` (new), `identity-service`, `api-gateway`
@@ -72,7 +72,7 @@ IDs only (`driver.user_id` = identity user ID), without foreign keys.
 
 ## 5. Driver Onboarding
 
-**Status: Proposed**
+**Status: Accepted**
 
 ### 5.1. Role grant at registration
 
@@ -108,7 +108,7 @@ Suspending an approved driver is out of scope for the base.
 
 ## 6. Vehicle Types and Fare Rules
 
-**Status: Proposed**
+**Status: Accepted**
 
 - Standard taxi vehicle types are defined by the platform (D4) and created by a migration:
   `TAXI_4` "Taxi 4 chỗ" (4 seats) and `TAXI_7` "Taxi 7 chỗ" (7 seats).
@@ -129,7 +129,7 @@ Suspending an approved driver is out of scope for the base.
 
 ## 7. Driver Availability
 
-**Status: Proposed**
+**Status: Accepted**
 
 - Availability values: `OFFLINE`, `AVAILABLE`, `ON_RIDE` (D5). The base only uses `OFFLINE` and `AVAILABLE`;
   `ON_RIDE` exists in the model for dispatch.
@@ -147,7 +147,7 @@ company's status from `transport-service` are decided when partner drivers are b
 
 ## 9. Authentication and Authorization
 
-**Status: Proposed**
+**Status: Accepted**
 
 - `ride-service` is an OAuth2 resource server: it validates RS256 access tokens with the public keys from
   `identity-service` (`/api/auth/jwks`) and maps the `roles` claim to authorities, as ADR-002 §19 prescribes.
@@ -204,16 +204,16 @@ commission configuration, notifications about review results.
 
 | Decision | Status |
 |---|---|
-| New `ride-service` owns the taxi domain (base: drivers, vehicles, vehicle types, fare rules, availability) | Proposed |
-| Base scope: taxi skeleton plus driver and fare data (task 45); no rides or dispatch | Proposed |
-| Platform drivers only; nullable `provider_id`; partner drivers deferred | Proposed |
-| `driver` role granted by `identity-service` at self-registration; approval owned by `ride-service` | Proposed |
-| Driver declares their own vehicle; approved together with the profile; one vehicle per driver | Proposed |
-| Platform standard vehicle types `TAXI_4`, `TAXI_7`; versioned fare rules with default values | Proposed |
-| Availability `OFFLINE` / `AVAILABLE` / `ON_RIDE`; only approved drivers switch | Proposed |
-| JWT validation in `ride-service` via identity JWKS | Proposed |
-| Gateway routes `/api/drivers/**`, `/api/taxi/**`, `/api/health/ride` | Proposed |
-| Port 8084, `ride_db` / `ride_user`, `RIDE_DB_PASSWORD` | Proposed |
+| New `ride-service` owns the taxi domain (base: drivers, vehicles, vehicle types, fare rules, availability) | Accepted |
+| Base scope: taxi skeleton plus driver and fare data (task 45); no rides or dispatch | Accepted |
+| Platform drivers only; nullable `provider_id`; partner drivers deferred | Accepted |
+| `driver` role granted by `identity-service` at self-registration; approval owned by `ride-service` | Accepted |
+| Driver declares their own vehicle; approved together with the profile; one vehicle per driver | Accepted |
+| Platform standard vehicle types `TAXI_4`, `TAXI_7`; versioned fare rules with default values | Accepted |
+| Availability `OFFLINE` / `AVAILABLE` / `ON_RIDE`; only approved drivers switch | Accepted |
+| JWT validation in `ride-service` via identity JWKS | Accepted |
+| Gateway routes `/api/drivers/**`, `/api/taxi/**`, `/api/health/ride` | Accepted |
+| Port 8084, `ride_db` / `ride_user`, `RIDE_DB_PASSWORD` | Accepted |
 | Commission rate, partner drivers, driver suspension | Deferred |
 
 ## 15. Related Documents
