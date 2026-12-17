@@ -98,8 +98,8 @@ Kèm theo cách A: sửa nhẹ [`DemoOverallDiagram.drawio.xml`](../diagrams/Dem
 - trang **Tài xế**: đổi "Cập nhật tiến trình chuyến (đã đón, đang chở, hoàn thành)" thành
   "(đã đến điểm đón, đã đón, hoàn thành)".
 
-**Chưa sửa, chờ chủ dự án quyết:** trang Tài xế của sơ đồ tổng quan còn "Nhận cuốc xe (tự động / thủ công)" và
-"Từ chối cuốc xe". Theo T1, tài xế chỉ bấm nhận (không có nhận tự động) và không có bước từ chối riêng.
+- trang **Tài xế** (chủ dự án duyệt 2026-12-17, theo T1): "Nhận cuốc xe (tự động / thủ công)" đổi thành
+  "Nhận cuốc xe"; bỏ "Từ chối cuốc xe". Chủ dự án có thể đưa lại nhận tự động hoặc từ chối cuốc ở giai đoạn sau.
 
 ## 6. Để người vẽ quyết định
 
