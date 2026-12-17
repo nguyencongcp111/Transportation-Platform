@@ -1,6 +1,6 @@
 import { screen } from '@testing-library/react'
 import { expect, it } from 'vitest'
-import { fakeUser, problem } from '@/test/authServer'
+import { callsTo, fakeUser, problem } from '@/test/authServer'
 import { renderRoute } from '@/test/render'
 
 const ok = (body: unknown) =>
@@ -55,4 +55,18 @@ it('đăng xuất về trang đăng nhập', async () => {
   await user.click(await screen.findByRole('button', { name: 'Đăng xuất' }))
   await screen.findByRole('heading', { name: 'Đăng nhập' })
   expect(router.state.location.pathname).toBe('/login')
+})
+
+it('mật khẩu mới quá 72 byte (chữ có dấu) thì báo lỗi, không gọi API', async () => {
+  const { user, fetchMock } = renderRoute('/account', { signedInAs: 'customer' })
+  await user.type(await screen.findByLabelText(/Mật khẩu hiện tại/), 'Secret123')
+  await user.type(screen.getByLabelText(/^Mật khẩu mới/), 'ậ'.repeat(25))
+  await user.type(screen.getByLabelText(/Nhập lại mật khẩu mới/), 'ậ'.repeat(25))
+  await user.click(screen.getByRole('button', { name: 'Đổi mật khẩu' }))
+  expect(
+    await screen.findByText(
+      'Mật khẩu quá dài (tối đa 72 ký tự không dấu; mỗi chữ có dấu tính 2–3 ký tự).',
+    ),
+  ).toBeInTheDocument()
+  expect(callsTo(fetchMock, '/users/me/password')).toHaveLength(0)
 })

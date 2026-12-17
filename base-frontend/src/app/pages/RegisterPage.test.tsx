@@ -43,3 +43,18 @@ it('đăng ký thành công thì vào trang chủ khách', async () => {
   await screen.findByRole('heading', { name: 'Trang chủ' })
   expect(router.state.location.pathname).toBe('/')
 })
+
+it('mật khẩu quá 72 byte (chữ có dấu) thì báo lỗi, không gọi API', async () => {
+  const { user, fetchMock } = renderRoute('/register')
+  await user.type(await screen.findByLabelText(/Họ và tên/), 'Nguyễn Văn An')
+  await user.type(screen.getByLabelText(/^Email/), 'an@mail.com')
+  await user.type(screen.getByLabelText(/^Mật khẩu/), 'ậ'.repeat(25))
+  await user.type(screen.getByLabelText(/Nhập lại mật khẩu/), 'ậ'.repeat(25))
+  await user.click(screen.getByRole('button', { name: 'Đăng ký' }))
+  expect(
+    await screen.findByText(
+      'Mật khẩu quá dài (tối đa 72 ký tự không dấu; mỗi chữ có dấu tính 2–3 ký tự).',
+    ),
+  ).toBeInTheDocument()
+  expect(callsTo(fetchMock, '/auth/register')).toHaveLength(0)
+})

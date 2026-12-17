@@ -11,7 +11,14 @@ import {
 } from '@mantine/core'
 import { useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router'
-import { authApi, authErrorMessage, hasErrorCode, useAuth, type AuthUser } from '@/shared/auth'
+import {
+  authApi,
+  authErrorMessage,
+  hasErrorCode,
+  passwordError,
+  useAuth,
+  type AuthUser,
+} from '@/shared/auth'
 import { PageHeader } from '@/shared/ui'
 
 const PHONE = /^0\d{9,10}$/
@@ -136,7 +143,8 @@ function PasswordCard() {
     setResult(null)
     const next: typeof errors = {}
     if (!values.current) next.current = 'Vui lòng nhập mật khẩu hiện tại.'
-    if (values.next.length < 8) next.next = 'Mật khẩu cần ít nhất 8 ký tự.'
+    const nextError = passwordError(values.next)
+    if (nextError) next.next = nextError
     if (values.confirm !== values.next) next.confirm = 'Mật khẩu nhập lại không khớp.'
     setErrors(next)
     if (Object.keys(next).length > 0) return

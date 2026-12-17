@@ -101,6 +101,16 @@ class AuthControllerTest {
                 .andExpect(jsonPath("$.errors[*].field", containsInAnyOrder("email", "password", "fullName")));
     }
 
+    /** BCrypt only takes 72 bytes: 25 × "ậ" is 25 characters but 75 UTF-8 bytes. */
+    @Test
+    void registerRejectsPasswordOver72Bytes() throws Exception {
+        register("multibyte@mail.com", "ậ".repeat(25), "Người Dùng")
+                .andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"))
+                .andExpect(jsonPath("$.errors[*].field", containsInAnyOrder("password")));
+        register("multibyte24@mail.com", "ậ".repeat(24), "Người Dùng").andExpect(status().isCreated());
+    }
+
     @Test
     void loginWithDifferentCaseEmailSucceeds() throws Exception {
         String email = uniqueEmail();

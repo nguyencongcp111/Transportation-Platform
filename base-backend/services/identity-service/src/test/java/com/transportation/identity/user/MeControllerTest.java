@@ -124,4 +124,14 @@ class MeControllerTest {
                 .andExpect(status().isUnprocessableContent())
                 .andExpect(jsonPath("$.code").value("INVALID_CURRENT_PASSWORD"));
     }
+
+    @Test
+    void changePasswordRejectsNewPasswordOver72Bytes() throws Exception {
+        Account a = register();
+        mvc.perform(post("/api/users/me/password").header("Authorization", bearer(a)).contentType(APPLICATION_JSON)
+                        .content("{\"currentPassword\":\"Secret123\",\"newPassword\":\"%s\"}".formatted("ậ".repeat(25))))
+                .andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"))
+                .andExpect(jsonPath("$.errors[0].field").value("newPassword"));
+    }
 }
