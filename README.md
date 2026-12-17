@@ -2,7 +2,7 @@
 
 > Nền tảng vận tải đa phương thức điều phối theo thời gian thực: tìm kiếm, so sánh và đặt xe khách, limousine, tàu, taxi; tra cứu metro; lập hành trình kết hợp và trợ lý du lịch AI.
 
-![Status](https://img.shields.io/badge/status-Sprint%201%20done-blue)
+![Status](https://img.shields.io/badge/status-MVP%20done-blue)
 ![Java](https://img.shields.io/badge/Java-21-007396?logo=openjdk)
 ![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.2-6DB33F?logo=springboot)
 ![React](https://img.shields.io/badge/React-19-61DAFB?logo=react)
