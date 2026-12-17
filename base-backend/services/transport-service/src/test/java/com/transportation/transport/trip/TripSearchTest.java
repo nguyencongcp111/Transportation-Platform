@@ -15,6 +15,8 @@ import java.util.stream.Collectors;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -134,6 +136,21 @@ class TripSearchTest {
                 .andExpect(jsonPath("$.totalElements").value(1))
                 .andExpect(jsonPath("$.content[0].availabilityKnown").value(false))
                 .andExpect(jsonPath("$.content[0].availableSeats").doesNotExist());
+    }
+
+    /** Any failed read from booking (wrong token, rejected request, unreadable body) still lists the trips. */
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+            "401|{\"code\":\"UNAUTHORIZED\"}",
+            "422|{\"code\":\"VALIDATION_ERROR\"}",
+            "200|not json"})
+    void bookingErrorReplyReturnsUnknownAvailability(int status, String body) throws Exception {
+        booking.on("/internal/inventory/availability/batch", r -> new StubBooking.Reply(status, body));
+        catalog.trip(Instant.parse("2026-12-17T01:00:00Z"), "ON_SALE");
+        search(catalog.stopA, catalog.stopC, "2026-12-17", 5, "")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(1))
+                .andExpect(jsonPath("$.content[0].availabilityKnown").value(false));
     }
 
     @Test

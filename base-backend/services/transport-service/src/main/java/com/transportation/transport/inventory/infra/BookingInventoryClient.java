@@ -11,6 +11,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.slf4j.MDC;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
@@ -20,6 +22,7 @@ import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.HttpServerErrorException;
 import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientException;
 
 /**
  * Calls booking-service internal APIs directly (never through the gateway) with the shared
@@ -27,6 +30,8 @@ import org.springframework.web.client.RestClient;
  */
 @Component
 public class BookingInventoryClient {
+
+    private static final Logger log = LoggerFactory.getLogger(BookingInventoryClient.class);
 
     static final int MAX_BATCH = 200;
 
@@ -97,7 +102,13 @@ public class BookingInventoryClient {
                     response.items().forEach(i -> result.put(i.tripId(),
                             new Availability(i.inventoryStatus(), i.availableSeats())));
                 }
-            } catch (ResourceAccessException | HttpServerErrorException e) {
+            } catch (HttpClientErrorException e) {
+                // Our request was rejected (wrong internal token, contract mismatch): a misconfiguration worth an
+                // ERROR, but the public search still lists trips without seat counts.
+                log.error("booking-service rejected the availability request with {}", e.getStatusCode());
+                throw new BookingUnavailableException("booking-service rejected the availability request", e);
+            } catch (RestClientException e) {
+                // Connection refused, timeout, 5xx or an unreadable body: availability is unknown.
                 throw new BookingUnavailableException("booking-service unavailable while reading availability", e);
             }
         }
