@@ -1,5 +1,6 @@
 package com.transportation.ride.driver.api;
 
+import com.transportation.ride.driver.domain.AvailabilityService;
 import com.transportation.ride.driver.domain.DriverProfileService;
 import jakarta.validation.Valid;
 import java.util.UUID;
@@ -21,9 +22,11 @@ import org.springframework.web.bind.annotation.RestController;
 public class DriverMeController {
 
     private final DriverProfileService profiles;
+    private final AvailabilityService availability;
 
-    public DriverMeController(DriverProfileService profiles) {
+    public DriverMeController(DriverProfileService profiles, AvailabilityService availability) {
         this.profiles = profiles;
+        this.availability = availability;
     }
 
     @GetMapping
@@ -37,6 +40,12 @@ public class DriverMeController {
         DriverProfileService.Submission submission = profiles.submit(userId(jwt), request);
         return ResponseEntity.status(submission.created() ? HttpStatus.CREATED : HttpStatus.OK)
                 .body(DriverProfileResponse.from(submission.profile()));
+    }
+
+    @PutMapping("/availability")
+    DriverProfileResponse setAvailability(@AuthenticationPrincipal Jwt jwt,
+            @Valid @RequestBody AvailabilityRequest request) {
+        return DriverProfileResponse.from(availability.set(userId(jwt), request.available()));
     }
 
     static UUID userId(Jwt jwt) {

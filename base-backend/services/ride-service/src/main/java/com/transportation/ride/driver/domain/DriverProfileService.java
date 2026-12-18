@@ -13,6 +13,7 @@ import java.time.Instant;
 import java.util.UUID;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -73,7 +74,14 @@ public class DriverProfileService {
                 : vehicles.existsByPlateNormalizedAndDriverIdNot(plate, driver.getId())) {
             throw plateTaken();
         }
-        Driver saved = drivers.saveAndFlush(driver);
+        Driver saved;
+        try {
+            saved = drivers.saveAndFlush(driver);
+        } catch (ObjectOptimisticLockingFailureException reviewedMeanwhile) {
+            // The only concurrent writer of a profile is an administrator's review: never overwrite it.
+            throw new ApiException(HttpStatus.CONFLICT, DriverErrorCodes.DRIVER_PROFILE_LOCKED,
+                    "The profile was reviewed meanwhile; reload it.");
+        }
         DriverVehicle vehicle = vehicles.findByDriverId(saved.getId())
                 .orElseGet(() -> DriverVehicle.declare(saved.getId(), now));
         vehicle.update(request.vehicle().plateNumber(), request.vehicle().makeModel(), request.vehicle().color(),

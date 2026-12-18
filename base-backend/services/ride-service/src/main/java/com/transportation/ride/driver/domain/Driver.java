@@ -86,6 +86,13 @@ public class Driver {
         this.updatedAt = now;
     }
 
+    /** Only an approved driver switches between OFFLINE and AVAILABLE (ADR-003 §7). */
+    void changeAvailability(DriverAvailability target, Instant now) {
+        this.availability = target;
+        this.availabilityChangedAt = now;
+        this.updatedAt = now;
+    }
+
     public UUID getId() {
         return id;
     }
