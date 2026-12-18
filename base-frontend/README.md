@@ -8,6 +8,7 @@ luồng đặt vé xe khách trong
 
 Đến Sprint 1 có: đăng ký, đăng nhập, hồ sơ và đổi mật khẩu, chuyển khu vực theo vai trò; tìm chuyến xe khách,
 danh sách kết quả và chi tiết chuyến (không cần đăng nhập).
+Taxi base: đăng ký làm tài xế, hồ sơ và xe, trạng thái duyệt, bật/tắt sẵn sàng; admin duyệt tài xế và đổi bảng giá taxi.
 
 Chạy cùng backend (`base-backend`, xem README ở đó): `npm run dev` proxy `/api` tới API Gateway ở cổng 8080.
 Tài khoản mẫu ở profile `local` của backend: `customer@demo.local`, `provider@demo.local`, … mật khẩu `Demo@12345`.
@@ -105,14 +106,18 @@ src/
 
 ## Trang
 
-| Đường dẫn                                        | Quyền                                                | Nội dung                                                                        |
-| ------------------------------------------------ | ---------------------------------------------------- | ------------------------------------------------------------------------------- |
-| `/`                                              | công khai                                            | Trang chủ khách hàng: form tìm chuyến (điểm đi/đến có gợi ý, ngày đi, số khách) |
-| `/search?origin=&destination=&date=&passengers=` | công khai                                            | Kết quả tìm chuyến, "Xem thêm", số ghế trống hoặc "Chưa rõ số ghế trống"        |
-| `/trips/:tripId?origin=&destination=`            | công khai                                            | Chi tiết chuyến: nhà xe, giờ đi/đến, giá theo hạng ghế, điểm đón/trả            |
-| `/login`, `/register`                            | công khai                                            | Đăng nhập, đăng ký                                                              |
-| `/account`                                       | đã đăng nhập (chưa đăng nhập thì hiện nút đăng nhập) | Hồ sơ, đổi mật khẩu, đăng xuất                                                  |
-| `/provider`, `/driver`, `/admin`, `/support`     | theo vai trò                                         | Khu vực của từng vai trò (chưa có nghiệp vụ)                                    |
+| Đường dẫn                                        | Quyền                                                | Nội dung                                                                                                     |
+| ------------------------------------------------ | ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `/`                                              | công khai                                            | Trang chủ khách hàng: form tìm chuyến (điểm đi/đến có gợi ý, ngày đi, số khách)                              |
+| `/search?origin=&destination=&date=&passengers=` | công khai                                            | Kết quả tìm chuyến, "Xem thêm", số ghế trống hoặc "Chưa rõ số ghế trống"                                     |
+| `/trips/:tripId?origin=&destination=`            | công khai                                            | Chi tiết chuyến: nhà xe, giờ đi/đến, giá theo hạng ghế, điểm đón/trả                                         |
+| `/login`, `/register`                            | công khai                                            | Đăng nhập, đăng ký                                                                                           |
+| `/account`                                       | đã đăng nhập (chưa đăng nhập thì hiện nút đăng nhập) | Hồ sơ, đăng ký làm tài xế, đổi mật khẩu, đăng xuất                                                           |
+| `/driver`                                        | `driver`                                             | Trạng thái hồ sơ (chưa nộp / chờ duyệt / bị từ chối kèm lý do) và công tắc "Sẵn sàng nhận cuốc" khi đã duyệt |
+| `/driver/profile`                                | `driver`                                             | Nộp hoặc sửa hồ sơ và xe; chỉ đọc khi đã duyệt                                                               |
+| `/admin/drivers`, `/admin/drivers/:driverId`     | `admin`                                              | Duyệt tài xế: danh sách theo trạng thái, duyệt hoặc từ chối kèm lý do                                        |
+| `/admin/taxi-fares`                              | `admin`                                              | Bảng giá taxi theo loại xe chuẩn: giá hiện hành, lịch sử, thêm phiên bản mới                                 |
+| `/provider`, `/admin`, `/support`                | theo vai trò                                         | Khu vực của từng vai trò (trang tổng quan)                                                                   |
 
 Ngày giờ hiển thị theo múi giờ `Asia/Ho_Chi_Minh` (`shared/lib/format.ts`), tiền theo VND.
 

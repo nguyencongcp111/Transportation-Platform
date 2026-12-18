@@ -1,6 +1,6 @@
 # Transportation Platform – Backend
 
-Nền tảng backend theo kiến trúc microservices, tăng dần theo nhu cầu. Sau Sprint 1 có bốn application:
+Nền tảng backend theo kiến trúc microservices, tăng dần theo nhu cầu. Hiện có năm application:
 
 | Application | Công nghệ | Cổng | Vai trò |
 | --- | --- | --- | --- |
@@ -8,6 +8,7 @@ Nền tảng backend theo kiến trúc microservices, tăng dần theo nhu cầu
 | `identity-service` | Spring Boot + Spring MVC + Spring Security | 8081 | Đăng ký, đăng nhập (JWT RS256), refresh token, hồ sơ, vai trò |
 | `transport-service` | Spring Boot + Spring MVC | 8082 | Danh mục nhà xe, tuyến, xe, chuyến; mở bán; tìm chuyến, chi tiết, gợi ý điểm |
 | `booking-service` | Spring Boot + Spring MVC | 8083 | Kho ghế theo chuyến (`TripInventory`, `TripSeat`); API nội bộ khởi tạo kho, đếm ghế trống |
+| `ride-service` | Spring Boot + Spring MVC + Spring Security | 8084 | Taxi: hồ sơ tài xế và xe, duyệt tài xế, sẵn sàng, loại xe chuẩn và bảng giá ([ADR-003](../docs/architecture/decisions/ADR-003-ride-service-and-taxi-base.md)) |
 
 Thiết kế và các quyết định:
 
@@ -29,8 +30,9 @@ Copy-Item .env.example .env      # rồi đổi mọi giá trị change-me trong
 docker compose up -d             # chỉ chạy PostgreSQL
 ```
 
-Mỗi service chạy trong một terminal riêng, **theo thứ tự booking → transport → identity → gateway**
-(transport mở bán chuyến mẫu qua booking ngay khi khởi động). Nạp `.env` vào terminal trước khi chạy:
+Mỗi service chạy trong một terminal riêng, **theo thứ tự booking → transport → ride → identity → gateway**
+(transport mở bán chuyến mẫu qua booking ngay khi khởi động; ride-service lấy khoá công khai của identity khi
+nhận request đầu tiên nên chạy trước identity cũng được). Nạp `.env` vào terminal trước khi chạy:
 
 ```powershell
 Get-Content .env | Where-Object { $_ -match '^\s*[^#].*=' } | ForEach-Object { $k, $v = $_ -split '=', 2; Set-Item "env:$($k.Trim())" $v.Trim() }
@@ -39,8 +41,9 @@ Get-Content .env | Where-Object { $_ -match '^\s*[^#].*=' } | ForEach-Object { $
 ```powershell
 .\mvnw.cmd -pl services/booking-service spring-boot:run      # terminal 1
 .\mvnw.cmd -pl services/transport-service spring-boot:run    # terminal 2
-.\mvnw.cmd -pl services/identity-service spring-boot:run     # terminal 3
-.\mvnw.cmd -pl api-gateway spring-boot:run                   # terminal 4
+.\mvnw.cmd -pl services/ride-service spring-boot:run         # terminal 3
+.\mvnw.cmd -pl services/identity-service spring-boot:run     # terminal 4
+.\mvnw.cmd -pl api-gateway spring-boot:run                   # terminal 5
 ```
 
 Kiểm tra (trong PowerShell phải gõ `curl.exe`: `curl` là alias của `Invoke-WebRequest` và sẽ hỏi `Uri`):
@@ -49,27 +52,29 @@ Kiểm tra (trong PowerShell phải gõ `curl.exe`: `curl` là alias của `Invo
 curl.exe -i http://localhost:8080/api/health/identity
 curl.exe -i http://localhost:8080/api/health/transport
 curl.exe -i http://localhost:8080/api/health/booking
+curl.exe -i http://localhost:8080/api/health/ride
 ```
 
 Kết quả mong đợi: `HTTP/1.1 200 OK`, header `X-Request-Id` và body `{"status":"UP",...}`.
 
 Frontend (`base-frontend`, `npm run dev`) gọi `/api/...` qua Vite proxy tới gateway ở cổng 8080.
 
-Trong IntelliJ: tạo Run Configuration cho bốn class `*Application`, đặt biến môi trường như bảng dưới.
+Trong IntelliJ: tạo Run Configuration cho năm class `*Application`, đặt biến môi trường như bảng dưới.
 Profile mặc định là `local`.
 
-### Volume PostgreSQL tạo trước Sprint 1
+### Volume PostgreSQL tạo từ trước
 
-Script trong `docker/postgres/init/` chỉ chạy khi volume được tạo lần đầu. Volume cũ (chỉ có `identity_db`) cần
-tạo thêm database của transport và booking; script chạy lại được nhiều lần:
+Script trong `docker/postgres/init/` chỉ chạy khi volume được tạo lần đầu. Volume cũ cần tạo thêm database còn
+thiếu (transport, booking từ Sprint 1; ride từ taxi base); script chạy lại được nhiều lần:
 
 ```powershell
 docker compose exec postgres sh /docker-entrypoint-initdb.d/02-transport.sh
 docker compose exec postgres sh /docker-entrypoint-initdb.d/03-booking.sh
+docker compose exec postgres sh /docker-entrypoint-initdb.d/04-ride.sh
 ```
 
-Container đọc `TRANSPORT_DB_PASSWORD` / `BOOKING_DB_PASSWORD` từ `.env` khi khởi động: thêm hai biến vào `.env`
-rồi chạy `docker compose up -d` (tạo lại container, giữ volume) trước hai lệnh trên.
+Container đọc `TRANSPORT_DB_PASSWORD` / `BOOKING_DB_PASSWORD` / `RIDE_DB_PASSWORD` từ `.env` khi khởi động: thêm
+các biến vào `.env` rồi chạy `docker compose up -d` (tạo lại container, giữ volume) trước các lệnh trên.
 
 ### Dữ liệu mẫu (chỉ profile `local`)
 
@@ -80,6 +85,8 @@ rồi chạy `docker compose up -d` (tạo lại container, giữ volume) trư�
 - Chuyến: `DemoTripGenerator` sinh chuyến cho 14 ngày tới (10 chuyến mỗi ngày) và mở bán qua API nội bộ của
   booking; chạy khi khởi động và mỗi 10 phút. Ví dụ: Bến xe Mỹ Đình → Bến xe Niệm Nghĩa, có chuyến 06:00, 09:30,
   14:00, 21:00 mỗi ngày.
+- Taxi: `driver@demo.local` có hồ sơ tài xế **đã duyệt** với xe `30A-123.45` (Taxi 4 chỗ); loại xe `TAXI_4`, `TAXI_7`
+  và bảng giá mặc định có sẵn ở mọi profile (migration).
 - Seed là Flyway repeatable migration (`db/seed/R__*.sql`), chỉ nằm trong `flyway.locations` của profile `local`.
 
 ## Biến môi trường
@@ -91,14 +98,17 @@ rồi chạy `docker compose up -d` (tạo lại container, giữ volume) trư�
 | `IDENTITY_DB_PASSWORD` | Compose và identity-service | (bắt buộc) | Mật khẩu của `identity_user` |
 | `TRANSPORT_DB_PASSWORD` | Compose và transport-service | (bắt buộc) | Mật khẩu của `transport_user` |
 | `BOOKING_DB_PASSWORD` | Compose và booking-service | (bắt buộc) | Mật khẩu của `booking_user` |
+| `RIDE_DB_PASSWORD` | Compose và ride-service | (bắt buộc) | Mật khẩu của `ride_user` |
 | `TRANSPORT_INTERNAL_TOKEN` | transport-service, booking-service | (bắt buộc) | Secret dùng chung cho header `X-Internal-Token` khi transport gọi `/internal/**` của booking. Thiếu thì booking dừng khi khởi động |
 | `IDENTITY_JWT_PRIVATE_KEY` | identity-service | (bắt buộc ngoài `local`) | Khoá RSA riêng, PEM PKCS#8. Profile `local`/`test` tự sinh khoá tạm nếu thiếu (log cảnh báo; token mất hiệu lực khi restart) |
 | `IDENTITY_JWT_KEY_ID` | identity-service | `local-dev` | `kid` trong header JWT và JWKS |
-| `IDENTITY_DB_URL`, `TRANSPORT_DB_URL`, `BOOKING_DB_URL` | từng service | `jdbc:postgresql://localhost:5433/<service>_db` | JDBC URL |
-| `IDENTITY_DB_USERNAME`, `TRANSPORT_DB_USERNAME`, `BOOKING_DB_USERNAME` | từng service | `<service>_user` | Database user |
+| `IDENTITY_DB_URL`, `TRANSPORT_DB_URL`, `BOOKING_DB_URL`, `RIDE_DB_URL` | từng service | `jdbc:postgresql://localhost:5433/<service>_db` | JDBC URL |
+| `IDENTITY_DB_USERNAME`, `TRANSPORT_DB_USERNAME`, `BOOKING_DB_USERNAME`, `RIDE_DB_USERNAME` | từng service | `<service>_user` | Database user |
 | `IDENTITY_SERVICE_URL` | api-gateway | `http://localhost:8081` | Địa chỉ identity-service |
 | `TRANSPORT_SERVICE_URL` | api-gateway | `http://localhost:8082` | Địa chỉ transport-service |
 | `BOOKING_SERVICE_URL` | api-gateway, transport-service | `http://localhost:8083` | Địa chỉ booking-service |
+| `RIDE_SERVICE_URL` | api-gateway | `http://localhost:8084` | Địa chỉ ride-service |
+| `IDENTITY_JWKS_URI` | ride-service | `http://localhost:8081/api/auth/jwks` | Nơi lấy khoá công khai để kiểm tra access token |
 
 Sinh khoá RS256 cho môi trường không phải `local` (đưa nội dung file vào `IDENTITY_JWT_PRIVATE_KEY`, không commit):
 
@@ -115,7 +125,7 @@ openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out jwt-private.pe
 ## Database và migration
 
 - Mỗi service có database và user riêng (`identity_db` / `identity_user`, `transport_db` / `transport_user`,
-  `booking_db` / `booking_user`; không phải superuser). Không truy cập
+  `booking_db` / `booking_user`, `ride_db` / `ride_user`; không phải superuser). Không truy cập
   database của service khác, không tạo foreign key xuyên service: tham chiếu bằng ID.
 - Schema chỉ thay đổi qua Flyway, file đặt tại `src/main/resources/db/migration/V{n}__mo_ta.sql`.
   Migration chạy tự động khi service khởi động. Không sửa migration đã áp dụng; thay đổi bằng migration mới.
@@ -134,6 +144,7 @@ openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out jwt-private.pe
 .\mvnw.cmd -pl services/identity-service verify
 .\mvnw.cmd -pl services/transport-service verify
 .\mvnw.cmd -pl services/booking-service verify
+.\mvnw.cmd -pl services/ride-service verify
 ```
 
 - Test chạm database dùng **Testcontainers PostgreSQL** (`postgres:19-alpine`), không cần PostgreSQL local.
@@ -149,7 +160,8 @@ openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out jwt-private.pe
 | --- | --- |
 | `/api/auth/**`, `/api/users/**` | identity-service |
 | `/api/trips/**`, `/api/stops/**`, `/api/providers/**`, `/api/routes/**`, `/api/vehicles/**` | transport-service |
-| `/api/health/identity`, `/api/health/transport`, `/api/health/booking` | `/actuator/health` của service tương ứng (rewrite) |
+| `/api/drivers/**`, `/api/taxi/**` | ride-service |
+| `/api/health/identity`, `/api/health/transport`, `/api/health/booking`, `/api/health/ride` | `/actuator/health` của service tương ứng (rewrite) |
 
 `/internal/**` **không** có route ở gateway (gọi qua gateway trả `404 ROUTE_NOT_FOUND`); chỉ service gọi nhau
 trực tiếp, kèm header `X-Internal-Token`.
@@ -173,6 +185,24 @@ trực tiếp, kèm header `X-Internal-Token`.
 | `POST /internal/inventory/availability/batch` | `X-Internal-Token` | booking: đếm ghế trống cho nhiều chuyến |
 
 - Khi booking không phản hồi, tìm chuyến vẫn trả danh sách với `availabilityKnown: false` và không lọc theo số khách.
+
+### Endpoint taxi base ([ADR-003](../docs/architecture/decisions/ADR-003-ride-service-and-taxi-base.md))
+
+| Method và path | Quyền | Mô tả |
+| --- | --- | --- |
+| `POST /api/users/me/driver-registration` | đã đăng nhập | identity: thêm vai trò `driver` (lặp lại không sao), trả phiên mới có vai trò này |
+| `GET`, `PUT /api/drivers/me` | `driver` | Xem, nộp hoặc nộp lại hồ sơ và xe (`PENDING`); lần đầu `201`; hồ sơ `APPROVED` không sửa được |
+| `PUT /api/drivers/me/availability` | `driver` | `{"available": true\|false}`; chỉ tài xế `APPROVED` |
+| `GET /api/drivers?status=&page=&size=` | `admin` | Hồ sơ theo trạng thái, nộp sớm nhất trước |
+| `GET /api/drivers/{driverId}` | `admin` | Chi tiết hồ sơ và xe |
+| `POST /api/drivers/{driverId}/approve` | `admin` | Duyệt hồ sơ và xe (chỉ hồ sơ `PENDING`) |
+| `POST /api/drivers/{driverId}/reject` | `admin` | `{"reason": "..."}` (1–500 ký tự) |
+| `GET /api/taxi/vehicle-types` | đã đăng nhập | Loại xe chuẩn kèm bảng giá hiện hành |
+| `GET /api/taxi/vehicle-types/{code}/fare-rules` | `admin` | Lịch sử phiên bản bảng giá |
+| `POST /api/taxi/vehicle-types/{code}/fare-rules` | `admin` | Thêm phiên bản giá mới, hiệu lực ngay (`201`) |
+
+- Biển số so sánh sau khi chuẩn hoá (viết hoa, bỏ khoảng trắng, `.` và `-`): `30a-123.45` trùng với `30A 12345`.
+- Có vai trò `driver` chưa có nghĩa là được chạy: chỉ hồ sơ `APPROVED` mới bật được sẵn sàng.
 
 ### Phiên đăng nhập
 
@@ -237,6 +267,14 @@ trực tiếp, kèm header `X-Internal-Token`.
 | transport: chuyến không mở bán được (sai trạng thái, thiếu dữ liệu, đã khởi hành) | 409 | `TRIP_NOT_OPENABLE` |
 | transport, booking: kho ghế của chuyến đã huỷ | 409 | `TRIP_INVENTORY_CANCELLED` |
 | booking: `/internal/**` thiếu hoặc sai `X-Internal-Token` | 401 | `UNAUTHORIZED` |
+| ride: thiếu, hết hạn, sai issuer access token / không đủ vai trò | 401 / 403 | `UNAUTHORIZED` / `FORBIDDEN` |
+| ride: chưa có hồ sơ tài xế | 404 | `DRIVER_PROFILE_NOT_FOUND` |
+| ride: biển số đã được tài xế khác đăng ký | 409 | `PLATE_ALREADY_REGISTERED` |
+| ride: hồ sơ đã duyệt (hoặc vừa được duyệt) không sửa được | 409 | `DRIVER_PROFILE_LOCKED` |
+| ride: duyệt / từ chối hồ sơ không còn chờ duyệt | 409 | `DRIVER_NOT_PENDING` |
+| ride: bật sẵn sàng khi hồ sơ chưa duyệt | 409 | `DRIVER_NOT_APPROVED` |
+| ride: mã loại xe không tồn tại (đường dẫn / khi nộp hồ sơ) | 404 / 422 | `VEHICLE_TYPE_NOT_FOUND` |
+| ride: hai admin cùng thêm phiên bản bảng giá | 409 | `FARE_RULE_CONFLICT` |
 | Gateway: không có route | 404 | `ROUTE_NOT_FOUND` |
 | Gateway: sai method trên endpoint của gateway | 405 | `METHOD_NOT_ALLOWED` |
 | Gateway: service không kết nối được (từ chối kết nối, sai host) | 503 | `SERVICE_UNAVAILABLE` |
@@ -269,7 +307,8 @@ base-backend/
 └── services/
     ├── identity-service/    # com.transportation.identity
     ├── transport-service/   # com.transportation.transport
-    └── booking-service/     # com.transportation.booking
+    ├── booking-service/     # com.transportation.booking
+    └── ride-service/        # com.transportation.ride
         └── src/main/java/com/transportation/<service>/
             ├── <Service>Application.java
             ├── common/      # thành phần dùng chung trong service (web, error, time)

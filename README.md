@@ -51,7 +51,7 @@ Tìm chuyến → Giữ ghế (10 phút) → Nhập hành khách → Thanh toán
 | Khách vãng lai | (không có) | Không cần đăng nhập để tìm chuyến và xem chi tiết chuyến | `/`, `/search`, `/trips/:tripId` |
 | Khách hàng | `customer` | Tự đăng ký bằng email và mật khẩu | `/`, `/account` |
 | Nhà cung cấp (nhà xe, hãng taxi) | `provider` | Tài khoản được cấp vai trò khi quản trị viên duyệt hồ sơ nhà cung cấp | `/provider` |
-| Tài xế | `driver` | Email và mật khẩu, được duyệt hồ sơ tài xế | `/driver` |
+| Tài xế | `driver` | Khách hàng bấm "Đăng ký làm tài xế" ở trang tài khoản, nộp hồ sơ và xe; chạy được sau khi quản trị viên duyệt | `/driver`, `/driver/profile` |
 | Quản trị viên | `admin` | Tài khoản nội bộ | `/admin` |
 | Nhân viên hỗ trợ | `supporter` | Tài khoản nội bộ | `/support` |
 
@@ -67,7 +67,8 @@ Một người có thể có nhiều vai trò và chuyển khu vực bằng menu
 | 4 | Đặt vé và thanh toán | Sơ đồ ghế, giữ ghế, tạo đơn, thanh toán QR qua cổng giả lập, mã vé | Sprint 3 |
 | 5 | Huỷ vé và hoàn tiền | Huỷ theo chính sách của nhà xe, nhà xe huỷ cả chuyến, hoàn tiền, thông báo, báo cáo | Sprint 4 |
 | 6 | Tàu hoả và metro | Đặt vé tàu từ nhà cung cấp giả lập; tra cứu tuyến, ga, giá vé và tìm đường metro (theo Hanoi Metro) | Sprint 5 |
-| 7 | Taxi | Hồ sơ tài xế và xe, ước tính cước, điều phối, nhận/từ chối cuốc, theo dõi chuyến | Sprint 6 |
+| 7 | Taxi | Nền taxi: đăng ký tài xế, hồ sơ và xe, admin duyệt, bật/tắt sẵn sàng, loại xe chuẩn và bảng giá | **Đã có** (taxi base) |
+| 7b | Taxi – cuốc xe | Ước tính cước, mời tài xế theo đợt, nhận/từ chối cuốc, theo dõi chuyến, thanh toán QR hoặc tiền mặt | Sprint 6 |
 | 8 | Hành trình kết hợp | Tìm kiếm hợp nhất các phương tiện, ghép nhiều chặng, gợi ý nhanh nhất / rẻ nhất / ít chuyển tuyến | Sprint 7 |
 | 9 | AI | Dự đoán và gợi ý giá vé, trợ lý du lịch bằng ngôn ngữ tự nhiên | Sprint 8 |
 | 10 | Đánh giá và hỗ trợ | Đánh giá chuyến đi, xử lý phản ánh, yêu cầu hỗ trợ có chat với nhân viên | Theo Product Definition, chưa xếp sprint |
@@ -120,14 +121,17 @@ flowchart LR
     GW -->|"/api/auth/**, /api/users/**"| ID["identity-service :8081"]
     GW -->|"/api/trips/**, /api/stops/**, /api/providers/**, /api/routes/**, /api/vehicles/**"| TS["transport-service :8082"]
     GW -.->|"/api/trips/*/seats, /api/holds/**, /api/bookings/**, /api/payments/** (Sprint 3)"| BS["booking-service :8083"]
+    GW -->|"/api/drivers/**, /api/taxi/**"| RS["ride-service :8084"]
     TS -->|"/internal/** + X-Internal-Token"| BS
     BS -.->|"tạo thanh toán, hoàn tiền (Sprint 3)"| SIM["payment-gateway-simulator :8090"]
     SIM -.->|"callback có chữ ký qua gateway"| GW
     ID -. "JWKS" .-> TS
     ID -. "JWKS" .-> BS
+    ID -->|"JWKS"| RS
     ID --- IDB[("identity_db")]
     TS --- TDB[("transport_db")]
     BS --- BDB[("booking_db")]
+    RS --- RDB[("ride_db")]
 ```
 
 Đường liền là phần đã chạy, đường đứt là phần đã thiết kế cho các sprint sau. Frontend gọi mọi API qua gateway. Mỗi service tự xác minh JWT bằng JWKS của `identity-service` và tự kiểm tra quyền. **Frontend và gateway không phải lớp bảo vệ duy nhất.**
@@ -140,6 +144,7 @@ flowchart LR
 | `identity-service` | 8081 | `identity_db` | Đăng ký, đăng nhập (JWT RS256), refresh token, hồ sơ, vai trò, JWKS | Đã có |
 | `transport-service` | 8082 | `transport_db` | Nhà xe, tuyến, điểm dừng, xe và sơ đồ ghế, chuyến, mở bán, tìm chuyến, gợi ý điểm, huỷ chuyến | Đã có (tìm chuyến, chi tiết, gợi ý) |
 | `booking-service` | 8083 | `booking_db` | Kho ghế theo chuyến (`TripInventory`, `TripSeat`, `InventoryHold`), đơn, thanh toán, hoàn tiền | Đã có (kho ghế, đếm ghế trống) |
+| `ride-service` | 8084 | `ride_db` | Taxi: hồ sơ tài xế và xe, duyệt tài xế, sẵn sàng, loại xe chuẩn và bảng giá; sau này cuốc xe, điều phối, vị trí, thanh toán cuốc | Đã có (taxi base) |
 | `payment-gateway-simulator` | 8090 | Lưu trong bộ nhớ | Giả lập cổng thanh toán: tạo thanh toán, hoàn tiền, gửi callback có chữ ký | Sprint 3 |
 
 ### Quy tắc giao tiếp giữa các service
@@ -169,8 +174,9 @@ flowchart LR
 | D11 | Nhà xe huỷ chuyến: gọi đồng bộ API nội bộ có thử lại, trạng thái trung gian `CANCELLING` |
 | D12 | Cổng thanh toán giả lập là một ứng dụng riêng |
 | D13 | Monorepo; CI bằng GitHub Actions, tách workflow frontend và backend |
+| D14 | Taxi là domain riêng trong `ride-service` (ADR-003); vai trò `driver` cấp khi tự đăng ký, việc được chạy do ride-service duyệt |
 
-Chi tiết và lý do nằm trong [ADR-002](docs/architecture/decisions/ADR-002-transport-and-booking-service-boundaries.md) và [Coach Booking Design](docs/coach-booking-design-plan/coach-booking-design.md). Thay đổi kiến trúc sau khi chốt phải được ghi thành ADR mới trong `docs/architecture/decisions/`.
+Chi tiết và lý do nằm trong [ADR-002](docs/architecture/decisions/ADR-002-transport-and-booking-service-boundaries.md), [ADR-003](docs/architecture/decisions/ADR-003-ride-service-and-taxi-base.md) và [Coach Booking Design](docs/coach-booking-design-plan/coach-booking-design.md). Thay đổi kiến trúc sau khi chốt phải được ghi thành ADR mới trong `docs/architecture/decisions/`.
 
 ## 5. Tech stack
 
@@ -203,7 +209,8 @@ TransportationPlatform/
 │   └── services/
 │       ├── identity-service/        # com.transportation.identity
 │       ├── transport-service/       # com.transportation.transport
-│       └── booking-service/         # com.transportation.booking
+│       ├── booking-service/         # com.transportation.booking
+│       └── ride-service/            # com.transportation.ride
 ├── base-frontend/                   # React SPA (Vite, TypeScript, Mantine)
 │   └── src/
 │       ├── app/                     # Providers, routes, router, RequireRole, trang lỗi
@@ -249,13 +256,14 @@ Nạp `.env` vào **mỗi** terminal trước khi chạy service:
 Get-Content .env | Where-Object { $_ -match '^\s*[^#].*=' } | ForEach-Object { $k, $v = $_ -split '=', 2; Set-Item "env:$($k.Trim())" $v.Trim() }
 ```
 
-Chạy mỗi service trong một terminal riêng, **theo thứ tự booking → transport → identity → gateway** (transport mở bán chuyến mẫu qua booking ngay khi khởi động):
+Chạy mỗi service trong một terminal riêng, **theo thứ tự booking → transport → ride → identity → gateway** (transport mở bán chuyến mẫu qua booking ngay khi khởi động):
 
 ```powershell
 .\mvnw.cmd -pl services/booking-service spring-boot:run      # terminal 1
 .\mvnw.cmd -pl services/transport-service spring-boot:run    # terminal 2
-.\mvnw.cmd -pl services/identity-service spring-boot:run     # terminal 3
-.\mvnw.cmd -pl api-gateway spring-boot:run                   # terminal 4
+.\mvnw.cmd -pl services/ride-service spring-boot:run         # terminal 3
+.\mvnw.cmd -pl services/identity-service spring-boot:run     # terminal 4
+.\mvnw.cmd -pl api-gateway spring-boot:run                   # terminal 5
 ```
 
 Kiểm tra (trong PowerShell phải gõ `curl.exe`, vì `curl` là alias của `Invoke-WebRequest`):
@@ -264,6 +272,7 @@ Kiểm tra (trong PowerShell phải gõ `curl.exe`, vì `curl` là alias của `
 curl.exe -i http://localhost:8080/api/health/identity
 curl.exe -i http://localhost:8080/api/health/transport
 curl.exe -i http://localhost:8080/api/health/booking
+curl.exe -i http://localhost:8080/api/health/ride
 ```
 
 Kết quả mong đợi: `HTTP/1.1 200 OK`, có header `X-Request-Id` và body `{"status":"UP",...}`.
@@ -280,6 +289,7 @@ npm run dev       # http://localhost:5173, proxy /api tới API Gateway cổng 8
 
 - Tài khoản: `customer@demo.local`, `provider@demo.local` (khách hàng + nhà cung cấp), `driver@demo.local`, `admin@demo.local`, `supporter@demo.local`; mật khẩu chung `Demo@12345`.
 - Danh mục: hai nhà xe, 8 điểm dừng, 3 tuyến (Hà Nội – Hải Phòng, Hà Nội – Ninh Bình – Thanh Hoá, Hải Phòng – Hà Nội), xe giường nằm 36 chỗ và limousine 9 chỗ.
+- Taxi: `driver@demo.local` là tài xế đã duyệt với xe `30A-123.45` (Taxi 4 chỗ).
 - Chuyến được sinh cho 14 ngày tới và mở bán tự động. Ví dụ: Bến xe Mỹ Đình → Bến xe Niệm Nghĩa có chuyến 06:00, 09:30, 14:00 và 21:00 mỗi ngày.
 
 Biến môi trường, migration và các lưu ý khác xem tại [base-backend/README.md](base-backend/README.md) và [base-frontend/README.md](base-frontend/README.md).
@@ -290,7 +300,7 @@ Biến môi trường, migration và các lưu ý khác xem tại [base-backend/
 |---|---|
 | Frontend (Vite) | 5173 (proxy `/api` về gateway) |
 | API Gateway | 8080 |
-| identity / transport / booking | 8081 / 8082 / 8083 |
+| identity / transport / booking / ride | 8081 / 8082 / 8083 / 8084 |
 | payment-gateway-simulator (Sprint 3) | 8090 |
 | PostgreSQL | 5433 (chỉ `127.0.0.1`, tránh trùng PostgreSQL cài sẵn ở 5432) |
 
@@ -423,6 +433,10 @@ Chi tiết từng task nằm trong [`docs/product/task-de-tai-transportation-pla
 | Frontend Base Design | [`docs/superpowers/specs/2026-12-16-vite-base-project-design.md`](docs/superpowers/specs/2026-12-16-vite-base-project-design.md) |
 | Thiết kế đặt vé xe khách | [`docs/coach-booking-design-plan/coach-booking-design.md`](docs/coach-booking-design-plan/coach-booking-design.md) |
 | Kế hoạch Sprint 1 | [`docs/coach-booking-design-plan/sprint-1-implementation-plan.md`](docs/coach-booking-design-plan/sprint-1-implementation-plan.md) |
+| Thiết kế sơ đồ hoạt động taxi (UCTaxi01–04, D1–D15) | [`docs/taxi-booking-design-plan/taxi-booking-activity-design.md`](docs/taxi-booking-design-plan/taxi-booking-activity-design.md) |
+| Sơ đồ hoạt động taxi (UCTaxi) | [`docs/diagrams/DemoUseCaseHoatDong_DatTaxi.drawio.xml`](docs/diagrams/DemoUseCaseHoatDong_DatTaxi.drawio.xml) |
+| Kế hoạch taxi base | [`docs/taxi-booking-design-plan/taxi-base-implementation-plan.md`](docs/taxi-booking-design-plan/taxi-base-implementation-plan.md) |
+| ADR-003: ride-service và taxi base | [`docs/architecture/decisions/ADR-003-ride-service-and-taxi-base.md`](docs/architecture/decisions/ADR-003-ride-service-and-taxi-base.md) |
 | ADR-002: ranh giới transport và booking | [`docs/architecture/decisions/ADR-002-transport-and-booking-service-boundaries.md`](docs/architecture/decisions/ADR-002-transport-and-booking-service-boundaries.md) |
 | README backend | [`base-backend/README.md`](base-backend/README.md) |
 | README frontend | [`base-frontend/README.md`](base-frontend/README.md) |

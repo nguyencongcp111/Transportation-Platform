@@ -160,7 +160,8 @@ thiết kế, được duyệt cùng bảng.
 
 ### 7.1 Việc còn lại ở tài liệu khác (chưa làm ở bước này)
 
-- **ERD:** bảng lời mời (RideOffer / DispatchAssignment) và lịch sử trạng thái Ride; cột ai huỷ, mã lý do, nguồn
+- **ERD (đã làm cho taxi base, 2026-12-18):** Driver theo ride-service, thêm DriverVehicle và TaxiVehicleType, FareRule
+  có phiên bản (ADR-003). **Còn lại:** bảng lời mời (RideOffer / DispatchAssignment) và lịch sử trạng thái Ride; cột ai huỷ, mã lý do, nguồn
   điều phối trên Ride; thanh toán cuốc tách khỏi bảng Payment chung (D12); dòng ghi nhận đối soát (D11); loại xe
   taxi chuẩn của nền tảng (D4, `VehicleType.provider_id` trống); AuditLog; trạng thái hoạt động của tài xế (D5).
 - **Ý tưởng sơ bộ:** câu Provider "Với taxi, chuyển đơn sang trạng thái sẵn sàng điều phối cho tài xế" chưa khớp
