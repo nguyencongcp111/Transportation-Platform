@@ -9,5 +9,21 @@ export const adminRoutes: RouteObject = {
         Component: (await import('./pages/AdminDashboardPage')).AdminDashboardPage,
       }),
     },
+    {
+      path: 'drivers',
+      lazy: async () => ({
+        Component: (await import('./pages/DriverReviewListPage')).DriverReviewListPage,
+      }),
+    },
+    {
+      path: 'drivers/:driverId',
+      lazy: async () => ({
+        Component: (await import('./pages/DriverReviewDetailPage')).DriverReviewDetailPage,
+      }),
+    },
+    {
+      path: 'taxi-fares',
+      lazy: async () => ({ Component: (await import('./pages/TaxiFaresPage')).TaxiFaresPage }),
+    },
   ],
 }

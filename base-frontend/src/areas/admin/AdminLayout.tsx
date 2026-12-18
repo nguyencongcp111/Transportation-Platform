@@ -1,11 +1,15 @@
 import { AppShell, Burger, Button, Group, NavLink, Text, Title } from '@mantine/core'
 import { useDisclosure } from '@mantine/hooks'
-import { IconLayoutDashboard } from '@tabler/icons-react'
+import { IconCash, IconLayoutDashboard, IconUserCheck } from '@tabler/icons-react'
 import { Link, Outlet, useLocation, useNavigate } from 'react-router'
 import { roleLabel, useAuth } from '@/shared/auth'
 import { AreaSwitcher } from '@/shared/ui'
 
-const navItems = [{ label: 'Tổng quan', to: '/admin', icon: IconLayoutDashboard }]
+const navItems = [
+  { label: 'Tổng quan', to: '/admin', icon: IconLayoutDashboard },
+  { label: 'Duyệt tài xế', to: '/admin/drivers', icon: IconUserCheck },
+  { label: 'Bảng giá taxi', to: '/admin/taxi-fares', icon: IconCash },
+]
 
 // Management UI: sidebar grouped by admin modules (accounts, partners, vouchers, settlement).
 export function AdminLayout() {
@@ -59,7 +63,7 @@ export function AdminLayout() {
             to={to}
             label={label}
             leftSection={<Icon size={18} stroke={1.6} />}
-            active={pathname === to}
+            active={to === '/admin' ? pathname === to : pathname.startsWith(to)}
             onClick={close}
           />
         ))}
