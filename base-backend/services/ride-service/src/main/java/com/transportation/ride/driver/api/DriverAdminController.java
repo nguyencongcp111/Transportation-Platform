@@ -43,14 +43,16 @@ public class DriverAdminController {
     }
 
     @PostMapping("/{driverId}/approve")
-    DriverProfileResponse approve(@PathVariable UUID driverId, @AuthenticationPrincipal Jwt jwt) {
-        return DriverProfileResponse.from(reviews.approve(driverId, UUID.fromString(jwt.getSubject())));
+    DriverProfileResponse approve(@PathVariable UUID driverId, @Valid @RequestBody ApproveDriverRequest request,
+            @AuthenticationPrincipal Jwt jwt) {
+        return DriverProfileResponse.from(reviews.approve(driverId, request.expectedVersion(),
+                UUID.fromString(jwt.getSubject())));
     }
 
     @PostMapping("/{driverId}/reject")
     DriverProfileResponse reject(@PathVariable UUID driverId, @Valid @RequestBody RejectDriverRequest request,
             @AuthenticationPrincipal Jwt jwt) {
-        return DriverProfileResponse.from(reviews.reject(driverId, UUID.fromString(jwt.getSubject()),
-                request.reason()));
+        return DriverProfileResponse.from(reviews.reject(driverId, request.expectedVersion(),
+                UUID.fromString(jwt.getSubject()), request.reason()));
     }
 }

@@ -17,11 +17,15 @@ public interface DriverRepository extends JpaRepository<Driver, UUID> {
 
     Page<Driver> findAllByStatus(DriverStatus status, Pageable pageable);
 
-    /** Moves a profile out of {@code from} only if it is still there (plan R5); returns the rows changed. */
+    /**
+     * Moves a profile out of {@code from} only if it is still there at the version the administrator reviewed
+     * (plan R5); returns the rows changed.
+     */
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("""
             update Driver d set d.status = :to, d.rejectionReason = :reason, d.reviewedAt = :at, d.reviewedBy = :by,
                 d.updatedAt = :at, d.version = d.version + 1
-            where d.id = :id and d.status = :from""")
-    int changeStatus(UUID id, DriverStatus from, DriverStatus to, String reason, Instant at, UUID by);
+            where d.id = :id and d.status = :from and d.version = :expectedVersion""")
+    int changeStatus(UUID id, DriverStatus from, long expectedVersion, DriverStatus to, String reason, Instant at,
+            UUID by);
 }

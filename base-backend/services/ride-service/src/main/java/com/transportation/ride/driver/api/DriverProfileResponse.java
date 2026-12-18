@@ -9,7 +9,7 @@ import java.util.UUID;
 
 public record DriverProfileResponse(UUID driverId, String fullName, String phone, String licenseNumber,
         DriverStatus status, String rejectionReason, DriverAvailability availability, Instant submittedAt,
-        Instant reviewedAt, VehicleResponse vehicle) {
+        Instant reviewedAt, VehicleResponse vehicle, long version) {
 
     public static DriverProfileResponse from(DriverProfile profile) {
         Driver d = profile.driver();
@@ -18,6 +18,6 @@ public record DriverProfileResponse(UUID driverId, String fullName, String phone
                 profile.vehicleType().getName());
         return new DriverProfileResponse(d.getId(), d.getFullName(), d.getPhone(), d.getLicenseNumber(),
                 d.getStatus(), d.getRejectionReason(), d.getAvailability(), d.getSubmittedAt(), d.getReviewedAt(),
-                vehicle);
+                vehicle, d.getVersion());
     }
 }

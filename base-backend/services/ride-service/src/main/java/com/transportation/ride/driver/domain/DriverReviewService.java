@@ -44,23 +44,32 @@ public class DriverReviewService {
         return profiles.profileOf(drivers.findById(driverId).orElseThrow(DriverProfileService::notFound));
     }
 
-    /** Approves the profile and its vehicle, which becomes the driver's vehicle ("gán xe", task 45). */
+    /**
+     * Approves the profile and its vehicle, which becomes the driver's vehicle ("gán xe", task 45). Only the
+     * version the administrator reviewed can be approved: a resubmission in between answers 409.
+     */
     @Transactional
-    public DriverProfile approve(UUID driverId, UUID adminId) {
-        return review(driverId, DriverStatus.APPROVED, null, adminId);
+    public DriverProfile approve(UUID driverId, long expectedVersion, UUID adminId) {
+        return review(driverId, expectedVersion, DriverStatus.APPROVED, null, adminId);
     }
 
     @Transactional
-    public DriverProfile reject(UUID driverId, UUID adminId, String reason) {
-        return review(driverId, DriverStatus.REJECTED, reason.trim(), adminId);
+    public DriverProfile reject(UUID driverId, long expectedVersion, UUID adminId, String reason) {
+        return review(driverId, expectedVersion, DriverStatus.REJECTED, reason.trim(), adminId);
     }
 
-    private DriverProfile review(UUID driverId, DriverStatus to, String reason, UUID adminId) {
+    private DriverProfile review(UUID driverId, long expectedVersion, DriverStatus to, String reason,
+            UUID adminId) {
         if (!drivers.existsById(driverId)) {
             throw DriverProfileService.notFound();
         }
         Instant now = clock.instant();
-        if (drivers.changeStatus(driverId, DriverStatus.PENDING, to, reason, now, adminId) == 0) {
+        if (drivers.changeStatus(driverId, DriverStatus.PENDING, expectedVersion, to, reason, now, adminId) == 0) {
+            Driver current = drivers.findById(driverId).orElseThrow(DriverProfileService::notFound);
+            if (current.getStatus() == DriverStatus.PENDING) {
+                throw new ApiException(HttpStatus.CONFLICT, DriverErrorCodes.DRIVER_PROFILE_CHANGED,
+                        "The driver changed the profile after it was opened; review it again.");
+            }
             throw new ApiException(HttpStatus.CONFLICT, DriverErrorCodes.DRIVER_NOT_PENDING,
                     "The profile is not waiting for review.");
         }

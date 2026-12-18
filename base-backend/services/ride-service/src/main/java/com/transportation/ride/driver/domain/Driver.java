@@ -144,4 +144,9 @@ public class Driver {
     public Instant getAvailabilityChangedAt() {
         return availabilityChangedAt;
     }
+
+    /** Changes with every resubmission and review; an administrator reviews one exact version. */
+    public long getVersion() {
+        return version;
+    }
 }

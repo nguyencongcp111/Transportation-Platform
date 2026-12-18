@@ -82,6 +82,18 @@ class DriverReviewTest {
         return TestTokens.bearer(ADMIN, "admin");
     }
 
+    long version(UUID driver) {
+        return jdbc.queryForObject("select version from driver where id = ?", Long.class, driver);
+    }
+
+    String versionBody(UUID driver) {
+        return "{\"expectedVersion\":" + version(driver) + "}";
+    }
+
+    String rejectBody(UUID driver, String reason) {
+        return "{\"reason\":\"" + reason + "\",\"expectedVersion\":" + version(driver) + "}";
+    }
+
     @Test
     void adminListsPendingProfilesOldestFirst() throws Exception {
         UUID late = submit("30A-100.01");
@@ -105,7 +117,7 @@ class DriverReviewTest {
     @Test
     void approveSetsReviewerAndVehicle() throws Exception {
         UUID driver = submit("30A-200.01");
-        mvc.perform(post("/api/drivers/{id}/approve", driver).header("Authorization", admin()))
+        mvc.perform(post("/api/drivers/{id}/approve", driver).header("Authorization", admin()).contentType(APPLICATION_JSON).content(versionBody(driver)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("APPROVED"))
                 .andExpect(jsonPath("$.reviewedAt").value(FixedClockConfig.NOW.toString()));
@@ -121,11 +133,11 @@ class DriverReviewTest {
     void rejectRequiresReason() throws Exception {
         UUID driver = submit("30A-300.01");
         mvc.perform(post("/api/drivers/{id}/reject", driver).header("Authorization", admin())
-                        .contentType(APPLICATION_JSON).content("{\"reason\":\"\"}"))
+                        .contentType(APPLICATION_JSON).content(rejectBody(driver, "")))
                 .andExpect(status().isUnprocessableContent())
                 .andExpect(jsonPath("$.errors[0].field").value("reason"));
         mvc.perform(post("/api/drivers/{id}/reject", driver).header("Authorization", admin())
-                        .contentType(APPLICATION_JSON).content("{\"reason\":\"Ảnh giấy phép mờ\"}"))
+                        .contentType(APPLICATION_JSON).content(rejectBody(driver, "Ảnh giấy phép mờ")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("REJECTED"))
                 .andExpect(jsonPath("$.rejectionReason").value("Ảnh giấy phép mờ"));
@@ -136,9 +148,9 @@ class DriverReviewTest {
     @Test
     void reviewingTwiceReturns409() throws Exception {
         UUID driver = submit("30A-400.01");
-        mvc.perform(post("/api/drivers/{id}/approve", driver).header("Authorization", admin())).andExpect(status().isOk());
+        mvc.perform(post("/api/drivers/{id}/approve", driver).header("Authorization", admin()).contentType(APPLICATION_JSON).content(versionBody(driver))).andExpect(status().isOk());
         mvc.perform(post("/api/drivers/{id}/reject", driver).header("Authorization", admin())
-                        .contentType(APPLICATION_JSON).content("{\"reason\":\"x\"}"))
+                        .contentType(APPLICATION_JSON).content(rejectBody(driver, "x")))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("DRIVER_NOT_PENDING"));
         assertThat(jdbc.queryForObject("select status from driver where id = ?", String.class, driver))
@@ -147,7 +159,8 @@ class DriverReviewTest {
 
     @Test
     void unknownDriverReturns404() throws Exception {
-        mvc.perform(post("/api/drivers/{id}/approve", UUID.randomUUID()).header("Authorization", admin()))
+        mvc.perform(post("/api/drivers/{id}/approve", UUID.randomUUID()).header("Authorization", admin())
+                        .contentType(APPLICATION_JSON).content("{\"expectedVersion\":0}"))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value("DRIVER_PROFILE_NOT_FOUND"));
     }
@@ -182,7 +195,8 @@ class DriverReviewTest {
     @Test
     void concurrentApprovalsOnlyOneWins() throws Exception {
         UUID driver = submit("30A-500.01");
-        int[] outcome = race(() -> reviews.approve(driver, ADMIN), () -> reviews.approve(driver, ADMIN));
+        long v = version(driver);
+        int[] outcome = race(() -> reviews.approve(driver, v, ADMIN), () -> reviews.approve(driver, v, ADMIN));
         assertThat(outcome).containsExactly(1, 1);
         assertThat(jdbc.queryForObject("select status from driver where id = ?", String.class, driver))
                 .isEqualTo("APPROVED");
@@ -191,7 +205,8 @@ class DriverReviewTest {
     @Test
     void concurrentApproveAndRejectOnlyOneWins() throws Exception {
         UUID driver = submit("30A-600.01");
-        int[] outcome = race(() -> reviews.approve(driver, ADMIN), () -> reviews.reject(driver, ADMIN, "Sai thông tin"));
+        long v = version(driver);
+        int[] outcome = race(() -> reviews.approve(driver, v, ADMIN), () -> reviews.reject(driver, v, ADMIN, "Sai thông tin"));
         assertThat(outcome).containsExactly(1, 1);
         String status = jdbc.queryForObject("select status from driver where id = ?", String.class, driver);
         String reason = jdbc.queryForObject("select rejection_reason from driver where id = ?", String.class, driver);
@@ -209,7 +224,8 @@ class DriverReviewTest {
         mvc.perform(get("/api/drivers").header("Authorization", TestTokens.bearer(UUID.randomUUID(), "driver")))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.code").value("FORBIDDEN"));
-        mvc.perform(post("/api/drivers/{id}/approve", driver).header("Authorization", TestTokens.bearer(UUID.randomUUID(), "driver")))
+        mvc.perform(post("/api/drivers/{id}/approve", driver).header("Authorization", TestTokens.bearer(UUID.randomUUID(), "driver"))
+                        .contentType(APPLICATION_JSON).content(versionBody(driver)))
                 .andExpect(status().isForbidden());
     }
 
@@ -226,7 +242,8 @@ class DriverReviewTest {
                     new VehicleRequest(plate, "Kia Morning", "Đỏ", "TAXI_4"));
             CountDownLatch start = new CountDownLatch(1);
             ExecutorService pool = Executors.newFixedThreadPool(2);
-            Future<?> approve = pool.submit(() -> { start.await(); return reviews.approve(driver, ADMIN); });
+            long v = version(driver);
+            Future<?> approve = pool.submit(() -> { start.await(); return reviews.approve(driver, v, ADMIN); });
             Future<?> resubmit = pool.submit(() -> { start.await(); return profiles.submit(user, changed); });
             start.countDown();
             for (Future<?> f : List.of(approve, resubmit)) {
@@ -234,7 +251,7 @@ class DriverReviewTest {
                     f.get();
                 } catch (ExecutionException e) {
                     assertThat(e.getCause()).as("only domain conflicts, never a 500").isInstanceOf(ApiException.class);
-                    assertThat(((ApiException) e.getCause()).code()).isIn("DRIVER_PROFILE_LOCKED", "DRIVER_NOT_PENDING");
+                    assertThat(((ApiException) e.getCause()).code()).isIn("DRIVER_PROFILE_LOCKED", "DRIVER_NOT_PENDING", "DRIVER_PROFILE_CHANGED");
                 }
             }
             pool.shutdown();
@@ -244,10 +261,37 @@ class DriverReviewTest {
             assertThat(vehicle).as("vehicle follows the profile").isEqualTo(status);
             if (status.equals("APPROVED")) {
                 assertThat(jdbc.queryForObject("select reviewed_by from driver where id = ?", UUID.class, driver)).isEqualTo(ADMIN);
+                assertThat(name).as("only the version the admin reviewed is approved").isEqualTo("Tài Xế");
             } else {
                 assertThat(status).isEqualTo("PENDING");
                 assertThat(name).isEqualTo("Tên Mới");
             }
         }
+    }
+
+    /** Final review #1: an approval is tied to the version the admin reviewed. */
+    @Test
+    void approvingAStaleVersionReturns409AndKeepsThePendingProfile() throws Exception {
+        UUID user = UUID.randomUUID();
+        String first = mvc.perform(put("/api/drivers/me").header("Authorization", TestTokens.bearer(user, "driver"))
+                        .contentType(APPLICATION_JSON).content(profile("30A-900.01")))
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+        UUID driver = UUID.fromString(JsonPath.read(first, "$.driverId"));
+        Number reviewed = JsonPath.read(mvc.perform(get("/api/drivers/{id}", driver).header("Authorization", admin()))
+                .andReturn().getResponse().getContentAsString(), "$.version");
+        mvc.perform(put("/api/drivers/me").header("Authorization", TestTokens.bearer(user, "driver"))
+                        .contentType(APPLICATION_JSON).content(profile("0909999999", "30A-900.01", "TAXI_7")))
+                .andExpect(status().isOk());
+        mvc.perform(post("/api/drivers/{id}/approve", driver).header("Authorization", admin())
+                        .contentType(APPLICATION_JSON).content("{\"expectedVersion\":" + reviewed + "}"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("DRIVER_PROFILE_CHANGED"));
+        mvc.perform(post("/api/drivers/{id}/reject", driver).header("Authorization", admin())
+                        .contentType(APPLICATION_JSON)
+                        .content("{\"reason\":\"x\",\"expectedVersion\":" + reviewed + "}"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("DRIVER_PROFILE_CHANGED"));
+        assertThat(jdbc.queryForObject("select status from driver where id = ?", String.class, driver))
+                .isEqualTo("PENDING");
     }
 }

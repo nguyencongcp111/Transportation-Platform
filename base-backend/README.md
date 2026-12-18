@@ -195,8 +195,8 @@ trực tiếp, kèm header `X-Internal-Token`.
 | `PUT /api/drivers/me/availability` | `driver` | `{"available": true\|false}`; chỉ tài xế `APPROVED` |
 | `GET /api/drivers?status=&page=&size=` | `admin` | Hồ sơ theo trạng thái, nộp sớm nhất trước |
 | `GET /api/drivers/{driverId}` | `admin` | Chi tiết hồ sơ và xe |
-| `POST /api/drivers/{driverId}/approve` | `admin` | Duyệt hồ sơ và xe (chỉ hồ sơ `PENDING`) |
-| `POST /api/drivers/{driverId}/reject` | `admin` | `{"reason": "..."}` (1–500 ký tự) |
+| `POST /api/drivers/{driverId}/approve` | `admin` | `{"expectedVersion": n}`: duyệt hồ sơ và xe ở đúng phiên bản admin đã xem (chỉ hồ sơ `PENDING`) |
+| `POST /api/drivers/{driverId}/reject` | `admin` | `{"reason": "...", "expectedVersion": n}` (lý do 1–500 ký tự) |
 | `GET /api/taxi/vehicle-types` | đã đăng nhập | Loại xe chuẩn kèm bảng giá hiện hành |
 | `GET /api/taxi/vehicle-types/{code}/fare-rules` | `admin` | Lịch sử phiên bản bảng giá |
 | `POST /api/taxi/vehicle-types/{code}/fare-rules` | `admin` | Thêm phiên bản giá mới, hiệu lực ngay (`201`) |
@@ -272,6 +272,7 @@ trực tiếp, kèm header `X-Internal-Token`.
 | ride: biển số đã được tài xế khác đăng ký | 409 | `PLATE_ALREADY_REGISTERED` |
 | ride: hồ sơ đã duyệt (hoặc vừa được duyệt) không sửa được | 409 | `DRIVER_PROFILE_LOCKED` |
 | ride: duyệt / từ chối hồ sơ không còn chờ duyệt | 409 | `DRIVER_NOT_PENDING` |
+| ride: duyệt / từ chối khi tài xế đã sửa hồ sơ sau phiên bản admin xem | 409 | `DRIVER_PROFILE_CHANGED` |
 | ride: bật sẵn sàng khi hồ sơ chưa duyệt | 409 | `DRIVER_NOT_APPROVED` |
 | ride: mã loại xe không tồn tại (đường dẫn / khi nộp hồ sơ) | 404 / 422 | `VEHICLE_TYPE_NOT_FOUND` |
 | ride: hai admin cùng thêm phiên bản bảng giá | 409 | `FARE_RULE_CONFLICT` |
