@@ -52,6 +52,7 @@ export function detail(overrides: Partial<AdminDriverDetail> = {}): AdminDriverD
       vehicleTypeCode: 'TAXI_4',
       vehicleTypeName: 'Taxi 4 chỗ',
     },
+    version: 3,
     ...overrides,
   }
 }

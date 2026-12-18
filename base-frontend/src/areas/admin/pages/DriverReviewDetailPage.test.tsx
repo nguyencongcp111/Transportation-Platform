@@ -25,6 +25,9 @@ it('duyệt hồ sơ gọi approve và hiện Đã duyệt', async () => {
   await user.click(screen.getByRole('button', { name: 'Duyệt' }))
   expect(await screen.findByText('Đã duyệt')).toBeInTheDocument()
   expect(callsTo(fetchMock, `/drivers/${DRIVER_ID}/approve`)).toHaveLength(1)
+  const [, approveInit] = callsTo(fetchMock, `/drivers/${DRIVER_ID}/approve`)[0]
+  // the approval names the version the admin is looking at
+  expect(JSON.parse(String(approveInit?.body))).toEqual({ expectedVersion: 3 })
   expect(screen.queryByRole('button', { name: 'Duyệt' })).not.toBeInTheDocument()
 })
 
@@ -42,7 +45,7 @@ it('từ chối cần lý do, gửi đúng lý do', async () => {
   await user.click(screen.getByRole('button', { name: 'Xác nhận từ chối' }))
   await waitFor(() => expect(callsTo(fetchMock, `/drivers/${DRIVER_ID}/reject`)).toHaveLength(1))
   const [, init] = callsTo(fetchMock, `/drivers/${DRIVER_ID}/reject`)[0]
-  expect(JSON.parse(String(init?.body))).toEqual({ reason: 'Ảnh giấy phép mờ' })
+  expect(JSON.parse(String(init?.body))).toEqual({ reason: 'Ảnh giấy phép mờ', expectedVersion: 3 })
   expect(await screen.findByText('Bị từ chối')).toBeInTheDocument()
 })
 
@@ -54,4 +57,23 @@ it('hồ sơ đã được xử lý hiện thông báo 409', async () => {
   await screen.findByText('GPLX-0001')
   await user.click(screen.getByRole('button', { name: 'Duyệt' }))
   expect(await screen.findByText('Hồ sơ đã được xử lý bởi người khác.')).toBeInTheDocument()
+})
+
+it('tài xế vừa sửa hồ sơ thì báo xem lại và tải hồ sơ mới', async () => {
+  const { user, fetchMock } = renderRoute(PATH, {
+    signedInAs: 'admin',
+    extra: backend(() => problemJson(409, 'DRIVER_PROFILE_CHANGED')),
+  })
+  await screen.findByText('GPLX-0001')
+  await user.click(screen.getByRole('button', { name: 'Duyệt' }))
+  expect(
+    await screen.findByText('Tài xế vừa sửa hồ sơ. Vui lòng xem lại trước khi duyệt.'),
+  ).toBeInTheDocument()
+  await waitFor(() =>
+    expect(
+      fetchMock.mock.calls.filter(
+        ([u, i]) => String(u).endsWith(`/drivers/${DRIVER_ID}`) && (i?.method ?? 'GET') === 'GET',
+      ).length,
+    ).toBeGreaterThan(1),
+  )
 })

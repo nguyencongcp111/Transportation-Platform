@@ -1,9 +1,20 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, renderHook, waitFor } from '@testing-library/react'
+import type { ReactNode } from 'react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { callsTo, fakeUser, problem, stubAuthServer } from '@/test/authServer'
 import { AuthProvider } from './AuthProvider'
 import { getAccessToken } from './tokenStore'
 import { useAuth } from './useAuth'
+
+/** AuthProvider lives inside the app's QueryClientProvider (it clears the cache between users). */
+function Providers({ children }: { children: ReactNode }) {
+  return (
+    <QueryClientProvider client={new QueryClient()}>
+      <AuthProvider>{children}</AuthProvider>
+    </QueryClientProvider>
+  )
+}
 
 afterEach(() => {
   vi.unstubAllGlobals()
@@ -11,7 +22,7 @@ afterEach(() => {
 
 it('khôi phục phiên khi tải trang', async () => {
   stubAuthServer({ user: fakeUser(['customer', 'provider']) })
-  const { result } = renderHook(() => useAuth(), { wrapper: AuthProvider })
+  const { result } = renderHook(() => useAuth(), { wrapper: Providers })
   expect(result.current.status).toBe('loading')
   await waitFor(() => expect(result.current.status).toBe('authenticated'))
   expect(result.current.user?.fullName).toBe('Nguyễn Văn An')
@@ -20,7 +31,7 @@ it('khôi phục phiên khi tải trang', async () => {
 
 it('refresh thất bại → chưa đăng nhập', async () => {
   stubAuthServer({ user: null })
-  const { result } = renderHook(() => useAuth(), { wrapper: AuthProvider })
+  const { result } = renderHook(() => useAuth(), { wrapper: Providers })
   await waitFor(() => expect(result.current.status).toBe('anonymous'))
   expect(result.current.user).toBeNull()
 })
@@ -41,7 +52,7 @@ it('đăng nhập lưu token trong bộ nhớ', async () => {
           )
         : undefined,
   })
-  const { result } = renderHook(() => useAuth(), { wrapper: AuthProvider })
+  const { result } = renderHook(() => useAuth(), { wrapper: Providers })
   await waitFor(() => expect(result.current.status).toBe('anonymous'))
   await act(() => result.current.login('an@mail.com', 'Secret123'))
   expect(result.current.status).toBe('authenticated')
@@ -56,7 +67,7 @@ it('đăng xuất xoá phiên cục bộ kể cả khi mạng lỗi', async () =
     extra: (url) =>
       url.endsWith('/auth/logout') ? Promise.reject(new TypeError('offline')) : undefined,
   })
-  const { result } = renderHook(() => useAuth(), { wrapper: AuthProvider })
+  const { result } = renderHook(() => useAuth(), { wrapper: Providers })
   await waitFor(() => expect(result.current.status).toBe('authenticated'))
   await act(() => result.current.logout())
   expect(result.current.status).toBe('anonymous')
@@ -80,7 +91,7 @@ it('vai trò lạ từ server bị bỏ qua', async () => {
           )
         : undefined,
   })
-  const { result } = renderHook(() => useAuth(), { wrapper: AuthProvider })
+  const { result } = renderHook(() => useAuth(), { wrapper: Providers })
   await waitFor(() => expect(result.current.status).toBe('authenticated'))
   expect(result.current.user?.roles).toEqual(['customer'])
   expect(problem(401, 'X').status).toBe(401)

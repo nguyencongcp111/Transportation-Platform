@@ -1,7 +1,7 @@
 import { screen, waitFor } from '@testing-library/react'
 import { expect, it } from 'vitest'
 import { driverProfile, json, problemJson } from '@/areas/driver/onboarding/testData'
-import { callsTo } from '@/test/authServer'
+import { authResponse, callsTo, fakeUser } from '@/test/authServer'
 import { renderRoute } from '@/test/render'
 
 const profileIs = (body: unknown) => (url: string, init: RequestInit) => {
@@ -59,4 +59,35 @@ it('chưa duyệt không có công tắc sẵn sàng', async () => {
   renderRoute('/driver', { signedInAs: 'driver', extra: profileIs(driverProfile()) })
   await screen.findByText('Hồ sơ đang chờ duyệt')
   expect(screen.queryByRole('switch', { name: 'Sẵn sàng nhận cuốc' })).not.toBeInTheDocument()
+})
+
+it('đăng xuất rồi tài xế khác đăng nhập không thấy hồ sơ của người trước', async () => {
+  let otherSignedIn = false
+  const { user } = renderRoute('/driver', {
+    signedInAs: 'driver',
+    extra: (url, init) => {
+      if (url.endsWith('/auth/login')) {
+        otherSignedIn = true
+        const other = fakeUser(['driver'], {
+          id: '00000000-0000-0000-0000-000000000002',
+          email: 'b@mail.com',
+          fullName: 'Tài Xế B',
+        })
+        return json(authResponse(other, 'access-b'))
+      }
+      if (url.endsWith('/drivers/me') && (init.method ?? 'GET') === 'GET') {
+        return otherSignedIn
+          ? problemJson(404, 'DRIVER_PROFILE_NOT_FOUND')
+          : json(driverProfile({ status: 'APPROVED' }))
+      }
+      return undefined
+    },
+  })
+  expect(await screen.findByText('30A-123.45')).toBeInTheDocument()
+  await user.click(screen.getByRole('button', { name: 'Đăng xuất' }))
+  await user.type(await screen.findByLabelText(/^Email/), 'b@mail.com')
+  await user.type(screen.getByLabelText(/^Mật khẩu/), 'Secret123')
+  await user.click(screen.getByRole('button', { name: 'Đăng nhập' }))
+  expect(await screen.findByText('Bạn chưa nộp hồ sơ')).toBeInTheDocument()
+  expect(screen.queryByText('30A-123.45')).not.toBeInTheDocument()
 })

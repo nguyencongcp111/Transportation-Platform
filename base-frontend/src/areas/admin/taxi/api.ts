@@ -37,15 +37,17 @@ export function useDriverDetail(driverId: string) {
   })
 }
 
-export const approveDriver = (driverId: string) =>
+/** expectedVersion: the profile version the admin reviewed (stale → 409 DRIVER_PROFILE_CHANGED). */
+export const approveDriver = (driverId: string, expectedVersion: number) =>
   apiFetch<AdminDriverDetail>(`/drivers/${encodeURIComponent(driverId)}/approve`, {
     method: 'POST',
+    body: { expectedVersion },
   })
 
-export const rejectDriver = (driverId: string, reason: string) =>
+export const rejectDriver = (driverId: string, reason: string, expectedVersion: number) =>
   apiFetch<AdminDriverDetail>(`/drivers/${encodeURIComponent(driverId)}/reject`, {
     method: 'POST',
-    body: { reason },
+    body: { reason, expectedVersion },
   })
 
 export function useTaxiVehicleTypes() {

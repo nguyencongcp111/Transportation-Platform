@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { setAccessTokenGetter, setUnauthorizedHandler } from '@/shared/api/client'
 import * as authApi from './authApi'
 import { AuthContext, type AuthContextValue, type AuthStatus } from './authContext'
@@ -14,18 +15,30 @@ import { getAccessToken, setAccessToken } from './tokenStore'
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<AuthStatus>('loading')
   const [user, setUserState] = useState<AuthUser | null>(null)
+  const queryClient = useQueryClient()
+  // Cached API data belongs to the user who fetched it: never show it to the next one.
+  const cacheOwner = useRef<string | null>(null)
 
-  const applySession = useCallback((response: { accessToken: string; user: AuthUser }) => {
-    setAccessToken(response.accessToken)
-    setUserState(response.user)
-    setStatus('authenticated')
-  }, [])
+  const applySession = useCallback(
+    (response: { accessToken: string; user: AuthUser }) => {
+      if (cacheOwner.current !== response.user.id) {
+        queryClient.clear()
+        cacheOwner.current = response.user.id
+      }
+      setAccessToken(response.accessToken)
+      setUserState(response.user)
+      setStatus('authenticated')
+    },
+    [queryClient],
+  )
 
   const clearSession = useCallback(() => {
+    queryClient.clear()
+    cacheOwner.current = null
     setAccessToken(null)
     setUserState(null)
     setStatus('anonymous')
-  }, [])
+  }, [queryClient])
 
   useEffect(() => {
     setAccessTokenGetter(getAccessToken)

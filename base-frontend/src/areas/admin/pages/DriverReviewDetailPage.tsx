@@ -62,7 +62,12 @@ function Review({ driver, onStale }: { driver: AdminDriverDetail; onStale: () =>
       setRejecting(false)
     } catch (e) {
       setError(adminTaxiErrorMessage(e))
-      if (e instanceof ApiError && e.code === 'DRIVER_NOT_PENDING') onStale()
+      if (
+        e instanceof ApiError &&
+        (e.code === 'DRIVER_NOT_PENDING' || e.code === 'DRIVER_PROFILE_CHANGED')
+      ) {
+        onStale()
+      }
     } finally {
       setSaving(false)
     }
@@ -75,7 +80,7 @@ function Review({ driver, onStale }: { driver: AdminDriverDetail; onStale: () =>
       return
     }
     setReasonError(null)
-    void run(() => rejectDriver(driver.driverId, trimmed))
+    void run(() => rejectDriver(driver.driverId, trimmed, driver.version))
   }
 
   return (
@@ -107,7 +112,7 @@ function Review({ driver, onStale }: { driver: AdminDriverDetail; onStale: () =>
             <Group>
               <Button
                 loading={saving}
-                onClick={() => void run(() => approveDriver(driver.driverId))}
+                onClick={() => void run(() => approveDriver(driver.driverId, driver.version))}
               >
                 Duyệt
               </Button>

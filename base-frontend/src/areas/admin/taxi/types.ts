@@ -27,6 +27,8 @@ export type AdminDriverDetail = {
     vehicleTypeCode: string
     vehicleTypeName: string
   }
+  /** The profile version the admin is looking at; approvals and rejections must name it. */
+  version: number
 }
 
 export type FareRule = {
