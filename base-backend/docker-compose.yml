@@ -10,6 +10,7 @@ services:
       IDENTITY_DB_PASSWORD: ${IDENTITY_DB_PASSWORD:?Set IDENTITY_DB_PASSWORD in .env}
       TRANSPORT_DB_PASSWORD: ${TRANSPORT_DB_PASSWORD:?Set TRANSPORT_DB_PASSWORD in .env}
       BOOKING_DB_PASSWORD: ${BOOKING_DB_PASSWORD:?Set BOOKING_DB_PASSWORD in .env}
+      RIDE_DB_PASSWORD: ${RIDE_DB_PASSWORD:?Set RIDE_DB_PASSWORD in .env}
     ports:
       # Bound to localhost only: never reachable from the LAN.
       - "127.0.0.1:${POSTGRES_PORT:-5433}:5432"
