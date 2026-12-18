@@ -102,6 +102,23 @@ public class AuthService {
         return signIn(user);
     }
 
+    /**
+     * Grants the driver role to the signed-in user (ADR-003 §5.1) and signs this device in again, so the new
+     * access token already carries the role. Repeating it changes nothing. Approval to drive is ride-service's.
+     */
+    @Transactional
+    public Session registerAsDriver(java.util.UUID userId) {
+        User user = users.findById(userId).orElseThrow(() -> new ApiException(HttpStatus.UNAUTHORIZED,
+                "UNAUTHORIZED", "Authentication is required."));
+        if (!user.isActive()) {
+            throw new ApiException(HttpStatus.FORBIDDEN, AuthErrorCodes.ACCOUNT_LOCKED, "The account is locked.");
+        }
+        if (user.grantRole(Role.DRIVER, clock.instant())) {
+            users.save(user);
+        }
+        return signIn(user);
+    }
+
     Session signIn(User user) {
         return new Session(user, accessTokens.issue(user), refreshTokens.issue(user.getId()));
     }

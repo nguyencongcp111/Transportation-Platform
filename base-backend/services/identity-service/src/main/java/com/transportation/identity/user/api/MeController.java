@@ -50,6 +50,12 @@ public class MeController {
                 authService.changePassword(userId(jwt), request.currentPassword(), request.newPassword()), response);
     }
 
+    /** Grants the driver role and returns a new session whose token carries it (ADR-003 §5.1). */
+    @PostMapping("/driver-registration")
+    AuthResponse registerAsDriver(@AuthenticationPrincipal Jwt jwt, HttpServletResponse response) {
+        return authController.respond(authService.registerAsDriver(userId(jwt)), response);
+    }
+
     private static UUID userId(Jwt jwt) {
         return UUID.fromString(jwt.getSubject());
     }

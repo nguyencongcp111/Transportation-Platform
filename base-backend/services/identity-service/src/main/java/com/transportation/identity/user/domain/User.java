@@ -88,6 +88,15 @@ public class User {
         this.updatedAt = now;
     }
 
+    /** Adds the role if the user does not have it yet; returns whether anything changed. */
+    public boolean grantRole(Role role, Instant now) {
+        boolean added = roles.add(role);
+        if (added) {
+            this.updatedAt = now;
+        }
+        return added;
+    }
+
     public void lock(Instant now) {
         this.status = UserStatus.LOCKED;
         this.updatedAt = now;
