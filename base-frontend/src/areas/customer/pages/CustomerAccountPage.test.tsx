@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react'
+import { screen, waitFor } from '@testing-library/react'
 import { expect, it } from 'vitest'
 import { callsTo, fakeUser, problem } from '@/test/authServer'
 import { renderRoute } from '@/test/render'
@@ -69,4 +69,26 @@ it('mật khẩu mới quá 72 byte (chữ có dấu) thì báo lỗi, không g�
     ),
   ).toBeInTheDocument()
   expect(callsTo(fetchMock, '/users/me/password')).toHaveLength(0)
+})
+
+it('đăng ký làm tài xế rồi vào khu vực Tài xế', async () => {
+  const { user, router, fetchMock } = renderRoute('/account', {
+    signedInAs: 'customer',
+    // ride-service answers this code until the driver submits a profile
+    extra: (url) =>
+      url.endsWith('/drivers/me') ? problem(404, 'DRIVER_PROFILE_NOT_FOUND') : undefined,
+  })
+  await user.click(await screen.findByRole('button', { name: 'Đăng ký làm tài xế' }))
+  await waitFor(() => expect(router.state.location.pathname).toBe('/driver'))
+  expect(await screen.findByText('Bạn chưa nộp hồ sơ')).toBeInTheDocument()
+  expect(callsTo(fetchMock, '/users/me/driver-registration')).toHaveLength(1)
+})
+
+it('đã là tài xế thì có nút vào khu vực Tài xế', async () => {
+  renderRoute('/account', { signedInAs: ['customer', 'driver'] })
+  expect(await screen.findByRole('link', { name: 'Vào khu vực Tài xế' })).toHaveAttribute(
+    'href',
+    '/driver',
+  )
+  expect(screen.queryByRole('button', { name: 'Đăng ký làm tài xế' })).not.toBeInTheDocument()
 })

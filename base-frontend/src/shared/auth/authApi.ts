@@ -64,3 +64,10 @@ export async function changePassword(input: {
     await apiFetch<RawAuthResponse>('/users/me/password', { method: 'POST', body: input }),
   )
 }
+
+/** Grants the driver role; the new session's token already carries it (ADR-003 §5.1). */
+export async function registerAsDriver(): Promise<AuthResponse> {
+  return toAuthResponse(
+    await apiFetch<RawAuthResponse>('/users/me/driver-registration', { method: 'POST' }),
+  )
+}

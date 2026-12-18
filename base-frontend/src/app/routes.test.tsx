@@ -1,5 +1,6 @@
 import { screen, within } from '@testing-library/react'
 import { expect, it } from 'vitest'
+import { problem } from '@/test/authServer'
 import { renderRoute } from '@/test/render'
 
 it('trang chủ Customer công khai', async () => {
@@ -46,10 +47,17 @@ it('đăng xuất về login', async () => {
 })
 
 it('/driver cho tài xế', async () => {
-  renderRoute('/driver', { signedInAs: 'driver' })
-  expect(await screen.findByText('Chưa có chuyến nào')).toBeInTheDocument()
+  renderRoute('/driver', {
+    signedInAs: 'driver',
+    extra: (url) =>
+      url.endsWith('/drivers/me') ? problem(404, 'DRIVER_PROFILE_NOT_FOUND') : undefined,
+  })
+  expect(await screen.findByText('Bạn chưa nộp hồ sơ')).toBeInTheDocument()
   expect(screen.getByText('Tài xế')).toBeInTheDocument()
-  expect(screen.getByRole('button', { name: 'Sẵn sàng nhận chuyến (sắp có)' })).toBeDisabled()
+  expect(screen.getByRole('link', { name: 'Hồ sơ & xe' })).toHaveAttribute(
+    'href',
+    '/driver/profile',
+  )
 })
 
 it('/driver sai vai trò → 403', async () => {

@@ -1,10 +1,10 @@
 import { Button, Group, Text, Title } from '@mantine/core'
-import { Outlet, useNavigate } from 'react-router'
+import { Link, Outlet, useNavigate } from 'react-router'
 import { roleLabel, useAuth } from '@/shared/auth'
 import { AreaSwitcher } from '@/shared/ui'
 import classes from './DriverLayout.module.css'
 
-// Mobile-first operational UI: full screen, no sidebar, big action bar at the bottom.
+// Mobile-first operational UI: full screen, no sidebar; availability lives on the driver home page.
 export function DriverLayout() {
   const { user, logout } = useAuth()
   const navigate = useNavigate()
@@ -31,16 +31,18 @@ export function DriverLayout() {
         </Group>
       </header>
 
+      <nav className={classes.nav} aria-label="Điều hướng tài xế">
+        <Button component={Link} to="/driver" variant="subtle" size="xs">
+          Trang chính
+        </Button>
+        <Button component={Link} to="/driver/profile" variant="subtle" size="xs">
+          Hồ sơ & xe
+        </Button>
+      </nav>
+
       <main className={classes.main}>
         <Outlet />
       </main>
-
-      <footer className={classes.actionBar}>
-        {/* Placeholder: availability logic arrives with the taxi phase. */}
-        <Button fullWidth size="xl" disabled>
-          Sẵn sàng nhận chuyến (sắp có)
-        </Button>
-      </footer>
     </div>
   )
 }

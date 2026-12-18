@@ -47,6 +47,10 @@ export function stubAuthServer(options: { user?: AuthUser | null; extra?: FakeHa
       return user ? json(200, authResponse(user)) : problem(401, 'INVALID_REFRESH_TOKEN')
     }
     if (url.endsWith('/auth/logout')) return new Response(null, { status: 204 })
+    if (url.endsWith('/users/me/driver-registration') && user) {
+      const roles = user.roles.includes('driver') ? user.roles : [...user.roles, 'driver' as const]
+      return json(200, authResponse({ ...user, roles }, 'access-driver'))
+    }
     return problem(404, 'NOT_FOUND')
   })
   vi.stubGlobal('fetch', fetchMock)

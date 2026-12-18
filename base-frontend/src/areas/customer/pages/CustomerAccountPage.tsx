@@ -57,6 +57,7 @@ export function CustomerAccountPage() {
       />
       <Stack>
         <ProfileCard key={user.id} user={user} />
+        <DriverCard user={user} />
         <PasswordCard />
       </Stack>
     </>
@@ -205,6 +206,56 @@ function PasswordCard() {
           </Group>
         </Stack>
       </form>
+    </Card>
+  )
+}
+
+/** Taxi drivers register here; the driver area then takes the profile and vehicle (ADR-003 §5.1). */
+function DriverCard({ user }: { user: AuthUser }) {
+  const { applySession } = useAuth()
+  const navigate = useNavigate()
+  const [error, setError] = useState<string | null>(null)
+  const [saving, setSaving] = useState(false)
+
+  async function register() {
+    setError(null)
+    setSaving(true)
+    try {
+      applySession(await authApi.registerAsDriver())
+      navigate('/driver')
+    } catch (e) {
+      setError(authErrorMessage(e))
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return (
+    <Card>
+      <Stack gap="xs">
+        <Title order={3} size="h4">
+          Tài xế
+        </Title>
+        {user.roles.includes('driver') ? (
+          <Group>
+            <Button component={Link} to="/driver" variant="light">
+              Vào khu vực Tài xế
+            </Button>
+          </Group>
+        ) : (
+          <>
+            <Text size="sm" c="dimmed">
+              Chạy taxi cùng nền tảng: đăng ký, nộp hồ sơ và xe để được duyệt.
+            </Text>
+            {error && <Alert color="red">{error}</Alert>}
+            <Group>
+              <Button onClick={() => void register()} loading={saving}>
+                Đăng ký làm tài xế
+              </Button>
+            </Group>
+          </>
+        )}
+      </Stack>
     </Card>
   )
 }
