@@ -30,6 +30,11 @@ transport:
       # identity-service publishes its RS256 public keys here (design §12.1).
       jwk-set-uri: ${IDENTITY_JWKS_URI:http://localhost:8081/api/auth/jwks}
       issuer: transportation-platform-identity
+  identity:
+    base-url: ${IDENTITY_SERVICE_URL:http://localhost:8081}
+    # Transport's own secret for identity-service internal APIs (design §12.4). No default: required at startup.
+    internal-token: ${IDENTITY_INTERNAL_TOKEN:}
+    timeout: 5s
   booking:
     base-url: ${BOOKING_SERVICE_URL:http://localhost:8083}
     # Shared secret for booking-service internal APIs. No default: required at startup.

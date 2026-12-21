@@ -5,5 +5,7 @@ spring:
     banner-mode: off
 
 transport:
+  identity:
+    internal-token: test-identity-token
   booking:
     internal-token: test-internal-token

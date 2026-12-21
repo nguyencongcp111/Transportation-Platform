@@ -119,6 +119,16 @@ class TripOpeningServiceTest {
     }
 
     @Test
+    void rejectedProviderCannotOpen() {
+        bookingCreates();
+        CatalogFixtures rejected = new CatalogFixtures(jdbc).create("REJECTED", true);
+        UUID tripId = rejected.trip(FixedClockConfig.NOW.plus(Duration.ofDays(2)), "DRAFT");
+        assertThatThrownBy(() -> opening.open(tripId))
+                .isInstanceOfSatisfying(ApiException.class, e -> assertThat(e.code()).isEqualTo("TRIP_NOT_OPENABLE"));
+        assertThat(booking.requests()).isEmpty();
+    }
+
+    @Test
     void pastTripIsRejected() {
         bookingCreates();
         UUID tripId = catalog.trip(FixedClockConfig.NOW.minus(Duration.ofHours(1)), "DRAFT");
