@@ -1,5 +1,5 @@
 import { screen, waitFor } from '@testing-library/react'
-import { expect, it } from 'vitest'
+import { afterEach, expect, it, vi } from 'vitest'
 import {
   json,
   problemJson,
@@ -113,6 +113,26 @@ it('hồ sơ đã duyệt: làm mới phiên rồi vào khu vực Nhà xe', asyn
   await user.click(screen.getByRole('button', { name: 'Vào khu vực Nhà xe' }))
   await waitFor(() => expect(router.state.location.pathname).toBe('/provider'))
   expect(callsTo(fetchMock, '/auth/refresh')).toHaveLength(2)
+})
+
+afterEach(() => {
+  vi.unstubAllGlobals()
+})
+
+it('nút vào khu vực Nhà xe làm mới phiên qua khoá dùng chung (không gọi refresh trực tiếp)', async () => {
+  const request = vi.fn((_name: string, callback: () => Promise<unknown>) => callback())
+  vi.stubGlobal('navigator', { ...navigator, locks: { request } })
+  const { user, router } = renderRoute('/provider-application', {
+    signedInAs: 'customer',
+    extra: backend(providerApplication({ status: 'APPROVED' })),
+  })
+  await screen.findByText('Nhà xe đã được duyệt.')
+  const locksBefore = request.mock.calls.length
+  await user.click(screen.getByRole('button', { name: 'Vào khu vực Nhà xe' }))
+  // Refresh tokens rotate: a refresh outside the shared lock can race another tab and revoke every session.
+  await waitFor(() => expect(request.mock.calls.length).toBe(locksBefore + 1))
+  expect(request).toHaveBeenLastCalledWith('tp-auth-refresh', expect.any(Function))
+  expect(router.state.location.pathname).not.toBe('/provider-application')
 })
 
 it('chưa đăng nhập thì mời đăng nhập', async () => {

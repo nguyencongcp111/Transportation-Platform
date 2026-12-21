@@ -7,3 +7,4 @@ export { hasAnyRole, isRole, primaryRole, roleHomePath, roleLabel, ROLES } from 
 export type { AuthUser, Role } from './roles'
 export { useAuth } from './useAuth'
 export { passwordError } from './passwordRules'
+export { refreshSession } from './session'

@@ -17,7 +17,7 @@ import type {
   ProviderStatus,
 } from '@/areas/customer/providerApplication/types'
 import { ApiError } from '@/shared/api/ApiError'
-import { authApi, authErrorMessage, useAuth } from '@/shared/auth'
+import { authErrorMessage, refreshSession, useAuth } from '@/shared/auth'
 import { ErrorFallback, PageHeader } from '@/shared/ui'
 
 const STATUS: Record<ProviderStatus, { label: string; color: string }> = {
@@ -105,7 +105,15 @@ function ReviewedCard({ application }: { application: ProviderApplication }) {
     setError(null)
     setBusy(true)
     try {
-      if (!user?.roles.includes('provider')) applySession(await authApi.refresh())
+      if (!user?.roles.includes('provider')) {
+        // Shared, locked refresh: refresh tokens rotate and a parallel refresh would revoke every session.
+        const session = await refreshSession()
+        if (!session) {
+          setError('Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.')
+          return
+        }
+        applySession(session)
+      }
       navigate('/provider')
     } catch (e) {
       setError(authErrorMessage(e))
