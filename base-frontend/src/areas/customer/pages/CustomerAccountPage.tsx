@@ -58,6 +58,7 @@ export function CustomerAccountPage() {
       <Stack>
         <ProfileCard key={user.id} user={user} />
         <DriverCard user={user} />
+        <ProviderCard user={user} />
         <PasswordCard />
       </Stack>
     </>
@@ -251,6 +252,37 @@ function DriverCard({ user }: { user: AuthUser }) {
             <Group>
               <Button onClick={() => void register()} loading={saving}>
                 Đăng ký làm tài xế
+              </Button>
+            </Group>
+          </>
+        )}
+      </Stack>
+    </Card>
+  )
+}
+
+/** Coach operators apply here; an administrator approves before they can sell trips (task 15). */
+function ProviderCard({ user }: { user: AuthUser }) {
+  return (
+    <Card>
+      <Stack gap="xs">
+        <Title order={3} size="h4">
+          Nhà xe
+        </Title>
+        {user.roles.includes('provider') ? (
+          <Group>
+            <Button component={Link} to="/provider" variant="light">
+              Vào khu vực Nhà xe
+            </Button>
+          </Group>
+        ) : (
+          <>
+            <Text size="sm" c="dimmed">
+              Bán vé xe khách, limousine trên nền tảng: gửi hồ sơ nhà xe để được duyệt.
+            </Text>
+            <Group>
+              <Button component={Link} to="/provider-application">
+                Đăng ký nhà xe
               </Button>
             </Group>
           </>

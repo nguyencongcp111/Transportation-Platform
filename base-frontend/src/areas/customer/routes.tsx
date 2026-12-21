@@ -22,6 +22,12 @@ export const customerRoutes: RouteObject = {
       }),
     },
     {
+      path: 'provider-application',
+      lazy: async () => ({
+        Component: (await import('./pages/ProviderApplicationPage')).ProviderApplicationPage,
+      }),
+    },
+    {
       path: 'account',
       lazy: async () => ({
         Component: (await import('./pages/CustomerAccountPage')).CustomerAccountPage,

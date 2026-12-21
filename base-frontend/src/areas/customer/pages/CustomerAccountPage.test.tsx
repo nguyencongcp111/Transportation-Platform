@@ -92,3 +92,20 @@ it('đã là tài xế thì có nút vào khu vực Tài xế', async () => {
   )
   expect(screen.queryByRole('button', { name: 'Đăng ký làm tài xế' })).not.toBeInTheDocument()
 })
+
+it('khách có link đăng ký nhà xe', async () => {
+  renderRoute('/account', { signedInAs: 'customer' })
+  expect(await screen.findByRole('link', { name: 'Đăng ký nhà xe' })).toHaveAttribute(
+    'href',
+    '/provider-application',
+  )
+})
+
+it('đã là nhà xe thì có nút vào khu vực Nhà xe', async () => {
+  renderRoute('/account', { signedInAs: ['customer', 'provider'] })
+  expect(await screen.findByRole('link', { name: 'Vào khu vực Nhà xe' })).toHaveAttribute(
+    'href',
+    '/provider',
+  )
+  expect(screen.queryByRole('link', { name: 'Đăng ký nhà xe' })).not.toBeInTheDocument()
+})
