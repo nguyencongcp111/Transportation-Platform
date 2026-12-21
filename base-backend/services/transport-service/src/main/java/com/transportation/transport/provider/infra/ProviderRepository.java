@@ -15,9 +15,10 @@ public interface ProviderRepository extends JpaRepository<Provider, UUID> {
 
     Optional<Provider> findByApplicantUserId(UUID applicantUserId);
 
-    boolean existsByTaxCode(String taxCode);
+    /** Tax codes held by providers that are not REJECTED (a rejected application releases its tax code). */
+    boolean existsByTaxCodeAndStatusNot(String taxCode, ProviderStatus status);
 
-    boolean existsByTaxCodeAndIdNot(String taxCode, UUID id);
+    boolean existsByTaxCodeAndStatusNotAndIdNot(String taxCode, ProviderStatus status, UUID id);
 
     Page<Provider> findAllByStatus(ProviderStatus status, Pageable pageable);
 

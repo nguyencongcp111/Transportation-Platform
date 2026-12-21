@@ -49,7 +49,7 @@ public class ProviderApplicationService {
                 throw new ApiException(HttpStatus.CONFLICT, ProviderErrorCodes.ALREADY_PROVIDER_STAFF,
                         "The account already belongs to a provider.");
             }
-            if (providers.existsByTaxCode(taxCode)) {
+            if (providers.existsByTaxCodeAndStatusNot(taxCode, ProviderStatus.REJECTED)) {
                 throw taxCodeTaken();
             }
             provider = Provider.apply(userId, details, now);
@@ -57,7 +57,7 @@ public class ProviderApplicationService {
             if (!provider.isEditableByApplicant()) {
                 throw locked();
             }
-            if (providers.existsByTaxCodeAndIdNot(taxCode, provider.getId())) {
+            if (providers.existsByTaxCodeAndStatusNotAndIdNot(taxCode, ProviderStatus.REJECTED, provider.getId())) {
                 throw taxCodeTaken();
             }
             provider.resubmit(details, now);

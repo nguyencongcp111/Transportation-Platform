@@ -88,6 +88,22 @@ class ProviderApplicationTest {
     }
 
     @Test
+    void rejectedApplicationReleasesItsTaxCode() throws Exception {
+        // Someone files another company's tax code and is rejected: the real company can still register it.
+        UUID impostor = UUID.randomUUID();
+        String taxCode = ProviderRequests.taxCode();
+        submit(impostor, ProviderRequests.application("Nhà xe Giả", taxCode)).andExpect(status().isCreated());
+        jdbc.update("update provider set status = 'REJECTED', rejection_reason = 'Sai mã số thuế'"
+                + " where applicant_user_id = ?", impostor);
+        submit(UUID.randomUUID(), ProviderRequests.application("Nhà xe Thật", taxCode))
+                .andExpect(status().isCreated());
+        // The rejected applicant cannot take it back by resubmitting.
+        submit(impostor, ProviderRequests.application("Nhà xe Giả", taxCode))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("TAX_CODE_ALREADY_REGISTERED"));
+    }
+
+    @Test
     void resubmittingOwnTaxCodeIsAllowed() throws Exception {
         UUID user = UUID.randomUUID();
         String taxCode = ProviderRequests.taxCode();
