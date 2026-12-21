@@ -31,6 +31,9 @@ identity:
     key-id: ${IDENTITY_JWT_KEY_ID:local-dev}
     # RSA private key, PEM PKCS#8. Required outside the local and test profiles (no default in Git).
     private-key: ${IDENTITY_JWT_PRIVATE_KEY:}
+  internal:
+    # Shared secret transport-service sends in X-Internal-Token (design §12.4). No default: required at startup.
+    transport-token: ${IDENTITY_INTERNAL_TOKEN:}
   auth:
     refresh-token-ttl: 7d
     # Secure cookies need HTTPS; disabled only in the local and test profiles.
