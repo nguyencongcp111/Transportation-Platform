@@ -29,6 +29,9 @@ class RoutingTest {
     @DynamicPropertySource
     static void identityUrl(DynamicPropertyRegistry registry) {
         registry.add("IDENTITY_SERVICE_URL", upstream::url);
+        registry.add("TRANSPORT_SERVICE_URL", upstream::url);
+        registry.add("BOOKING_SERVICE_URL", upstream::url);
+        registry.add("RIDE_SERVICE_URL", upstream::url);
     }
 
     @AfterAll
@@ -111,6 +114,54 @@ class RoutingTest {
         client.get().uri("/api/users/ping").exchange()
                 .expectStatus().isEqualTo(422)
                 .expectBody().jsonPath("$.code").isEqualTo("VALIDATION_ERROR");
+    }
+
+    @Test
+    void forwardsCookieAndSetCookie() {
+        upstream.respondWithHeader("Set-Cookie", "tp_refresh=x; Path=/api/auth; HttpOnly; SameSite=Strict");
+        client.post().uri("/api/auth/refresh").header("Cookie", "tp_refresh=y").exchange()
+                .expectStatus().isOk()
+                .expectHeader().valueEquals("Set-Cookie", "tp_refresh=x; Path=/api/auth; HttpOnly; SameSite=Strict");
+        assertThat(upstream.lastPath()).isEqualTo("/api/auth/refresh");
+        assertThat(upstream.lastHeader("Cookie")).isEqualTo("tp_refresh=y");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"/api/trips/search", "/api/stops/suggestions", "/api/providers/x", "/api/routes/x",
+            "/api/vehicles/x"})
+    void forwardsTransportResourcesUnchanged(String path) {
+        client.get().uri(path).exchange().expectStatus().isOk();
+        assertThat(upstream.lastPath()).isEqualTo(path);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"/api/health/transport", "/api/health/booking"})
+    void rewritesTransportAndBookingHealth(String path) {
+        upstream.respond(200, "{\"status\":\"UP\"}");
+        client.get().uri(path).exchange().expectStatus().isOk();
+        assertThat(upstream.lastPath()).isEqualTo("/actuator/health");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"/api/drivers/me", "/api/drivers/x/approve", "/api/taxi/vehicle-types"})
+    void forwardsRideResourcesUnchanged(String path) {
+        client.get().uri(path).exchange().expectStatus().isOk();
+        assertThat(upstream.lastPath()).isEqualTo(path);
+    }
+
+    @Test
+    void rewritesRideHealth() {
+        upstream.respond(200, "{\"status\":\"UP\"}");
+        client.get().uri("/api/health/ride").exchange().expectStatus().isOk();
+        assertThat(upstream.lastPath()).isEqualTo("/actuator/health");
+    }
+
+    @Test
+    void internalPathsAreNotRouted() {
+        client.post().uri("/internal/inventory/availability/batch").exchange()
+                .expectStatus().isNotFound()
+                .expectBody().jsonPath("$.code").isEqualTo("ROUTE_NOT_FOUND");
+        assertThat(upstream.lastPath()).isNull();
     }
 
     @Test

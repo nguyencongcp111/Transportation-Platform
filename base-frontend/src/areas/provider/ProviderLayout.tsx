@@ -3,18 +3,19 @@ import { useDisclosure } from '@mantine/hooks'
 import { IconLayoutDashboard } from '@tabler/icons-react'
 import { Link, Outlet, useLocation, useNavigate } from 'react-router'
 import { roleLabel, useAuth } from '@/shared/auth'
+import { AreaSwitcher } from '@/shared/ui'
 
 const navItems = [{ label: 'Tổng quan', to: '/provider', icon: IconLayoutDashboard }]
 
 // Enterprise dashboard: sidebar for routes, trips, seats, bookings and revenue.
 export function ProviderLayout() {
   const [opened, { toggle, close }] = useDisclosure()
-  const { user, signOut } = useAuth()
+  const { user, logout } = useAuth()
   const { pathname } = useLocation()
   const navigate = useNavigate()
 
-  function handleSignOut() {
-    signOut()
+  async function handleSignOut() {
+    await logout()
     navigate('/login')
   }
 
@@ -39,8 +40,9 @@ export function ProviderLayout() {
             </Title>
           </Group>
           <Group gap="sm" wrap="nowrap">
+            <AreaSwitcher />
             <Text size="sm" visibleFrom="xs">
-              {user?.displayName}
+              {user?.fullName}
             </Text>
             <Button variant="default" size="xs" onClick={handleSignOut}>
               Đăng xuất

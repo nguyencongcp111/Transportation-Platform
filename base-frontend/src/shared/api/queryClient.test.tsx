@@ -67,3 +67,20 @@ it('nhiều query cùng lỗi chỉ hiện một notification', async () => {
   await new Promise((r) => setTimeout(r, 50))
   expect(screen.getAllByText('Not Found')).toHaveLength(1)
 })
+
+it('query tự xử lý lỗi (meta.errorHandledByPage) không bật notification', async () => {
+  vi.spyOn(console, 'error').mockImplementation(() => {})
+  const { notifications } = await import('@mantine/notifications')
+  const show = vi.spyOn(notifications, 'show')
+  function Probe() {
+    const q = useQuery({
+      queryKey: ['handled'],
+      queryFn: () => Promise.reject(new ApiError({ status: 404, title: 'Not Found' })),
+      meta: { errorHandledByPage: true },
+    })
+    return <p>{q.isError ? 'trang tự xử lý' : '...'}</p>
+  }
+  renderWithProviders(<Probe />)
+  expect(await screen.findByText('trang tự xử lý')).toBeInTheDocument()
+  expect(show).not.toHaveBeenCalled()
+})

@@ -3,18 +3,19 @@ import { useDisclosure } from '@mantine/hooks'
 import { IconLayoutDashboard } from '@tabler/icons-react'
 import { Link, Outlet, useLocation, useNavigate } from 'react-router'
 import { roleLabel, useAuth } from '@/shared/auth'
+import { AreaSwitcher } from '@/shared/ui'
 
 const navItems = [{ label: 'Tổng quan', to: '/support', icon: IconLayoutDashboard }]
 
 // Support operations: sidebar now, ticket queue | detail/chat split view later.
 export function SupportLayout() {
   const [opened, { toggle, close }] = useDisclosure()
-  const { user, signOut } = useAuth()
+  const { user, logout } = useAuth()
   const { pathname } = useLocation()
   const navigate = useNavigate()
 
-  function handleSignOut() {
-    signOut()
+  async function handleSignOut() {
+    await logout()
     navigate('/login')
   }
 
@@ -39,8 +40,9 @@ export function SupportLayout() {
             </Title>
           </Group>
           <Group gap="sm" wrap="nowrap">
+            <AreaSwitcher />
             <Text size="sm" visibleFrom="xs">
-              {user?.displayName}
+              {user?.fullName}
             </Text>
             <Button variant="default" size="xs" onClick={handleSignOut}>
               Đăng xuất

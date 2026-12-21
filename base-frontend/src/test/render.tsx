@@ -4,21 +4,28 @@ import type { ReactElement } from 'react'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { AppProviders } from '@/app/AppProviders'
 import { routes } from '@/app/routes'
-import { createMockUser, MOCK_AUTH_STORAGE_KEY, type Role } from '@/shared/auth'
+import type { Role } from '@/shared/auth'
+import { fakeUser, stubAuthServer, type FakeHandler } from './authServer'
 
 export function renderWithProviders(ui: ReactElement) {
   const user = userEvent.setup()
   return { user, ...render(ui, { wrapper: AppProviders }) }
 }
 
-/** Renders the real app routes at `path`, optionally signed in with a mock role. */
-export function renderRoute(path: string, options: { signedInAs?: Role } = {}) {
-  if (options.signedInAs) {
-    sessionStorage.setItem(
-      MOCK_AUTH_STORAGE_KEY,
-      JSON.stringify(createMockUser(options.signedInAs)),
-    )
-  }
+/**
+ * Renders the real app routes at `path`. With `signedInAs`, the fake backend restores a session
+ * for a user with those roles; `extra` answers other API requests.
+ */
+export function renderRoute(
+  path: string,
+  options: { signedInAs?: Role | Role[]; extra?: FakeHandler } = {},
+) {
+  const roles = options.signedInAs
+    ? Array.isArray(options.signedInAs)
+      ? options.signedInAs
+      : [options.signedInAs]
+    : null
+  const fetchMock = stubAuthServer({ user: roles ? fakeUser(roles) : null, extra: options.extra })
   const router = createMemoryRouter(routes, { initialEntries: [path] })
-  return renderWithProviders(<RouterProvider router={router} />)
+  return { fetchMock, router, ...renderWithProviders(<RouterProvider router={router} />) }
 }

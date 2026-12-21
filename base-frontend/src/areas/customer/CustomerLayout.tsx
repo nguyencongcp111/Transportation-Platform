@@ -1,6 +1,7 @@
 import { Anchor, Container, Group } from '@mantine/core'
 import { IconHome, IconUserCircle } from '@tabler/icons-react'
 import { Link, NavLink, Outlet } from 'react-router'
+import { AreaSwitcher } from '@/shared/ui'
 import classes from './CustomerLayout.module.css'
 
 const navItems = [
@@ -18,13 +19,16 @@ export function CustomerLayout() {
             <Link to="/" className={classes.brand}>
               Transportation Platform
             </Link>
-            <nav className={classes.desktopNav} aria-label="Điều hướng chính">
-              {navItems.map((item) => (
-                <Anchor key={item.to} component={NavLink} to={item.to} end>
-                  {item.label}
-                </Anchor>
-              ))}
-            </nav>
+            <Group gap="sm">
+              <nav className={classes.desktopNav} aria-label="Điều hướng chính">
+                {navItems.map((item) => (
+                  <Anchor key={item.to} component={NavLink} to={item.to} end>
+                    {item.label}
+                  </Anchor>
+                ))}
+              </nav>
+              <AreaSwitcher />
+            </Group>
           </Group>
         </Container>
       </header>

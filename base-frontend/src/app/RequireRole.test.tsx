@@ -1,9 +1,14 @@
 import { screen } from '@testing-library/react'
 import { createMemoryRouter, RouterProvider, useLocation, type RouteObject } from 'react-router'
-import { expect, it } from 'vitest'
-import { createMockUser, MOCK_AUTH_STORAGE_KEY, type Role } from '@/shared/auth'
+import { afterEach, expect, it, vi } from 'vitest'
+import type { Role } from '@/shared/auth'
+import { fakeUser, stubAuthServer } from '@/test/authServer'
 import { renderWithProviders } from '@/test/render'
 import { RequireRole } from './RequireRole'
+
+afterEach(() => {
+  vi.unstubAllGlobals()
+})
 
 function LoginProbe() {
   const { search } = useLocation()
@@ -14,31 +19,34 @@ const testRoutes: RouteObject[] = [
   { path: '/login', element: <LoginProbe /> },
   {
     path: '/secret',
-    element: <RequireRole allow={['admin']} />,
+    element: <RequireRole allow={['provider']} />,
     children: [{ index: true, element: <p>Bí mật</p> }],
   },
 ]
 
-function renderGuard(signedInAs?: Role) {
-  if (signedInAs) {
-    sessionStorage.setItem(MOCK_AUTH_STORAGE_KEY, JSON.stringify(createMockUser(signedInAs)))
-  }
+function renderGuard(roles?: Role[]) {
+  stubAuthServer({ user: roles ? fakeUser(roles) : null })
   return renderWithProviders(
     <RouterProvider router={createMemoryRouter(testRoutes, { initialEntries: ['/secret'] })} />,
   )
 }
+
+it('đang khôi phục phiên → hiển thị loader', () => {
+  renderGuard(['provider'])
+  expect(screen.getByLabelText('Đang tải')).toBeInTheDocument()
+})
 
 it('chưa đăng nhập → về login kèm redirectTo', async () => {
   renderGuard()
   expect(await screen.findByText('login?redirectTo=%2Fsecret')).toBeInTheDocument()
 })
 
-it('sai vai trò → 403', async () => {
-  renderGuard('customer')
-  expect(await screen.findByText('Không có quyền truy cập')).toBeInTheDocument()
+it('có ít nhất một vai trò được phép → nội dung', async () => {
+  renderGuard(['customer', 'provider'])
+  expect(await screen.findByText('Bí mật')).toBeInTheDocument()
 })
 
-it('đúng vai trò → nội dung', async () => {
-  renderGuard('admin')
-  expect(await screen.findByText('Bí mật')).toBeInTheDocument()
+it('không có vai trò được phép → 403', async () => {
+  renderGuard(['customer'])
+  expect(await screen.findByText('Không có quyền truy cập')).toBeInTheDocument()
 })

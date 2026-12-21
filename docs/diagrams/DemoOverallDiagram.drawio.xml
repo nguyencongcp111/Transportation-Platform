@@ -194,12 +194,12 @@
     </mxGraphModel>
   </diagram>
   <diagram name="Khách hàng" id="uc-2">
-    <mxGraphModel dx="1400" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1169" pageHeight="1300" math="0" shadow="0">
+    <mxGraphModel dx="1400" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1169" pageHeight="1370" math="0" shadow="0">
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
         <mxCell id="uc3-1" value="Transportation Platform" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;verticalAlign=top;align=center;fontStyle=1;fontSize=14;spacingTop=4;" vertex="1" parent="1">
-          <mxGeometry x="210" y="20" width="580" height="990" as="geometry" />
+          <mxGeometry x="210" y="20" width="580" height="1060" as="geometry" />
         </mxCell>
         <mxCell id="uc3-4" value="" style="endArrow=block;endFill=0;endSize=14;html=1;" edge="1" parent="1" source="uc3-3" target="uc3-2">
           <mxGeometry relative="1" as="geometry" />
@@ -220,6 +220,9 @@
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
         <mxCell id="uc3-23" value="" style="endArrow=none;html=1;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="uc3-3" target="uc3-14">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="uc3-61" value="" style="endArrow=none;html=1;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="uc3-3" target="uc3-60">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
         <mxCell id="uc3-24" value="" style="endArrow=none;html=1;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="uc3-3" target="uc3-15">
@@ -292,7 +295,7 @@
           <mxGeometry x="60" y="135" width="30" height="60" as="geometry" />
         </mxCell>
         <mxCell id="uc3-3" value="Khách hàng" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fontStyle=1;" vertex="1" parent="1">
-          <mxGeometry x="60" y="590" width="30" height="60" as="geometry" />
+          <mxGeometry x="60" y="660" width="30" height="60" as="geometry" />
         </mxCell>
         <mxCell id="uc3-5" value="Đăng ký tài khoản" style="ellipse;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
           <mxGeometry x="240" y="70" width="230" height="50" as="geometry" />
@@ -315,23 +318,26 @@
         <mxCell id="uc3-14" value="Theo dõi chuyến taxi" style="ellipse;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
           <mxGeometry x="240" y="490" width="230" height="50" as="geometry" />
         </mxCell>
-        <mxCell id="uc3-15" value="Lập hành trình kết hợp nhiều phương tiện" style="ellipse;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
+        <mxCell id="uc3-60" value="Huỷ cuốc taxi" style="ellipse;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
           <mxGeometry x="240" y="560" width="230" height="50" as="geometry" />
         </mxCell>
-        <mxCell id="uc3-16" value="Hỏi trợ lý du lịch AI" style="ellipse;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
+        <mxCell id="uc3-15" value="Lập hành trình kết hợp nhiều phương tiện" style="ellipse;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
           <mxGeometry x="240" y="630" width="230" height="50" as="geometry" />
         </mxCell>
-        <mxCell id="uc3-17" value="Xem lịch sử đơn &amp;amp; vé" style="ellipse;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
+        <mxCell id="uc3-16" value="Hỏi trợ lý du lịch AI" style="ellipse;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
           <mxGeometry x="240" y="700" width="230" height="50" as="geometry" />
         </mxCell>
-        <mxCell id="uc3-18" value="Huỷ vé &amp;amp; yêu cầu hoàn tiền" style="ellipse;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
+        <mxCell id="uc3-17" value="Xem lịch sử đơn &amp;amp; vé" style="ellipse;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
           <mxGeometry x="240" y="770" width="230" height="50" as="geometry" />
         </mxCell>
-        <mxCell id="uc3-19" value="Đánh giá chuyến đi" style="ellipse;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
+        <mxCell id="uc3-18" value="Huỷ vé &amp;amp; yêu cầu hoàn tiền" style="ellipse;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
           <mxGeometry x="240" y="840" width="230" height="50" as="geometry" />
         </mxCell>
-        <mxCell id="uc3-20" value="Gửi yêu cầu hỗ trợ &amp;amp; chat với nhân viên" style="ellipse;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
+        <mxCell id="uc3-19" value="Đánh giá chuyến đi" style="ellipse;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
           <mxGeometry x="240" y="910" width="230" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="uc3-20" value="Gửi yêu cầu hỗ trợ &amp;amp; chat với nhân viên" style="ellipse;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
+          <mxGeometry x="240" y="980" width="230" height="50" as="geometry" />
         </mxCell>
         <mxCell id="uc3-30" value="Xem gợi ý giá vé (AI)" style="ellipse;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#6c8ebf;" vertex="1" parent="1">
           <mxGeometry x="530" y="70" width="230" height="50" as="geometry" />
@@ -346,7 +352,7 @@
           <mxGeometry x="530" y="420" width="230" height="50" as="geometry" />
         </mxCell>
         <mxCell id="uc3-40" value="Hoàn tiền" style="ellipse;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#6c8ebf;" vertex="1" parent="1">
-          <mxGeometry x="530" y="770" width="230" height="50" as="geometry" />
+          <mxGeometry x="530" y="840" width="230" height="50" as="geometry" />
         </mxCell>
         <mxCell id="uc3-42" value="«system»&lt;br&gt;&lt;b&gt;Hệ thống tàu (giả lập)&lt;/b&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;" vertex="1" parent="1">
           <mxGeometry x="880" y="135" width="160" height="60" as="geometry" />
@@ -358,13 +364,13 @@
           <mxGeometry x="880" y="499" width="160" height="60" as="geometry" />
         </mxCell>
         <mxCell id="uc3-45" value="«system»&lt;br&gt;&lt;b&gt;Dịch vụ LLM&lt;/b&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;" vertex="1" parent="1">
-          <mxGeometry x="880" y="625" width="160" height="60" as="geometry" />
+          <mxGeometry x="880" y="695" width="160" height="60" as="geometry" />
         </mxCell>
         <mxCell id="uc3-53" value="Metro chỉ tra cứu (tuyến, ga, giá vé tham khảo), dữ liệu theo Hanoi Metro; không đặt vé." style="shape=note;whiteSpace=wrap;html=1;size=14;fillColor=#fff2cc;strokeColor=#d6b656;align=left;spacingLeft=6;" vertex="1" parent="1">
           <mxGeometry x="530" y="205" width="230" height="60" as="geometry" />
         </mxCell>
         <mxCell id="uc3-55" value="Trợ lý chỉ dùng dữ liệu của hệ thống; chỉ tạo đơn khi khách bấm xác nhận." style="shape=note;whiteSpace=wrap;html=1;size=14;fillColor=#fff2cc;strokeColor=#d6b656;align=left;spacingLeft=6;" vertex="1" parent="1">
-          <mxGeometry x="530" y="625" width="230" height="60" as="geometry" />
+          <mxGeometry x="530" y="695" width="230" height="60" as="geometry" />
         </mxCell>
       </root>
     </mxGraphModel>
@@ -419,7 +425,7 @@
         <mxCell id="uc4-30" value="«include»" style="endArrow=open;endSize=10;dashed=1;html=1;fontSize=11;" edge="1" parent="1" source="uc4-6" target="uc4-29">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="uc4-32" value="«extend»" style="endArrow=open;endSize=10;dashed=1;html=1;fontSize=11;" edge="1" parent="1" source="uc4-31" target="uc4-11">
+        <mxCell id="uc4-32" value="«extend»" style="endArrow=open;endSize=10;dashed=1;html=1;fontSize=11;" edge="1" parent="1" source="uc4-31" target="uc4-12">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
         <mxCell id="uc4-34" value="«include»" style="endArrow=open;endSize=10;dashed=1;html=1;fontSize=11;" edge="1" parent="1" source="uc4-12" target="uc4-33">
@@ -455,7 +461,7 @@
         <mxCell id="uc4-10" value="Quản lý tài xế của hãng (taxi)" style="ellipse;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
           <mxGeometry x="240" y="560" width="230" height="50" as="geometry" />
         </mxCell>
-        <mxCell id="uc4-11" value="Xử lý đơn đặt (xác nhận / từ chối)" style="ellipse;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
+        <mxCell id="uc4-11" value="Xem đơn đặt &amp;amp; danh sách hành khách" style="ellipse;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
           <mxGeometry x="240" y="630" width="230" height="50" as="geometry" />
         </mxCell>
         <mxCell id="uc4-12" value="Cập nhật trạng thái chuyến" style="ellipse;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
@@ -473,14 +479,20 @@
         <mxCell id="uc4-29" value="Kiểm tra trùng lịch xe" style="ellipse;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#6c8ebf;" vertex="1" parent="1">
           <mxGeometry x="530" y="280" width="230" height="50" as="geometry" />
         </mxCell>
-        <mxCell id="uc4-31" value="Từ chối kèm lý do" style="ellipse;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#6c8ebf;" vertex="1" parent="1">
-          <mxGeometry x="530" y="630" width="230" height="50" as="geometry" />
+        <mxCell id="uc4-31" value="Huỷ chuyến kèm lý do (hoàn tiền toàn bộ)" style="ellipse;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#6c8ebf;" vertex="1" parent="1">
+          <mxGeometry x="530" y="770" width="230" height="50" as="geometry" />
         </mxCell>
         <mxCell id="uc4-33" value="Thông báo cho hành khách" style="ellipse;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#6c8ebf;" vertex="1" parent="1">
           <mxGeometry x="530" y="700" width="230" height="50" as="geometry" />
         </mxCell>
         <mxCell id="uc4-35" value="Tài xế của hãng taxi đối tác dùng chính app tài xế của nền tảng (không tích hợp qua API)." style="shape=note;whiteSpace=wrap;html=1;size=14;fillColor=#fff2cc;strokeColor=#d6b656;align=left;spacingLeft=6;" vertex="1" parent="1">
           <mxGeometry x="530" y="555" width="230" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="uc4-37" value="Xe khách: hệ thống tự xác nhận đơn khi khách thanh toán thành công; nhà xe không duyệt từng đơn." style="shape=note;whiteSpace=wrap;html=1;size=14;fillColor=#fff2cc;strokeColor=#d6b656;align=left;spacingLeft=6;" vertex="1" parent="1">
+          <mxGeometry x="530" y="625" width="230" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="uc4-38" value="" style="endArrow=none;dashed=1;html=1;" edge="1" parent="1" source="uc4-37" target="uc4-11">
+          <mxGeometry relative="1" as="geometry" />
         </mxCell>
       </root>
     </mxGraphModel>
@@ -532,6 +544,12 @@
         <mxCell id="uc5-28" value="" style="endArrow=none;dashed=1;html=1;" edge="1" parent="1" source="uc5-27" target="uc5-21">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
+        <mxCell id="uc5-29" value="Khách không xuất hiện: chờ 5 phút sau khi đến điểm đón thì tài xế được huỷ, không thu phí." style="shape=note;whiteSpace=wrap;html=1;size=14;fillColor=#fff2cc;strokeColor=#d6b656;align=left;spacingLeft=6;" vertex="1" parent="1">
+          <mxGeometry x="530" y="410" width="230" height="64" as="geometry" />
+        </mxCell>
+        <mxCell id="uc5-30" value="" style="endArrow=none;dashed=1;html=1;" edge="1" parent="1" source="uc5-29" target="uc5-19">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
         <mxCell id="uc5-2" value="Tài xế" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fontStyle=1;" vertex="1" parent="1">
           <mxGeometry x="60" y="345" width="30" height="60" as="geometry" />
         </mxCell>
@@ -541,13 +559,13 @@
         <mxCell id="uc5-4" value="Bật / tắt trạng thái sẵn sàng" style="ellipse;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
           <mxGeometry x="240" y="140" width="230" height="50" as="geometry" />
         </mxCell>
-        <mxCell id="uc5-5" value="Nhận cuốc xe (tự động / thủ công)" style="ellipse;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
+        <mxCell id="uc5-5" value="Nhận cuốc xe" style="ellipse;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
           <mxGeometry x="240" y="210" width="230" height="50" as="geometry" />
         </mxCell>
         <mxCell id="uc5-6" value="Từ chối cuốc xe" style="ellipse;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
           <mxGeometry x="240" y="280" width="230" height="50" as="geometry" />
         </mxCell>
-        <mxCell id="uc5-7" value="Cập nhật tiến trình chuyến (đã đón, đang chở, hoàn thành)" style="ellipse;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
+        <mxCell id="uc5-7" value="Cập nhật tiến trình chuyến (đã đến điểm đón, đã đón khách, đã đến điểm trả)" style="ellipse;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
           <mxGeometry x="240" y="350" width="230" height="50" as="geometry" />
         </mxCell>
         <mxCell id="uc5-8" value="Xem đánh giá &amp;amp; phản ánh" style="ellipse;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
@@ -568,8 +586,8 @@
         <mxCell id="uc5-23" value="«system»&lt;br&gt;&lt;b&gt;Dịch vụ bản đồ&lt;/b&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;" vertex="1" parent="1">
           <mxGeometry x="880" y="345" width="160" height="60" as="geometry" />
         </mxCell>
-        <mxCell id="uc5-25" value="Nhiều tài xế cùng nhận một cuốc: hệ thống khoá giao dịch, chỉ 1 người nhận thành công." style="shape=note;whiteSpace=wrap;html=1;size=14;fillColor=#fff2cc;strokeColor=#d6b656;align=left;spacingLeft=6;" vertex="1" parent="1">
-          <mxGeometry x="530" y="205" width="230" height="60" as="geometry" />
+        <mxCell id="uc5-25" value="Mời theo đợt 3 tài xế, mỗi lời mời 20 giây; từ chối không bị phạt. Nhiều tài xế cùng nhận một cuốc: hệ thống khoá giao dịch, chỉ 1 người nhận thành công." style="shape=note;whiteSpace=wrap;html=1;size=14;fillColor=#fff2cc;strokeColor=#d6b656;align=left;spacingLeft=6;" vertex="1" parent="1">
+          <mxGeometry x="530" y="195" width="230" height="80" as="geometry" />
         </mxCell>
         <mxCell id="uc5-27" value="Chỉ chia sẻ vị trí khi đang trực hoặc đang có chuyến." style="shape=note;whiteSpace=wrap;html=1;size=14;fillColor=#fff2cc;strokeColor=#d6b656;align=left;spacingLeft=6;" vertex="1" parent="1">
           <mxGeometry x="530" y="485" width="230" height="50" as="geometry" />
@@ -696,6 +714,12 @@
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
         <mxCell id="uc7-16" value="«include»" style="endArrow=open;endSize=10;dashed=1;html=1;fontSize=11;" edge="1" parent="1" source="uc7-6" target="uc7-15">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="uc7-17" value="Chuyến taxi: chỉ huỷ cuốc đang chạy (ghi lý do) và xử lý thanh toán Chưa thu được; mọi thao tác ghi nhật ký." style="shape=note;whiteSpace=wrap;html=1;size=14;fillColor=#fff2cc;strokeColor=#d6b656;align=left;spacingLeft=6;" vertex="1" parent="1">
+          <mxGeometry x="530" y="350" width="230" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="uc7-18" value="" style="endArrow=none;dashed=1;html=1;" edge="1" parent="1" source="uc7-17" target="uc7-5">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
         <mxCell id="uc7-2" value="Nhân viên hỗ trợ" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fontStyle=1;" vertex="1" parent="1">

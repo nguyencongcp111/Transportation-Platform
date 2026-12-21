@@ -24,12 +24,8 @@
   padding: var(--mantine-spacing-md);
 }
 
-/* Large primary action at thumb reach, above the iPhone home indicator. */
-.actionBar {
-  position: sticky;
-  bottom: 0;
-  padding: var(--mantine-spacing-md);
-  padding-bottom: calc(var(--mantine-spacing-md) + env(safe-area-inset-bottom));
-  border-top: 1px solid var(--mantine-color-default-border);
-  background: var(--mantine-color-body);
+.nav {
+  display: flex;
+  gap: var(--mantine-spacing-xs);
+  padding: var(--mantine-spacing-xs) var(--mantine-spacing-md) 0;
 }

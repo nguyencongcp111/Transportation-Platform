@@ -7,6 +7,7 @@ import { supportRoutes } from '@/areas/support/routes'
 import { FullPageLoader } from '@/shared/ui'
 import { LoginPage } from './pages/LoginPage'
 import { NotFoundPage } from './pages/NotFoundPage'
+import { RegisterPage } from './pages/RegisterPage'
 import { RouteErrorPage } from './pages/RouteErrorPage'
 import { RequireRole } from './RequireRole'
 
@@ -18,6 +19,7 @@ export const routes: RouteObject[] = [
     HydrateFallback: FullPageLoader,
     children: [
       { path: 'login', element: <LoginPage /> },
+      { path: 'register', element: <RegisterPage /> },
       { errorElement: <RouteErrorPage />, children: [customerRoutes] },
       {
         path: 'provider',

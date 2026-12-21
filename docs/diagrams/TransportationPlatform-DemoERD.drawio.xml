@@ -222,7 +222,7 @@
           <mxGeometry x="0" y="138" width="230" height="22" as="geometry" />
         </mxCell>
         <mxCell id="t_Vehicle" value="Vehicle" style="swimlane;fontStyle=1;childLayout=stackLayout;horizontal=1;startSize=28;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;html=1;fillColor=#d5e8d4;strokeColor=#82b366;swimlaneFillColor=#ffffff;rounded=0;" vertex="1" parent="1">
-          <mxGeometry x="720" y="1582" width="230" height="160" as="geometry" />
+          <mxGeometry x="380" y="1896" width="230" height="160" as="geometry" />
         </mxCell>
         <mxCell id="r_Vehicle_0" value="&lt;b&gt;PK&lt;/b&gt;&amp;nbsp;&amp;nbsp;&lt;u&gt;vehicle_id&lt;/u&gt;" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;fontSize=11;" vertex="1" parent="t_Vehicle">
           <mxGeometry x="0" y="28" width="230" height="22" as="geometry" />
@@ -555,43 +555,58 @@
           <mxGeometry x="0" y="204" width="230" height="22" as="geometry" />
         </mxCell>
         <mxCell id="t_Driver" value="Driver" style="swimlane;fontStyle=1;childLayout=stackLayout;horizontal=1;startSize=28;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;swimlaneFillColor=#ffffff;rounded=0;" vertex="1" parent="1">
-          <mxGeometry x="720" y="1272" width="230" height="270" as="geometry" />
+          <mxGeometry x="720" y="1272" width="230" height="380" as="geometry" />
         </mxCell>
         <mxCell id="r_Driver_0" value="&lt;b&gt;PK&lt;/b&gt;&amp;nbsp;&amp;nbsp;&lt;u&gt;driver_id&lt;/u&gt;" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;fontSize=11;" vertex="1" parent="t_Driver">
           <mxGeometry x="0" y="28" width="230" height="22" as="geometry" />
         </mxCell>
-        <mxCell id="r_Driver_1" value="&lt;b&gt;UQ,FK&lt;/b&gt;&amp;nbsp;&amp;nbsp;user_id" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;fontSize=11;" vertex="1" parent="t_Driver">
+        <mxCell id="r_Driver_1" value="&lt;b&gt;UQ&lt;/b&gt;&amp;nbsp;&amp;nbsp;user_id (identity)" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;fontSize=11;" vertex="1" parent="t_Driver">
           <mxGeometry x="0" y="50" width="230" height="22" as="geometry" />
         </mxCell>
         <mxCell id="r_Driver_2" value="&lt;b&gt;FK&lt;/b&gt;&amp;nbsp;&amp;nbsp;provider_id (null)" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;fontSize=11;" vertex="1" parent="t_Driver">
           <mxGeometry x="0" y="72" width="230" height="22" as="geometry" />
         </mxCell>
-        <mxCell id="r_Driver_3" value="&lt;b&gt;FK&lt;/b&gt;&amp;nbsp;&amp;nbsp;vehicle_id (null)" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;fontSize=11;" vertex="1" parent="t_Driver">
+        <mxCell id="r_Driver_3" value="&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;full_name" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;fontSize=11;" vertex="1" parent="t_Driver">
           <mxGeometry x="0" y="94" width="230" height="22" as="geometry" />
         </mxCell>
-        <mxCell id="r_Driver_4" value="&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;license_no" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;fontSize=11;" vertex="1" parent="t_Driver">
+        <mxCell id="r_Driver_4" value="&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;phone" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;fontSize=11;" vertex="1" parent="t_Driver">
           <mxGeometry x="0" y="116" width="230" height="22" as="geometry" />
         </mxCell>
-        <mxCell id="r_Driver_5" value="&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;status" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;fontSize=11;" vertex="1" parent="t_Driver">
+        <mxCell id="r_Driver_5" value="&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;license_number" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;fontSize=11;" vertex="1" parent="t_Driver">
           <mxGeometry x="0" y="138" width="230" height="22" as="geometry" />
         </mxCell>
-        <mxCell id="r_Driver_6" value="&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;is_available" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;fontSize=11;" vertex="1" parent="t_Driver">
+        <mxCell id="r_Driver_6" value="&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;status" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;fontSize=11;" vertex="1" parent="t_Driver">
           <mxGeometry x="0" y="160" width="230" height="22" as="geometry" />
         </mxCell>
-        <mxCell id="r_Driver_7" value="&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;current_lat" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;fontSize=11;" vertex="1" parent="t_Driver">
+        <mxCell id="r_Driver_7" value="&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;rejection_reason (null)" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;fontSize=11;" vertex="1" parent="t_Driver">
           <mxGeometry x="0" y="182" width="230" height="22" as="geometry" />
         </mxCell>
-        <mxCell id="r_Driver_8" value="&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;current_lng" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;fontSize=11;" vertex="1" parent="t_Driver">
+        <mxCell id="r_Driver_8" value="&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;availability" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;fontSize=11;" vertex="1" parent="t_Driver">
           <mxGeometry x="0" y="204" width="230" height="22" as="geometry" />
         </mxCell>
-        <mxCell id="r_Driver_9" value="&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;location_updated_at" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;fontSize=11;" vertex="1" parent="t_Driver">
+        <mxCell id="r_Driver_9" value="&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;submitted_at" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;fontSize=11;" vertex="1" parent="t_Driver">
           <mxGeometry x="0" y="226" width="230" height="22" as="geometry" />
         </mxCell>
-        <mxCell id="r_Driver_10" value="&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;rating_avg" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;fontSize=11;" vertex="1" parent="t_Driver">
+        <mxCell id="r_Driver_10" value="&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;reviewed_at (null)" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;fontSize=11;" vertex="1" parent="t_Driver">
           <mxGeometry x="0" y="248" width="230" height="22" as="geometry" />
         </mxCell>
+        <mxCell id="r_Driver_11" value="&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;reviewed_by (null)" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;fontSize=11;" vertex="1" parent="t_Driver">
+          <mxGeometry x="0" y="270" width="230" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="r_Driver_12" value="&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;availability_changed_at (null)" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;fontSize=11;" vertex="1" parent="t_Driver">
+          <mxGeometry x="0" y="292" width="230" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="r_Driver_13" value="&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;version" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;fontSize=11;" vertex="1" parent="t_Driver">
+          <mxGeometry x="0" y="314" width="230" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="r_Driver_14" value="&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;current_lat, current_lng (sau)" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;fontSize=11;" vertex="1" parent="t_Driver">
+          <mxGeometry x="0" y="336" width="230" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="r_Driver_15" value="&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;rating_avg (sau)" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;fontSize=11;" vertex="1" parent="t_Driver">
+          <mxGeometry x="0" y="358" width="230" height="22" as="geometry" />
+        </mxCell>
         <mxCell id="t_FareRule" value="FareRule" style="swimlane;fontStyle=1;childLayout=stackLayout;horizontal=1;startSize=28;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;swimlaneFillColor=#ffffff;rounded=0;" vertex="1" parent="1">
-          <mxGeometry x="720" y="1782" width="230" height="182" as="geometry" />
+          <mxGeometry x="720" y="2020" width="230" height="248" as="geometry" />
         </mxCell>
         <mxCell id="r_FareRule_0" value="&lt;b&gt;PK&lt;/b&gt;&amp;nbsp;&amp;nbsp;&lt;u&gt;fare_rule_id&lt;/u&gt;" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;fontSize=11;" vertex="1" parent="t_FareRule">
           <mxGeometry x="0" y="28" width="230" height="22" as="geometry" />
@@ -599,20 +614,29 @@
         <mxCell id="r_FareRule_1" value="&lt;b&gt;FK&lt;/b&gt;&amp;nbsp;&amp;nbsp;vehicle_type_id" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;fontSize=11;" vertex="1" parent="t_FareRule">
           <mxGeometry x="0" y="50" width="230" height="22" as="geometry" />
         </mxCell>
-        <mxCell id="r_FareRule_2" value="&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;base_fare" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;fontSize=11;" vertex="1" parent="t_FareRule">
+        <mxCell id="r_FareRule_2" value="&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;version (UQ theo loại)" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;fontSize=11;" vertex="1" parent="t_FareRule">
           <mxGeometry x="0" y="72" width="230" height="22" as="geometry" />
         </mxCell>
-        <mxCell id="r_FareRule_3" value="&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;price_per_km" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;fontSize=11;" vertex="1" parent="t_FareRule">
+        <mxCell id="r_FareRule_3" value="&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;base_fare" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;fontSize=11;" vertex="1" parent="t_FareRule">
           <mxGeometry x="0" y="94" width="230" height="22" as="geometry" />
         </mxCell>
-        <mxCell id="r_FareRule_4" value="&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;price_per_min" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;fontSize=11;" vertex="1" parent="t_FareRule">
+        <mxCell id="r_FareRule_4" value="&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;price_per_km" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;fontSize=11;" vertex="1" parent="t_FareRule">
           <mxGeometry x="0" y="116" width="230" height="22" as="geometry" />
         </mxCell>
-        <mxCell id="r_FareRule_5" value="&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;min_fare" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;fontSize=11;" vertex="1" parent="t_FareRule">
+        <mxCell id="r_FareRule_5" value="&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;price_per_minute" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;fontSize=11;" vertex="1" parent="t_FareRule">
           <mxGeometry x="0" y="138" width="230" height="22" as="geometry" />
         </mxCell>
-        <mxCell id="r_FareRule_6" value="&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;effective_from" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;fontSize=11;" vertex="1" parent="t_FareRule">
+        <mxCell id="r_FareRule_6" value="&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;minimum_fare" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;fontSize=11;" vertex="1" parent="t_FareRule">
           <mxGeometry x="0" y="160" width="230" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="r_FareRule_7" value="&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;effective_from" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;fontSize=11;" vertex="1" parent="t_FareRule">
+          <mxGeometry x="0" y="182" width="230" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="r_FareRule_8" value="&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;created_by (null)" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;fontSize=11;" vertex="1" parent="t_FareRule">
+          <mxGeometry x="0" y="204" width="230" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="r_FareRule_9" value="&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;created_at" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;fontSize=11;" vertex="1" parent="t_FareRule">
+          <mxGeometry x="0" y="226" width="230" height="22" as="geometry" />
         </mxCell>
         <mxCell id="t_Ride" value="Ride" style="swimlane;fontStyle=1;childLayout=stackLayout;horizontal=1;startSize=28;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;swimlaneFillColor=#ffffff;rounded=0;" vertex="1" parent="1">
           <mxGeometry x="720" y="830" width="230" height="402" as="geometry" />
@@ -818,8 +842,65 @@
         <mxCell id="r_MetroFareRule_5" value="&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;price" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;fontSize=11;" vertex="1" parent="t_MetroFareRule">
           <mxGeometry x="0" y="138" width="230" height="22" as="geometry" />
         </mxCell>
-        <mxCell id="legend" value="&lt;b&gt;Chú thích&lt;/b&gt;&lt;br&gt;&lt;span style='background:#dae8fc;border:1px solid #6c8ebf'&gt;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&lt;/span&gt; Tài khoản &amp; phân quyền&lt;br&gt;&lt;span style='background:#d5e8d4;border:1px solid #82b366'&gt;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&lt;/span&gt; Nhà cung cấp &amp; xe&lt;br&gt;&lt;span style='background:#fff2cc;border:1px solid #d6b656'&gt;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&lt;/span&gt; Tuyến, chuyến &amp; giá&lt;br&gt;&lt;span style='background:#f8cecc;border:1px solid #b85450'&gt;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&lt;/span&gt; Đặt vé &amp; thanh toán&lt;br&gt;&lt;span style='background:#e1d5e7;border:1px solid #9673a6'&gt;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&lt;/span&gt; Taxi&lt;br&gt;&lt;span style='background:#ffe6cc;border:1px solid #d79b00'&gt;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&lt;/span&gt; Đánh giá &amp; hỗ trợ&lt;br&gt;&lt;span style='background:#f5f5f5;border:1px solid #666666'&gt;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&lt;/span&gt; Metro (tra cứu, dữ liệu theo Hanoi Metro)&lt;br&gt;&lt;br&gt;&lt;b&gt;PK&lt;/b&gt; khoá chính · &lt;b&gt;FK&lt;/b&gt; khoá ngoại · &lt;b&gt;UQ&lt;/b&gt; duy nhất&lt;br&gt;(null) = cho phép trống&lt;br&gt;Ký pháp chân chim: |— đúng một, o— không hoặc một, &amp;lt;— nhiều&lt;br&gt;&lt;br&gt;Driver.provider_id trống = tài xế của nền tảng; có giá trị = tài xế của hãng taxi đối tác (dùng chính app).&lt;br&gt;Payment.payment_type = PAYMENT | REFUND; Payment gắn với Booking hoặc Ride.&lt;br&gt;Review và SupportTicket gắn với một Booking hoặc một Ride." style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=10;fillColor=#ffffff;strokeColor=#999999;fontSize=11;" vertex="1" parent="1">
-          <mxGeometry x="40" y="-380" width="560" height="340" as="geometry" />
+        <mxCell id="t_DriverVehicle" value="DriverVehicle" style="swimlane;fontStyle=1;childLayout=stackLayout;horizontal=1;startSize=28;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;swimlaneFillColor=#ffffff;rounded=0;" vertex="1" parent="1">
+          <mxGeometry x="720" y="1692" width="230" height="248" as="geometry" />
+        </mxCell>
+        <mxCell id="r_DriverVehicle_0" value="&lt;b&gt;PK&lt;/b&gt;&amp;nbsp;&amp;nbsp;&lt;u&gt;driver_vehicle_id&lt;/u&gt;" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;fontSize=11;" vertex="1" parent="t_DriverVehicle">
+          <mxGeometry x="0" y="28" width="230" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="r_DriverVehicle_1" value="&lt;b&gt;UQ,FK&lt;/b&gt;&amp;nbsp;&amp;nbsp;driver_id" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;fontSize=11;" vertex="1" parent="t_DriverVehicle">
+          <mxGeometry x="0" y="50" width="230" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="r_DriverVehicle_2" value="&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;plate_display" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;fontSize=11;" vertex="1" parent="t_DriverVehicle">
+          <mxGeometry x="0" y="72" width="230" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="r_DriverVehicle_3" value="&lt;b&gt;UQ&lt;/b&gt;&amp;nbsp;&amp;nbsp;plate_normalized" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;fontSize=11;" vertex="1" parent="t_DriverVehicle">
+          <mxGeometry x="0" y="94" width="230" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="r_DriverVehicle_4" value="&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;make_model" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;fontSize=11;" vertex="1" parent="t_DriverVehicle">
+          <mxGeometry x="0" y="116" width="230" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="r_DriverVehicle_5" value="&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;color" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;fontSize=11;" vertex="1" parent="t_DriverVehicle">
+          <mxGeometry x="0" y="138" width="230" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="r_DriverVehicle_6" value="&lt;b&gt;FK&lt;/b&gt;&amp;nbsp;&amp;nbsp;vehicle_type_id" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;fontSize=11;" vertex="1" parent="t_DriverVehicle">
+          <mxGeometry x="0" y="160" width="230" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="r_DriverVehicle_7" value="&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;status" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;fontSize=11;" vertex="1" parent="t_DriverVehicle">
+          <mxGeometry x="0" y="182" width="230" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="r_DriverVehicle_8" value="&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;created_at" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;fontSize=11;" vertex="1" parent="t_DriverVehicle">
+          <mxGeometry x="0" y="204" width="230" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="r_DriverVehicle_9" value="&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;updated_at" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;fontSize=11;" vertex="1" parent="t_DriverVehicle">
+          <mxGeometry x="0" y="226" width="230" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="t_TaxiVehicleType" value="TaxiVehicleType" style="swimlane;fontStyle=1;childLayout=stackLayout;horizontal=1;startSize=28;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;swimlaneFillColor=#ffffff;rounded=0;" vertex="1" parent="1">
+          <mxGeometry x="1060" y="1760" width="230" height="138" as="geometry" />
+        </mxCell>
+        <mxCell id="r_TaxiVehicleType_0" value="&lt;b&gt;PK&lt;/b&gt;&amp;nbsp;&amp;nbsp;&lt;u&gt;vehicle_type_id&lt;/u&gt;" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;fontSize=11;" vertex="1" parent="t_TaxiVehicleType">
+          <mxGeometry x="0" y="28" width="230" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="r_TaxiVehicleType_1" value="&lt;b&gt;UQ&lt;/b&gt;&amp;nbsp;&amp;nbsp;code (TAXI_4, TAXI_7)" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;fontSize=11;" vertex="1" parent="t_TaxiVehicleType">
+          <mxGeometry x="0" y="50" width="230" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="r_TaxiVehicleType_2" value="&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;name" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;fontSize=11;" vertex="1" parent="t_TaxiVehicleType">
+          <mxGeometry x="0" y="72" width="230" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="r_TaxiVehicleType_3" value="&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;seat_count" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;fontSize=11;" vertex="1" parent="t_TaxiVehicleType">
+          <mxGeometry x="0" y="94" width="230" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="r_TaxiVehicleType_4" value="&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;is_active" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;fontSize=11;" vertex="1" parent="t_TaxiVehicleType">
+          <mxGeometry x="0" y="116" width="230" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="e_ride_dv" value="" style="edgeStyle=entityRelationEdgeStyle;html=1;rounded=0;endFill=0;startFill=0;fontSize=11;startArrow=ERmandOne;endArrow=ERzeroToOne;startSize=10;endSize=10;strokeColor=#555555;" edge="1" parent="1" source="r_Driver_0" target="r_DriverVehicle_1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_ride_tvt_dv" value="" style="edgeStyle=entityRelationEdgeStyle;html=1;rounded=0;endFill=0;startFill=0;fontSize=11;startArrow=ERmandOne;endArrow=ERzeroToMany;startSize=10;endSize=10;strokeColor=#555555;" edge="1" parent="1" source="r_TaxiVehicleType_0" target="r_DriverVehicle_6">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="legend" value="&lt;b&gt;Chú thích&lt;/b&gt;&lt;br&gt;&lt;span style='background:#dae8fc;border:1px solid #6c8ebf'&gt;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&lt;/span&gt; Tài khoản &amp; phân quyền&lt;br&gt;&lt;span style='background:#d5e8d4;border:1px solid #82b366'&gt;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&lt;/span&gt; Nhà cung cấp &amp; xe&lt;br&gt;&lt;span style='background:#fff2cc;border:1px solid #d6b656'&gt;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&lt;/span&gt; Tuyến, chuyến &amp; giá&lt;br&gt;&lt;span style='background:#f8cecc;border:1px solid #b85450'&gt;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&lt;/span&gt; Đặt vé &amp; thanh toán&lt;br&gt;&lt;span style='background:#e1d5e7;border:1px solid #9673a6'&gt;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&lt;/span&gt; Taxi&lt;br&gt;&lt;span style='background:#ffe6cc;border:1px solid #d79b00'&gt;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&lt;/span&gt; Đánh giá &amp; hỗ trợ&lt;br&gt;&lt;span style='background:#f5f5f5;border:1px solid #666666'&gt;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&lt;/span&gt; Metro (tra cứu, dữ liệu theo Hanoi Metro)&lt;br&gt;&lt;br&gt;&lt;b&gt;PK&lt;/b&gt; khoá chính · &lt;b&gt;FK&lt;/b&gt; khoá ngoại · &lt;b&gt;UQ&lt;/b&gt; duy nhất&lt;br&gt;(null) = cho phép trống&lt;br&gt;Ký pháp chân chim: |— đúng một, o— không hoặc một, &amp;lt;— nhiều&lt;br&gt;&lt;br&gt;Driver.provider_id trống = tài xế của nền tảng; có giá trị = tài xế của hãng taxi đối tác (dùng chính app).&lt;br&gt;Payment.payment_type = PAYMENT | REFUND; Payment gắn với Booking hoặc Ride.&lt;br&gt;Review và SupportTicket gắn với một Booking hoặc một Ride.&amp;lt;br&amp;gt;&amp;lt;br&amp;gt;&amp;lt;b&amp;gt;Taxi base (ADR-003):&amp;lt;/b&amp;gt; Driver, DriverVehicle, TaxiVehicleType, FareRule (và sau này Ride) thuộc ride-service (ride_db); tham chiếu sang User, Provider chỉ bằng ID. Xe của tài xế tách khỏi Vehicle (xe khách). (sau) = thêm khi làm điều phối, đánh giá." style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=10;fillColor=#ffffff;strokeColor=#999999;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="40" y="-440" width="560" height="400" as="geometry" />
         </mxCell>
         <mxCell id="title" value="&lt;b style='font-size:20px'&gt;Transportation Platform – ERD&lt;/b&gt;&lt;br&gt;Bản thiết kế Phase 0 (chưa phải schema cuối cùng)" style="text;html=1;align=left;verticalAlign=top;fontSize=13;" vertex="1" parent="1">
           <mxGeometry x="640" y="-380" width="700" height="60" as="geometry" />
@@ -941,10 +1022,7 @@
         <mxCell id="e38" value="" style="edgeStyle=entityRelationEdgeStyle;html=1;rounded=0;endFill=0;startFill=0;fontSize=11;startArrow=ERzeroToOne;endArrow=ERzeroToMany;startSize=10;endSize=10;strokeColor=#555555;" edge="1" parent="1" source="r_Provider_0" target="r_Driver_2">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="e39" value="" style="edgeStyle=entityRelationEdgeStyle;html=1;rounded=0;endFill=0;startFill=0;fontSize=11;startArrow=ERzeroToOne;endArrow=ERzeroToOne;startSize=10;endSize=10;strokeColor=#555555;" edge="1" parent="1" source="r_Vehicle_0" target="r_Driver_3">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="e40" value="" style="edgeStyle=entityRelationEdgeStyle;html=1;rounded=0;endFill=0;startFill=0;fontSize=11;startArrow=ERmandOne;endArrow=ERzeroToMany;startSize=10;endSize=10;strokeColor=#555555;" edge="1" parent="1" source="r_VehicleType_0" target="r_FareRule_1">
+        <mxCell id="e40" value="" style="edgeStyle=entityRelationEdgeStyle;html=1;rounded=0;endFill=0;startFill=0;fontSize=11;startArrow=ERmandOne;endArrow=ERzeroToMany;startSize=10;endSize=10;strokeColor=#555555;" edge="1" parent="1" source="r_TaxiVehicleType_0" target="r_FareRule_1">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
         <mxCell id="e41" value="" style="edgeStyle=entityRelationEdgeStyle;html=1;rounded=0;endFill=0;startFill=0;fontSize=11;startArrow=ERmandOne;endArrow=ERzeroToMany;startSize=10;endSize=10;strokeColor=#555555;" edge="1" parent="1" source="r_User_0" target="r_Ride_1">
@@ -953,7 +1031,7 @@
         <mxCell id="e42" value="" style="edgeStyle=entityRelationEdgeStyle;html=1;rounded=0;endFill=0;startFill=0;fontSize=11;startArrow=ERzeroToOne;endArrow=ERzeroToMany;startSize=10;endSize=10;strokeColor=#555555;" edge="1" parent="1" source="r_Driver_0" target="r_Ride_2">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="e43" value="" style="edgeStyle=entityRelationEdgeStyle;html=1;rounded=0;endFill=0;startFill=0;fontSize=11;startArrow=ERmandOne;endArrow=ERzeroToMany;startSize=10;endSize=10;strokeColor=#555555;" edge="1" parent="1" source="r_VehicleType_0" target="r_Ride_3">
+        <mxCell id="e43" value="" style="edgeStyle=entityRelationEdgeStyle;html=1;rounded=0;endFill=0;startFill=0;fontSize=11;startArrow=ERmandOne;endArrow=ERzeroToMany;startSize=10;endSize=10;strokeColor=#555555;" edge="1" parent="1" source="r_TaxiVehicleType_0" target="r_Ride_3">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
         <mxCell id="e44" value="" style="edgeStyle=entityRelationEdgeStyle;html=1;rounded=0;endFill=0;startFill=0;fontSize=11;startArrow=ERzeroToOne;endArrow=ERzeroToMany;startSize=10;endSize=10;strokeColor=#555555;" edge="1" parent="1" source="r_Voucher_0" target="r_Ride_4">

@@ -1,0 +1,10 @@
+# Local development against the PostgreSQL started by base-backend/docker-compose.yml.
+# The password has no default on purpose: set RIDE_DB_PASSWORD (same value as in .env).
+spring:
+  flyway:
+    # Local only: also load the demo driver (db/seed). Never enabled in other profiles.
+    locations: classpath:db/migration,classpath:db/seed
+  datasource:
+    url: ${RIDE_DB_URL:jdbc:postgresql://localhost:5433/ride_db}
+    username: ${RIDE_DB_USERNAME:ride_user}
+    password: ${RIDE_DB_PASSWORD}

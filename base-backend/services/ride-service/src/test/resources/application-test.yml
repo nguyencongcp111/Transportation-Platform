@@ -1,0 +1,6 @@
+# Automated tests: the datasource comes from Testcontainers (@ServiceConnection),
+# so no database settings or credentials are needed here. Tests that send tokens import
+# support/TestJwtConfig, which replaces the JWKS-based decoder with a local test key.
+spring:
+  main:
+    banner-mode: off

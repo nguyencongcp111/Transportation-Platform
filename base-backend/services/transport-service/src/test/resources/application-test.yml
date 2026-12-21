@@ -1,0 +1,11 @@
+# Automated tests: the datasource comes from Testcontainers (@ServiceConnection),
+# so no database settings or credentials are needed here.
+spring:
+  main:
+    banner-mode: off
+
+transport:
+  identity:
+    internal-token: test-identity-token
+  booking:
+    internal-token: test-internal-token

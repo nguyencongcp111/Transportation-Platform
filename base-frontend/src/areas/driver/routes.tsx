@@ -7,5 +7,11 @@ export const driverRoutes: RouteObject = {
       index: true,
       lazy: async () => ({ Component: (await import('./pages/DriverHomePage')).DriverHomePage }),
     },
+    {
+      path: 'profile',
+      lazy: async () => ({
+        Component: (await import('./pages/DriverProfilePage')).DriverProfilePage,
+      }),
+    },
   ],
 }

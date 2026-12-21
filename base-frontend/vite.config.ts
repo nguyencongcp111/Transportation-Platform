@@ -28,6 +28,8 @@ export default defineConfig(({ mode }) => {
       environment: 'jsdom',
       setupFiles: ['./src/test/setup.ts'],
       restoreMocks: true,
+      // Above the 5 s Testing Library wait in src/test/setup.ts, so a slow page load fails on the assertion.
+      testTimeout: 15_000,
     },
   }
 })

@@ -3,3 +3,9 @@
 spring:
   main:
     banner-mode: off
+
+identity:
+  internal:
+    transport-token: test-identity-token
+  auth:
+    refresh-cookie-secure: false

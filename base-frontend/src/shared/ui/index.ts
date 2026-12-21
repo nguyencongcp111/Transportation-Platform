@@ -1,3 +1,4 @@
+export { AreaSwitcher } from './AreaSwitcher'
 export { EmptyState } from './EmptyState'
 export { ErrorFallback } from './ErrorFallback'
 export { FullPageLoader } from './FullPageLoader'

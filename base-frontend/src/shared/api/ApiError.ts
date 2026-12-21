@@ -6,6 +6,8 @@ type ApiErrorInit = {
   title: string
   detail?: string
   type?: string
+  /** Stable application error code from the Problem Details body (e.g. EMAIL_ALREADY_EXISTS). */
+  code?: string
   body?: unknown
 }
 
@@ -19,14 +21,16 @@ export class ApiError extends Error {
   readonly title: string
   readonly detail?: string
   readonly type?: string
+  readonly code?: string
   readonly body?: unknown
 
-  constructor({ status, title, detail, type, body }: ApiErrorInit) {
+  constructor({ status, title, detail, type, code, body }: ApiErrorInit) {
     super(detail ?? title)
     this.status = status
     this.title = title
     this.detail = detail
     this.type = type
+    this.code = code
     this.body = body
   }
 
