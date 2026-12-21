@@ -463,9 +463,9 @@ Opening, closing and reopening sales update `TripInventory` in `booking-service`
 
 **Status: Accepted**
 
-The coach booking MVP follows Sprints 1–4 of the project task list. Vouchers, bank transfer payments and service options with additional prices are deferred until after Sprint 4. The data model keeps room for them (`Booking.discountAmount`, `Payment.method`).
+The coach booking MVP follows the Base week and Sprints 1–3 of the project task list. Vouchers, bank transfer payments and service options with additional prices are deferred until after Sprint 3. The data model keeps room for them (`Booking.discountAmount`, `Payment.method`).
 
-Notification delivery is designed with the notification work in Sprint 4. Until then, booking status history and cancellation records are the durable source of information for customers.
+Notification delivery is designed with the notification work in Sprint 3. Until then, booking status history and cancellation records are the durable source of information for customers.
 
 ## 18. Internal API Authentication
 
@@ -533,9 +533,9 @@ Notification delivery is designed with the notification work in Sprint 4. Until 
 | Refund retry count and backoff | Open (default 5 attempts: 1, 2, 4, 8, 16 minutes) |
 | Provider view of bookings per trip through `transport-service` | Accepted |
 | `provider` role granted through internal `identity-service` API on provider approval | Accepted |
-| Operations and reporting pages (task 34) | Separate design for Sprint 4 |
+| Operations and reporting pages (task 34) | Separate design for Sprint 3 |
 | Reconciliation and commission | Deferred |
-| Notification delivery | Deferred (Sprint 4) |
+| Notification delivery | Deferred (Sprint 3) |
 
 ## 22. Related Documents
 

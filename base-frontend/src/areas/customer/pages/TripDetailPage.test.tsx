@@ -26,7 +26,7 @@ it('không tìm thấy chuyến, không bật thông báo lỗi trùng', async (
   expect(show).not.toHaveBeenCalled()
 })
 
-it('chưa mở chọn ghế ở Sprint 1', async () => {
+it('chưa mở chọn ghế trước Sprint 2', async () => {
   renderRoute(URL, { extra: (url) => (url.includes('/trips/1111') ? json(detail()) : undefined) })
   expect(await screen.findByRole('button', { name: 'Chọn ghế (sắp có)' })).toBeDisabled()
 })

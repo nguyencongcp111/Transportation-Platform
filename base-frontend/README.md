@@ -6,7 +6,7 @@ nền tảng và những việc được trì hoãn nằm trong
 luồng đặt vé xe khách trong
 [`docs/coach-booking-design-plan/coach-booking-design.md`](../docs/coach-booking-design-plan/coach-booking-design.md).
 
-Đến Sprint 1 có: đăng ký, đăng nhập, hồ sơ và đổi mật khẩu, chuyển khu vực theo vai trò; tìm chuyến xe khách,
+Tuần Base có: đăng ký, đăng nhập, hồ sơ và đổi mật khẩu, chuyển khu vực theo vai trò; tìm chuyến xe khách,
 danh sách kết quả và chi tiết chuyến (không cần đăng nhập).
 Taxi base: đăng ký làm tài xế, hồ sơ và xe, trạng thái duyệt, bật/tắt sẵn sàng; admin duyệt tài xế và đổi bảng giá taxi.
 

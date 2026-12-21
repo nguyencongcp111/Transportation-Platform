@@ -11,7 +11,7 @@
 - `docs/diagrams/DemoOverallDiagram.drawio.xml`
 - `docs/diagrams/TransportationPlatform-DemoERD.drawio.xml` (Phase 0, cần cập nhật theo §16)
 - `docs/product/transportation-platform-phase-0-product-definition.md`
-- `docs/product/task-de-tai-transportation-platform.xlsx` (Sprint 1–4)
+- `docs/product/task-de-tai-transportation-platform.xlsx` (Base và Sprint 1–3)
 - `docs/backend-base-design-plan/backend-base-design.md`
 
 Quy ước trong tài liệu:
@@ -40,7 +40,7 @@ Nhà cung cấp vận tải (nhà xe) là đối tác: họ nhập tuyến, xe, 
 - Không bao giờ hoàn tiền hai lần cho cùng một khoản thanh toán; không bao giờ giữ tiền của khách mà không có vé.
 - Khách huỷ vé theo chính sách của nhà xe; nhà xe huỷ cả chuyến thì khách được hoàn 100%.
 - Mọi thao tác có thể gửi lặp đều idempotent; mọi thao tác với hệ thống bên ngoài đều thử lại được.
-- Vừa sức Solo Developer, bám đúng nội dung Sprint 1–4 trong file task.
+- Vừa sức Solo Developer, bám đúng nội dung Base và Sprint 1–3 trong file task.
 
 ### 1.3. Non-goals
 
@@ -61,7 +61,7 @@ Nhà cung cấp vận tải (nhà xe) là đối tác: họ nhập tuyến, xe, 
 
 ## 2. Phạm vi
 
-### 2.1. In scope (MVP, Sprint 1–4)
+### 2.1. In scope (MVP, Base và Sprint 1–3)
 
 | Use Case | Nội dung |
 |---|---|
@@ -86,9 +86,9 @@ Nhà cung cấp vận tải (nhà xe) là đối tác: họ nhập tuyến, xe, 
 | Huỷ lệnh thanh toán đang treo ở cổng khi chuyến bị huỷ | Tiền về sau đó vẫn được hoàn theo §7.5 |
 | Đổi xe, sơ đồ ghế, giá, chính sách sau khi mở bán | §7.1 |
 | Đối soát, hoa hồng | Lý do hoàn tiền đã được ghi để dùng sau |
-| Gửi thông báo / email | Sprint 4 thiết kế riêng; trước đó trạng thái đơn là nguồn thông tin |
+| Gửi thông báo / email | Sprint 3 thiết kế riêng; trước đó trạng thái đơn là nguồn thông tin |
 | RabbitMQ, Outbox, tracing | Backend Base Future Integration |
-| Trang vận hành và báo cáo (task 34) | Thiết kế riêng khi lập kế hoạch Sprint 4: quyền xem của admin/nhân viên hỗ trợ, nhân viên hỗ trợ huỷ hộ khách, báo cáo vé, doanh thu, tỷ lệ lấp đầy |
+| Trang vận hành và báo cáo (task 34) | Thiết kế riêng khi lập kế hoạch Sprint 3: quyền xem của admin/nhân viên hỗ trợ, nhân viên hỗ trợ huỷ hộ khách, báo cáo vé, doanh thu, tỷ lệ lấp đầy |
 
 ---
 
@@ -105,7 +105,7 @@ Nhà cung cấp vận tải (nhà xe) là đối tác: họ nhập tuyến, xe, 
 | 7 | Huỷ chuyến liên service | A. Transport gọi đồng bộ API nội bộ + retry · B. Booking polling · C. RabbitMQ + Outbox | **A** | Nhất quán ngay, không cần hạ tầng mới |
 | 8 | Khoảng hở trước khi Booking đóng kho | A. Chấp nhận, ẩn khỏi tìm kiếm, mọi đơn phát sinh bị huỷ + hoàn · B. Booking hỏi Transport mỗi lần giữ ghế | **A** | Không đưa phụ thuộc đồng bộ vào luồng giữ ghế |
 | 9 | Trạng thái chuyến | A. Một enum `TripStatus` · B. Hai trục vận hành/bán · C. Giữ `status` + `is_open_for_sale` | **A** | Một máy trạng thái, không có tổ hợp vô lý |
-| 10 | Phạm vi MVP | A. Làm đủ Voucher, chuyển khoản, tuỳ chọn · B. Hoãn cả ba · C. Giữ Voucher | **B** | Bám file task, Sprint 3 đã đủ nặng |
+| 10 | Phạm vi MVP | A. Làm đủ Voucher, chuyển khoản, tuỳ chọn · B. Hoãn cả ba · C. Giữ Voucher | **B** | Bám file task, Sprint 2 đã đủ nặng |
 | 11 | Xác thực người dùng giữa các service | A. JWT HS256 khoá chung · B. RS256 + JWKS, mỗi service tự xác minh · C. Gateway gửi header danh tính | **B** | Đúng Backend Base §15; chỉ identity tạo được token |
 
 ---
@@ -318,7 +318,7 @@ Mỗi đơn một mã; giữ lượt khi tạo đơn (`VoucherUsage = RESERVED`,
 
 Ký hiệu transaction: `[T: ...]` là một transaction PostgreSQL trong service tương ứng. Mọi lời gọi HTTP sang service khác hoặc sang cổng đều nằm **ngoài** transaction.
 
-### 8.1. Mở bán (Sprint 2)
+### 8.1. Mở bán (Sprint 1)
 
 1. Nhà xe `POST /api/trips/{tripId}/opening`.
 2. Transport kiểm tra quyền và điều kiện mở bán (§6.1).
@@ -328,7 +328,7 @@ Ký hiệu transaction: `[T: ...]` là một transaction PostgreSQL trong servic
 
 Đóng/mở bán lại: `PATCH /internal/trips/{tripId}/inventory/sale-state` với `OPEN` hoặc `SALE_CLOSED`; Transport chỉ đổi `TripStatus` sau khi Booking trả thành công.
 
-### 8.2. Tìm chuyến (Sprint 1) – UCBus01
+### 8.2. Tìm chuyến (Base) – UCBus01
 
 1. `GET /api/trips/search?originStopId&destinationStopId&date&passengers&...` (không cần đăng nhập).
 2. Transport lấy các chuyến `ON_SALE` của tuyến/ngày (tuyến có điểm đi đứng trước điểm đến), áp các bộ lọc danh mục.
@@ -338,13 +338,13 @@ Ký hiệu transaction: `[T: ...]` là một transaction PostgreSQL trong servic
 6. Booking lỗi hoặc timeout (mặc định 2 giây): trả danh sách với `availability: UNKNOWN`, không lọc theo số khách, frontend không cho đặt (ADR-002 §5.2).
 7. Gợi ý khi nhập: `GET /api/stops/suggestions?query=&originStopId=` (Transport).
 
-Sprint 1 chưa có cổng nhà xe: dữ liệu mẫu được seed bằng migration ở Transport, và kho ghế được khởi tạo bằng cách gọi đúng API nội bộ §8.1 (Designer call) để không tạo đường tắt.
+Tuần Base chưa có cổng nhà xe: dữ liệu mẫu được seed bằng migration ở Transport, và kho ghế được khởi tạo bằng cách gọi đúng API nội bộ §8.1 (Designer call) để không tạo đường tắt.
 
-### 8.3. Sơ đồ ghế (Sprint 3)
+### 8.3. Sơ đồ ghế (Sprint 2)
 
 `GET /api/trips/{tripId}/seats` (Booking, công khai): trả ghế với `status` hiển thị (`AVAILABLE`, `HELD`, `SOLD`; ghế giữ đã quá hạn hiển thị `AVAILABLE`), `seatClassName`, `price`, vị trí.
 
-### 8.4. Giữ ghế (Sprint 3) – UCBus02
+### 8.4. Giữ ghế (Sprint 2) – UCBus02
 
 `POST /api/holds` body `{tripId, tripSeatIds[]}`:
 
@@ -352,13 +352,13 @@ Sprint 1 chưa có cổng nhà xe: dữ liệu mẫu được seed bằng migrat
 
 Trả `{holdId, expiresAt, seats[], subtotal}`.
 
-### 8.5. Tạo đơn (Sprint 3) – UCBus02
+### 8.5. Tạo đơn (Sprint 2) – UCBus02
 
 `POST /api/bookings` với header `Idempotency-Key`:
 
 `[T: lock TripInventory FOR SHARE → idempotencyKey đã tồn tại → trả đơn cũ → lock InventoryHold, kiểm tra ACTIVE, chưa quá hạn, thuộc khách, chưa có đơn → kiểm tra hành khách, điểm đón/trả → insert Booking(PENDING_PAYMENT, expiresAt = hold.expiresAt) + BookingItem + BookingStatusHistory]`
 
-### 8.6. Tạo lượt thanh toán (Sprint 3) – UCBus03
+### 8.6. Tạo lượt thanh toán (Sprint 2) – UCBus03
 
 `POST /api/bookings/{bookingId}/payments` body `{method: "QR"}`:
 
@@ -367,7 +367,7 @@ Trả `{holdId, expiresAt, seats[], subtotal}`.
 3. `[T: insert PaymentTransaction(CREATE_REQUEST) + lưu gatewayTransactionRef, QR payload]`. Simulator trả lỗi nghiệp vụ → `Payment → FAILED` với `failureReason`.
 4. Trả QR payload và `gatewayDeadline` cho frontend.
 
-### 8.7. Callback thanh toán (Sprint 3) – T1
+### 8.7. Callback thanh toán (Sprint 2) – T1
 
 `POST /api/payment-callbacks/simulator` (công khai qua gateway, xác thực bằng chữ ký §12.4):
 
@@ -375,7 +375,7 @@ Trả `{holdId, expiresAt, seats[], subtotal}`.
 2. `[T1: insert PaymentTransaction(CALLBACK, gatewayEventId) — trùng unique → trả 200 ngay (callback lặp) → lock TripInventory FOR SHARE → lock Booking FOR UPDATE → lock Payment → cập nhật Payment theo kết quả (SUCCEEDED/FAILED/EXPIRED, paidAt, callbackReceivedAt) → nếu SUCCEEDED: điều kiện §7.4 đạt → xác nhận đơn; không đạt → Refund(PENDING) theo §7.5]`
 3. Commit rồi trả `200`. Lỗi → `5xx` để simulator gửi lại.
 
-### 8.8. Job hết hạn (Sprint 3) – T2
+### 8.8. Job hết hạn (Sprint 2) – T2
 
 Chạy mỗi 30 giây (Designer call; tính đúng sai không phụ thuộc chu kỳ):
 
@@ -383,13 +383,13 @@ Chạy mỗi 30 giây (Designer call; tính đúng sai không phụ thuộc chu 
 
 Lượt giữ chưa thành đơn đã quá hạn được dọn theo cùng cách (`ACTIVE → EXPIRED`, ghế về `AVAILABLE`).
 
-### 8.9. Khách huỷ vé (Sprint 4) – UCBus04
+### 8.9. Khách huỷ vé (Sprint 3) – UCBus04
 
 - `GET /api/bookings/{bookingId}/cancellation-quote` → `{cancellable, refundPercent, refundAmount, reasonIfNot}`.
 - `POST /api/bookings/{bookingId}/cancellation`:
   `[T: lock TripInventory FOR SHARE → lock Booking FOR UPDATE → đã CANCELLED → trả kết quả cũ → kiểm tra CONFIRMED, trước giờ khởi hành, tính lại số tiền → Booking → CANCELLED, Cancellation(CUSTOMER_REQUEST), ghế SOLD → AVAILABLE, Refund(PENDING, CUSTOMER_CANCELLATION) nếu > 0, lịch sử]`
 
-### 8.10. Refund worker (Sprint 3–4) – T3
+### 8.10. Refund worker (Sprint 2–3) – T3
 
 Chạy mỗi 30 giây:
 
@@ -400,9 +400,9 @@ Chạy mỗi 30 giây:
 
 Backoff (Open, mặc định): 5 lần, cách 1, 2, 4, 8, 16 phút.
 
-`Refund` ở `MANUAL_REVIEW` không được bỏ quên (anti-goal §1.4): admin và nhân viên hỗ trợ xem danh sách qua `GET /api/admin/refunds?status=MANUAL_REVIEW` và thử lại bằng `POST /api/admin/refunds/{refundId}/retry`, đưa lệnh về `PENDING` với cùng `refundId` (cùng khoá idempotency). Làm ở Sprint 4 (Designer call).
+`Refund` ở `MANUAL_REVIEW` không được bỏ quên (anti-goal §1.4): admin và nhân viên hỗ trợ xem danh sách qua `GET /api/admin/refunds?status=MANUAL_REVIEW` và thử lại bằng `POST /api/admin/refunds/{refundId}/retry`, đưa lệnh về `PENDING` với cùng `refundId` (cùng khoá idempotency). Làm ở Sprint 3 (Designer call).
 
-### 8.11. Huỷ chuyến (Sprint 4) – UCBus05
+### 8.11. Huỷ chuyến (Sprint 3) – UCBus05
 
 ```mermaid
 sequenceDiagram
@@ -590,7 +590,7 @@ Simulator tự gửi callback `EXPIRED` khi quá `deadline` mà chưa có kết 
 
 ### 12.1. Xác thực người dùng – Accepted
 
-- identity-service ký access token bằng **RS256**, công bố khoá công khai tại `GET /api/auth/jwks` (hoặc `/.well-known/jwks.json`); transport-service và booking-service cấu hình Spring Security resource server, tự xác minh token. Sprint 1 triển khai cùng đăng nhập.
+- identity-service ký access token bằng **RS256**, công bố khoá công khai tại `GET /api/auth/jwks` (hoặc `/.well-known/jwks.json`); transport-service và booking-service cấu hình Spring Security resource server, tự xác minh token. Base triển khai cùng đăng nhập.
 - Claim tối thiểu: `sub` (`userId`), `roles`. Không tin `userId` hay vai trò do client gửi trong body/header.
 
 ### 12.2. Phân quyền
@@ -617,7 +617,7 @@ Vai trò nằm ở identity-service; nhà xe và `ProviderStaff` nằm ở trans
 3. Vai trò mới có hiệu lực từ lần đăng nhập hoặc làm mới token kế tiếp. Quyền trên dữ liệu của một nhà xe cụ thể luôn được transport kiểm tra qua `ProviderStaff`, không chỉ dựa vào vai trò trong token.
 4. Các API nội bộ của identity dùng cùng cơ chế secret của §12.3 (secret riêng cho transport khi gọi identity), không có route ở gateway. Thao tác cấp/gỡ vai trò idempotent.
 
-Thực hiện ở Sprint 2 (task 15), sau khi Sprint 1 có vai trò trong identity.
+Thực hiện ở Sprint 1 (task 15), sau khi Base có vai trò trong identity.
 
 ### 12.5. Callback simulator
 
@@ -646,10 +646,10 @@ Thực hiện ở Sprint 2 (task 15), sau khi Sprint 1 có vai trò trong identi
 
 | Sprint | Task | Phần thiết kế |
 |---|---|---|
-| 1 | 9–12 | identity: đăng ký, đăng nhập, RS256/JWKS, vai trò. transport-service khung + danh mục tối thiểu + seed; booking-service khung + `TripInventory`, `TripSeat`, API khởi tạo kho và số ghế trống theo lô; tìm chuyến; gợi ý khi nhập |
-| 2 | 15–19 | Nhà xe đăng ký/duyệt; xe, sơ đồ ghế, tuyến, chuyến, giá; mở/đóng bán; lọc, sắp xếp. Mỗi nhà xe được tạo kèm một chính sách huỷ mặc định để mở bán được (Designer call); màn hình cấu hình chính sách làm ở Sprint 4 (task 31), chỉ áp dụng cho chuyến mở bán sau đó |
-| 3 | 23–29 | Sơ đồ ghế, giữ ghế, tạo đơn, simulator, thanh toán, callback, job hết hạn, Refund worker (cho tiền về muộn/trùng), mã vé, lịch sử |
-| 4 | 31–35 | Khách huỷ vé + chính sách; nhà xe xem đơn và cập nhật trạng thái chuyến; huỷ chuyến (UCBus05); thông báo; xử lý lệnh hoàn `MANUAL_REVIEW`. Trang vận hành (task 34) theo thiết kế riêng |
+| Base | 9–12 | identity: đăng ký, đăng nhập, RS256/JWKS, vai trò. transport-service khung + danh mục tối thiểu + seed; booking-service khung + `TripInventory`, `TripSeat`, API khởi tạo kho và số ghế trống theo lô; tìm chuyến; gợi ý khi nhập |
+| 1 | 15–19 | Nhà xe đăng ký/duyệt; xe, sơ đồ ghế, tuyến, chuyến, giá; mở/đóng bán; lọc, sắp xếp. Mỗi nhà xe được tạo kèm một chính sách huỷ mặc định để mở bán được (Designer call); màn hình cấu hình chính sách làm ở Sprint 3 (task 31), chỉ áp dụng cho chuyến mở bán sau đó |
+| 2 | 23–29 | Sơ đồ ghế, giữ ghế, tạo đơn, simulator, thanh toán, callback, job hết hạn, Refund worker (cho tiền về muộn/trùng), mã vé, lịch sử |
+| 3 | 31–35 | Khách huỷ vé + chính sách; nhà xe xem đơn và cập nhật trạng thái chuyến; huỷ chuyến (UCBus05); thông báo; xử lý lệnh hoàn `MANUAL_REVIEW`. Trang vận hành (task 34) theo thiết kế riêng |
 
 Implementation Plan được lập riêng cho từng Sprint, sau khi tài liệu này được duyệt.
 
@@ -671,7 +671,7 @@ Implementation Plan được lập riêng cho từng Sprint, sau khi tài liệu
 | T1 | Chốt cấu hình bán khi mở bán (§7.1), kèm entity `CancellationPolicy` ở Transport | Accepted |
 | T2 | Nhà xe xem đơn theo chuyến qua Transport và API nội bộ của Booking (§12.2) | Accepted |
 | T3 | Vai trò `provider` cấp qua API nội bộ của identity khi nhà xe được duyệt (§12.4) | Accepted |
-| T4 | Trang vận hành và báo cáo (task 34) thiết kế riêng khi lập kế hoạch Sprint 4 | Accepted |
+| T4 | Trang vận hành và báo cáo (task 34) thiết kế riêng khi lập kế hoạch Sprint 3 | Accepted |
 
 ### 15.1. Open (dùng mặc định cho tới khi có quyết định)
 
@@ -686,7 +686,7 @@ Implementation Plan được lập riêng cho từng Sprint, sau khi tài liệu
 |---|---|
 | ADR-002 | Cập nhật kèm tài liệu này (§3.3, §4.2, §7, §8, §9, thêm Late Payment, Lifecycle, Locking, Internal Auth, Trip Status, MVP Scope, User Authentication) |
 | Coach Booking Use Cases | UCBus02 (10 phút, MVP chỉ QR, mã giảm giá để sau), UCBus03 (hạn cổng −1 phút, nhánh tiền về muộn/trùng, "Hết hạn" thay "Huỷ đơn"), UCBus04 (chính sách chỉ khi khách huỷ), thêm UCBus05 |
-| ERD (cần làm khi lập plan Sprint 1) | `Trip`: bỏ `is_open_for_sale`, `status: TripStatus`; bỏ `TripSeat.hold_expires_at`, thêm `inventory_hold_id`; thêm `TripInventory`, `InventoryHold`, `Cancellation`, `PaymentTransaction`, `Refund`, `RefundTransaction`, `TripCancellationRequest`, `CancellationPolicy`; bỏ cách gộp `Payment.payment_type = PAYMENT \| REFUND`; `Voucher.reserved_count`; `Booking` thêm `provider_id`, `expires_at`, bản chụp; ghi rõ bảng nào thuộc service nào |
+| ERD (cần làm khi lập plan Base) | `Trip`: bỏ `is_open_for_sale`, `status: TripStatus`; bỏ `TripSeat.hold_expires_at`, thêm `inventory_hold_id`; thêm `TripInventory`, `InventoryHold`, `Cancellation`, `PaymentTransaction`, `Refund`, `RefundTransaction`, `TripCancellationRequest`, `CancellationPolicy`; bỏ cách gộp `Payment.payment_type = PAYMENT \| REFUND`; `Voucher.reserved_count`; `Booking` thêm `provider_id`, `expires_at`, bản chụp; ghi rõ bảng nào thuộc service nào |
 | Product Definition §2.10 | Voucher: "giữ lượt từ lúc tạo đơn, chỉ ghi nhận khi đã thanh toán" (khi làm tính năng Voucher) |
 
 ---

@@ -366,7 +366,7 @@
         <mxCell id="a1-e26" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=classic;endSize=8;fontSize=10;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="a1-b10" target="a1-f">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="a1-note1" value="MVP: chỉ thanh toán QR; mã giảm giá và chuyển khoản để sau Sprint 4. Mỗi đơn tối đa 5 khách; mỗi khách một lượt giữ cho mỗi chuyến; không giữ ghế khi còn dưới 30 phút trước giờ khởi hành." style="shape=note;whiteSpace=wrap;html=1;size=14;fillColor=#fff2cc;strokeColor=#d6b656;align=left;spacingLeft=6;fontSize=10;" vertex="1" parent="1">
+        <mxCell id="a1-note1" value="MVP: chỉ thanh toán QR; mã giảm giá và chuyển khoản để sau Sprint 3. Mỗi đơn tối đa 5 khách; mỗi khách một lượt giữ cho mỗi chuyến; không giữ ghế khi còn dưới 30 phút trước giờ khởi hành." style="shape=note;whiteSpace=wrap;html=1;size=14;fillColor=#fff2cc;strokeColor=#d6b656;align=left;spacingLeft=6;fontSize=10;" vertex="1" parent="1">
           <mxGeometry x="1200" y="1240" width="220" height="110" as="geometry" />
         </mxCell>
         <mxCell id="a1-nl1" value="" style="endArrow=none;dashed=1;html=1;" edge="1" parent="1" source="a1-note1" target="a1-a6">

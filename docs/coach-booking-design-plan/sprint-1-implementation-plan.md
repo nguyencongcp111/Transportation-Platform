@@ -1,5 +1,7 @@
 # Coach Booking – Sprint 1 Implementation Plan
 
+> **Ghi chú (21/12/2026):** kế hoạch này được làm trong tuần Backlog/Base. Từ 21/12/2026 các sprint được đánh số lại: Sprint 1 bắt đầu sau tuần Base (xem mục Lộ trình trong README gốc).
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Người dùng đăng ký, đăng nhập (JWT RS256 + refresh token xoay vòng), sửa hồ sơ, được chặn API và trang theo vai trò; khách tìm chuyến xe khách không cần đăng nhập, thấy số ghế trống thật từ `booking-service` và xem chi tiết chuyến (task 9–12).

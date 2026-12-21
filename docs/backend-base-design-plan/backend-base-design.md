@@ -88,11 +88,11 @@ Các công nghệ sau không thuộc Backend Base. Chúng chỉ được bổ su
 
 | Công nghệ | Thời điểm dự kiến |
 |---|---|
-| Spring Security + JWT | Sprint 1 – Identity và authentication |
-| springdoc OpenAPI | Sprint 1 – Khi có REST endpoint nghiệp vụ |
+| Spring Security + JWT | Base – Identity và authentication |
+| springdoc OpenAPI | Base – Khi có REST endpoint nghiệp vụ |
 | ArchUnit | Khi cấu trúc feature và dependency đủ phức tạp |
 | Redis | Khi PostgreSQL locking không đáp ứng yêu cầu concurrency hoặc cần TTL-based coordination |
-| RabbitMQ | Sprint 4 – Notification và asynchronous events |
+| RabbitMQ | Sprint 3 – Notification và asynchronous events |
 | WebSocket/STOMP | Taxi tracking và hỗ trợ trực tuyến |
 | PostGIS | Taxi và journey planning |
 | Resilience4j | Khi có nhu cầu kiểm soát lỗi giữa các service |
@@ -801,7 +801,7 @@ Trong Backend Base:
 - Không expose stack trace và thông tin nhạy cảm.
 - Gateway không được coi là ranh giới bảo mật duy nhất.
 
-Khi triển khai Sprint 1:
+Khi triển khai tuần Base:
 
 - Identity Service chịu trách nhiệm authentication.
 - Spring Security được tích hợp vào các service cần bảo vệ.
@@ -911,7 +911,7 @@ Sau khi Backend Base hoàn thành, các bước phát triển tiếp theo dự k
 
 | Giai đoạn | Định hướng |
 |---|---|
-| Sprint 1 | Identity, authentication, authorization foundation |
+| Base | Identity, authentication, authorization foundation |
 | Sprint tiếp theo | Các service quản lý provider và dữ liệu vận tải |
 | Mobility Integration | Journey, booking và taxi |
 | AI Integration | Recommendation, optimization và Travel Assistant |

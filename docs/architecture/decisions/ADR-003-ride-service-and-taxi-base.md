@@ -143,7 +143,7 @@ Suspending an approved driver is out of scope for the base.
 The base supports platform drivers only. `driver.provider_id` and the vehicle's ownership through the driver keep
 room for partner drivers. Linking a driver to a partner company, the company's driver management and reading the
 company's status from `transport-service` are decided when partner drivers are built, after provider management
-(Sprint 2).
+(Sprint 1).
 
 ## 9. Authentication and Authorization
 

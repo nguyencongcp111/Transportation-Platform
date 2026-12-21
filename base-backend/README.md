@@ -65,7 +65,7 @@ Profile mặc định là `local`.
 ### Volume PostgreSQL tạo từ trước
 
 Script trong `docker/postgres/init/` chỉ chạy khi volume được tạo lần đầu. Volume cũ cần tạo thêm database còn
-thiếu (transport, booking từ Sprint 1; ride từ taxi base); script chạy lại được nhiều lần:
+thiếu (transport, booking và ride từ tuần Base); script chạy lại được nhiều lần:
 
 ```powershell
 docker compose exec postgres sh /docker-entrypoint-initdb.d/02-transport.sh
@@ -166,7 +166,7 @@ openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out jwt-private.pe
 `/internal/**` **không** có route ở gateway (gọi qua gateway trả `404 ROUTE_NOT_FOUND`); chỉ service gọi nhau
 trực tiếp, kèm header `X-Internal-Token`.
 
-### Endpoint Sprint 1
+### Endpoint tuần Base
 
 | Method và path | Quyền | Mô tả |
 | --- | --- | --- |
