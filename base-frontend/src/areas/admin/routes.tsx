@@ -22,6 +22,18 @@ export const adminRoutes: RouteObject = {
       }),
     },
     {
+      path: 'providers',
+      lazy: async () => ({
+        Component: (await import('./pages/ProviderReviewListPage')).ProviderReviewListPage,
+      }),
+    },
+    {
+      path: 'providers/:providerId',
+      lazy: async () => ({
+        Component: (await import('./pages/ProviderReviewDetailPage')).ProviderReviewDetailPage,
+      }),
+    },
+    {
       path: 'taxi-fares',
       lazy: async () => ({ Component: (await import('./pages/TaxiFaresPage')).TaxiFaresPage }),
     },
