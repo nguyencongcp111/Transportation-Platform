@@ -45,6 +45,25 @@ class SecurityTest {
     }
 
     @Test
+    void publicEndpointsIgnoreAStaleToken() throws Exception {
+        // The frontend sends its token on every call; an expired or foreign token must not break public search.
+        String expired = TestTokens.issue(USER, FixedClockConfig.NOW.minusSeconds(120), TestTokens.ISSUER, "customer");
+        String foreign = TestTokens.issue(USER, FixedClockConfig.NOW.plusSeconds(600), "evil", "customer");
+        for (String token : new String[] {expired, foreign}) {
+            mvc.perform(get("/api/trips/search").header("Authorization", "Bearer " + token)
+                            .param("originStopId", UUID.randomUUID().toString())
+                            .param("destinationStopId", UUID.randomUUID().toString()).param("date", "2026-12-20"))
+                    .andExpect(status().isOk());
+            mvc.perform(get("/api/stops/suggestions").header("Authorization", "Bearer " + token).param("query", "ha"))
+                    .andExpect(status().isOk());
+            mvc.perform(get("/api/trips/{tripId}", UUID.randomUUID()).header("Authorization", "Bearer " + token)
+                            .param("originStopId", UUID.randomUUID().toString())
+                            .param("destinationStopId", UUID.randomUUID().toString()))
+                    .andExpect(status().isNotFound());
+        }
+    }
+
+    @Test
     void otherEndpointsNeedToken() throws Exception {
         mvc.perform(get("/api/providers/me/application"))
                 .andExpect(status().isUnauthorized())
