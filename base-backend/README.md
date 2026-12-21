@@ -100,15 +100,16 @@ các biến vào `.env` rồi chạy `docker compose up -d` (tạo lại contain
 | `BOOKING_DB_PASSWORD` | Compose và booking-service | (bắt buộc) | Mật khẩu của `booking_user` |
 | `RIDE_DB_PASSWORD` | Compose và ride-service | (bắt buộc) | Mật khẩu của `ride_user` |
 | `TRANSPORT_INTERNAL_TOKEN` | transport-service, booking-service | (bắt buộc) | Secret dùng chung cho header `X-Internal-Token` khi transport gọi `/internal/**` của booking. Thiếu thì booking dừng khi khởi động |
+| `IDENTITY_INTERNAL_TOKEN` | identity-service, transport-service | (bắt buộc) | Secret riêng của transport khi gọi `/internal/**` của identity (cấp vai trò `provider` khi admin duyệt nhà xe). Thiếu thì identity và transport dừng khi khởi động |
 | `IDENTITY_JWT_PRIVATE_KEY` | identity-service | (bắt buộc ngoài `local`) | Khoá RSA riêng, PEM PKCS#8. Profile `local`/`test` tự sinh khoá tạm nếu thiếu (log cảnh báo; token mất hiệu lực khi restart) |
 | `IDENTITY_JWT_KEY_ID` | identity-service | `local-dev` | `kid` trong header JWT và JWKS |
 | `IDENTITY_DB_URL`, `TRANSPORT_DB_URL`, `BOOKING_DB_URL`, `RIDE_DB_URL` | từng service | `jdbc:postgresql://localhost:5433/<service>_db` | JDBC URL |
 | `IDENTITY_DB_USERNAME`, `TRANSPORT_DB_USERNAME`, `BOOKING_DB_USERNAME`, `RIDE_DB_USERNAME` | từng service | `<service>_user` | Database user |
-| `IDENTITY_SERVICE_URL` | api-gateway | `http://localhost:8081` | Địa chỉ identity-service |
+| `IDENTITY_SERVICE_URL` | api-gateway, transport-service | `http://localhost:8081` | Địa chỉ identity-service |
 | `TRANSPORT_SERVICE_URL` | api-gateway | `http://localhost:8082` | Địa chỉ transport-service |
 | `BOOKING_SERVICE_URL` | api-gateway, transport-service | `http://localhost:8083` | Địa chỉ booking-service |
 | `RIDE_SERVICE_URL` | api-gateway | `http://localhost:8084` | Địa chỉ ride-service |
-| `IDENTITY_JWKS_URI` | ride-service | `http://localhost:8081/api/auth/jwks` | Nơi lấy khoá công khai để kiểm tra access token |
+| `IDENTITY_JWKS_URI` | ride-service, transport-service | `http://localhost:8081/api/auth/jwks` | Nơi lấy khoá công khai để kiểm tra access token |
 
 Sinh khoá RS256 cho môi trường không phải `local` (đưa nội dung file vào `IDENTITY_JWT_PRIVATE_KEY`, không commit):
 

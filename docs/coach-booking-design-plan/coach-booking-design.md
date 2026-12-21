@@ -651,7 +651,7 @@ Thực hiện ở Sprint 1 (task 15), sau khi Base có vai trò trong identity.
 | 2 | 23–29 | Sơ đồ ghế, giữ ghế, tạo đơn, simulator, thanh toán, callback, job hết hạn, Refund worker (cho tiền về muộn/trùng), mã vé, lịch sử |
 | 3 | 31–35 | Khách huỷ vé + chính sách; nhà xe xem đơn và cập nhật trạng thái chuyến; huỷ chuyến (UCBus05); thông báo; xử lý lệnh hoàn `MANUAL_REVIEW`. Trang vận hành (task 34) theo thiết kế riêng |
 
-Implementation Plan được lập riêng cho từng Sprint, sau khi tài liệu này được duyệt.
+Implementation Plan được lập riêng cho từng Sprint, sau khi tài liệu này được duyệt. Task 15 (đăng ký và duyệt nhà xe, §12.4) triển khai theo `provider-onboarding-implementation-plan.md`.
 
 ### 14.1. Kiểm thử trọng tâm
 

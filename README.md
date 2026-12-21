@@ -63,7 +63,8 @@ Một người có thể có nhiều vai trò và chuyển khu vực bằng menu
 |---|---|---|---|
 | 1 | Tài khoản và phân quyền | Đăng ký, đăng nhập JWT, hồ sơ, đổi mật khẩu, phân quyền theo vai trò | **Đã có** (Base) |
 | 2 | Tìm chuyến xe khách | Gợi ý điểm dừng, tìm theo ngày và số khách, số ghế trống thật, chi tiết chuyến | **Đã có** (Base) |
-| 3 | Quản lý của nhà xe | Hồ sơ nhà cung cấp và duyệt hồ sơ, tuyến, điểm đón/trả, xe, sơ đồ ghế, chuyến, giá vé | Sprint 1 |
+| 3 | Quản lý của nhà xe | Đăng ký nhà xe và admin duyệt hồ sơ (cấp vai trò `provider`, chính sách huỷ mặc định) | **Đã có** (Sprint 1) |
+| 3b | Quản lý của nhà xe | Tuyến, điểm đón/trả, xe, sơ đồ ghế, chuyến, giá vé | Sprint 1 |
 | 4 | Đặt vé và thanh toán | Sơ đồ ghế, giữ ghế, tạo đơn, thanh toán QR qua cổng giả lập, mã vé | Sprint 2 |
 | 5 | Huỷ vé và hoàn tiền | Huỷ theo chính sách của nhà xe, nhà xe huỷ cả chuyến, hoàn tiền, thông báo, báo cáo | Sprint 3 |
 | 6 | Tàu hoả và metro | Đặt vé tàu từ nhà cung cấp giả lập; tra cứu tuyến, ga, giá vé và tìm đường metro (theo Hanoi Metro) | Sprint 4 |
