@@ -1,5 +1,6 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react'
 import { expect, it } from 'vitest'
+import { todayInVietnam } from '@/shared/lib/format'
 import { renderRoute } from '@/test/render'
 import { json, STOP_A, STOP_B } from './testData'
 
@@ -11,6 +12,13 @@ const suggestions = (url: string) => {
 }
 
 type Rendered = ReturnType<typeof renderRoute>
+
+/** A travel date a week ahead of today in Vietnam, so the form never rejects it as past. */
+function weekAhead(): string {
+  const day = new Date(`${todayInVietnam()}T00:00:00Z`)
+  day.setUTCDate(day.getUTCDate() + 7)
+  return day.toISOString().slice(0, 10)
+}
 
 async function pick({ user, fetchMock }: Rendered, label: string, typed: string, name: string) {
   await user.type(await screen.findByRole('combobox', { name: label }), typed)
@@ -60,14 +68,15 @@ it('điền sẵn điều kiện cũ và chuyển sang trang kết quả', async
   expect(await screen.findByRole('combobox', { name: 'Điểm đến' })).toHaveValue(STOP_B.name)
   const date = screen.getByLabelText(/Ngày đi/)
   // jsdom does not support typing into <input type="date">; set the value like a date picker would.
-  fireEvent.change(date, { target: { value: '2026-12-20' } })
+  const travelDate = weekAhead()
+  fireEvent.change(date, { target: { value: travelDate } })
   await user.click(screen.getByRole('button', { name: 'Tìm chuyến' }))
   // /search is a lazy route: the router commits the location once the page module has loaded.
   await waitFor(() => expect(router.state.location.pathname).toBe('/search'))
   const params = new URLSearchParams(router.state.location.search)
   expect(params.get('origin')).toBe(STOP_A.stopId)
   expect(params.get('destination')).toBe(STOP_B.stopId)
-  expect(params.get('date')).toBe('2026-12-20')
+  expect(params.get('date')).toBe(travelDate)
   expect(params.get('passengers')).toBe('2')
   expect(params.get('originName')).toBe(STOP_A.name)
 })
