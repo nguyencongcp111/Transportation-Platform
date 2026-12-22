@@ -321,10 +321,10 @@ Ký hiệu transaction: `[T: ...]` là một transaction PostgreSQL trong servic
 ### 8.1. Mở bán (Sprint 1)
 
 1. Nhà xe `POST /api/trips/{tripId}/opening`.
-2. Transport kiểm tra quyền và điều kiện mở bán (§6.1).
+2. Transport kiểm tra quyền và điều kiện mở bán (§6.1), rồi `[T: khoá chuyến, tuyến, xe, sơ đồ; đặt opening_started_at; đọc bản chụp]`. Từ lúc này cấu hình của chuyến bị đóng băng: không sửa được chuyến, điểm dừng, sơ đồ xe, hạng ghế.
 3. Transport gọi `PUT /internal/trips/{tripId}/inventory` kèm cấu hình bán (§11.2).
 4. Booking `[T: insert TripInventory(OPEN) + TripSeat (AVAILABLE)]`. Đã có `TripInventory` → nếu `OPEN`/`SALE_CLOSED` và cùng `tripId` trả lại kết quả cũ (idempotent); nếu `CANCELLED` trả `409 TRIP_INVENTORY_CANCELLED`.
-5. Thành công → Transport `[T: Trip DRAFT → ON_SALE]` (cập nhật có điều kiện). Lỗi tạm thời → giữ `DRAFT`, nhà xe bấm lại (gọi lại an toàn vì idempotent).
+5. Thành công → Transport `[T: Trip DRAFT → ON_SALE]` (cập nhật có điều kiện). Lỗi tạm thời → giữ `DRAFT` và giữ đóng băng, nhà xe bấm lại (gọi lại an toàn vì idempotent, và gửi đúng cấu hình mà Booking có thể đã lưu).
 
 Đóng/mở bán lại: `PATCH /internal/trips/{tripId}/inventory/sale-state` với `OPEN` hoặc `SALE_CLOSED`; Transport chỉ đổi `TripStatus` sau khi Booking trả thành công.
 
@@ -636,7 +636,7 @@ Thực hiện ở Sprint 1 (task 15), sau khi Base có vai trò trong identity.
 | `booking.expiry-job.interval` | `30s` | Designer call |
 | `booking.refund.max-attempts`, `booking.refund.backoff` | `5`, `1m,2m,4m,8m,16m` | Open |
 | `transport.trip-cancellation.max-attempts`, `.backoff` | `12`, `30s,1m,2m,5m,10m,15m…` | Accepted (PC8) |
-| `transport.booking-client.timeout` | `2s` (tìm chuyến), `10s` (huỷ chuyến, khởi tạo kho) | Designer call |
+| `transport.booking-client.timeout` | `2s` (tìm chuyến), `8s` (huỷ chuyến, khởi tạo kho, đóng/mở bán) | Designer call |
 | `TRANSPORT_INTERNAL_TOKEN`, `PAYMENT_SIMULATOR_SECRET`, `TRANSPORT_DB_PASSWORD`, `BOOKING_DB_PASSWORD` | không có | Biến môi trường, ghi trong `.env.example` |
 | `BOOKING_SERVICE_URL`, `PAYMENT_SIMULATOR_URL`, `IDENTITY_JWKS_URL` | `http://localhost:8083`, `:8090`, `:8081/api/auth/jwks` | |
 
@@ -651,7 +651,7 @@ Thực hiện ở Sprint 1 (task 15), sau khi Base có vai trò trong identity.
 | 2 | 23–29 | Sơ đồ ghế, giữ ghế, tạo đơn, simulator, thanh toán, callback, job hết hạn, Refund worker (cho tiền về muộn/trùng), mã vé, lịch sử |
 | 3 | 31–35 | Khách huỷ vé + chính sách; nhà xe xem đơn và cập nhật trạng thái chuyến; huỷ chuyến (UCBus05); thông báo; xử lý lệnh hoàn `MANUAL_REVIEW`. Trang vận hành (task 34) theo thiết kế riêng |
 
-Implementation Plan được lập riêng cho từng Sprint, sau khi tài liệu này được duyệt. Task 15 (đăng ký và duyệt nhà xe, §12.4) triển khai theo `provider-onboarding-implementation-plan.md`; task 16–17 (tuyến, điểm đón/trả, hạng ghế, loại xe, sơ đồ ghế, xe) theo `provider-catalog-implementation-plan.md`.
+Implementation Plan được lập riêng cho từng Sprint, sau khi tài liệu này được duyệt. Task 15 (đăng ký và duyệt nhà xe, §12.4) triển khai theo `provider-onboarding-implementation-plan.md`; task 16–17 (tuyến, điểm đón/trả, hạng ghế, loại xe, sơ đồ ghế, xe) theo `provider-catalog-implementation-plan.md`; task 18 (chuyến, lịch chạy, giá vé, mở/đóng bán) theo `trip-management-implementation-plan.md`.
 
 ### 14.1. Kiểm thử trọng tâm
 

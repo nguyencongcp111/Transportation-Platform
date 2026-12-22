@@ -364,6 +364,8 @@ Nội dung các trang:
 
 ## Ghi chú cho task 18 (mở bán chuyến)
 
+> **Đã xử lý** trong `trip-management-implementation-plan.md` (quyết định T8): cấu hình bị đóng băng trước khi gọi booking-service, thay cho bước 2 bên dưới.
+
 Review cuối của plan này tìm ra một race. Plan này **chưa** xử lý, task 18 phải xử lý:
 
 - Khoá C5 dựa vào trạng thái chuyến **đã commit**.
