@@ -9,5 +9,17 @@ export const providerRoutes: RouteObject = {
         Component: (await import('./pages/ProviderDashboardPage')).ProviderDashboardPage,
       }),
     },
+    {
+      path: 'routes',
+      lazy: async () => ({ Component: (await import('./pages/RouteListPage')).RouteListPage }),
+    },
+    {
+      path: 'routes/new',
+      lazy: async () => ({ Component: (await import('./pages/RouteEditPage')).RouteEditPage }),
+    },
+    {
+      path: 'routes/:routeId',
+      lazy: async () => ({ Component: (await import('./pages/RouteEditPage')).RouteEditPage }),
+    },
   ],
 }

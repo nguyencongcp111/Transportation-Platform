@@ -1,11 +1,14 @@
 import { AppShell, Burger, Button, Group, NavLink, Text, Title } from '@mantine/core'
 import { useDisclosure } from '@mantine/hooks'
-import { IconLayoutDashboard } from '@tabler/icons-react'
+import { IconLayoutDashboard, IconRoute } from '@tabler/icons-react'
 import { Link, Outlet, useLocation, useNavigate } from 'react-router'
 import { roleLabel, useAuth } from '@/shared/auth'
 import { AreaSwitcher } from '@/shared/ui'
 
-const navItems = [{ label: 'Tổng quan', to: '/provider', icon: IconLayoutDashboard }]
+const navItems = [
+  { label: 'Tổng quan', to: '/provider', icon: IconLayoutDashboard },
+  { label: 'Tuyến đường', to: '/provider/routes', icon: IconRoute },
+]
 
 // Enterprise dashboard: sidebar for routes, trips, seats, bookings and revenue.
 export function ProviderLayout() {
@@ -59,7 +62,7 @@ export function ProviderLayout() {
             to={to}
             label={label}
             leftSection={<Icon size={18} stroke={1.6} />}
-            active={pathname === to}
+            active={to === '/provider' ? pathname === to : pathname.startsWith(to)}
             onClick={close}
           />
         ))}
