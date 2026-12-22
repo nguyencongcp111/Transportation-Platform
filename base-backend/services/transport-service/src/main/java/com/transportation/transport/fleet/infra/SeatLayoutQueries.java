@@ -30,6 +30,12 @@ public class SeatLayoutQueries {
                 new MapSqlParameterSource("p", providerId).addValue("id", layoutId), String.class).stream().findFirst();
     }
 
+    /** Like {@link #name}, holding the row so the layout cannot change while a trip using it opens. */
+    public Optional<String> lock(UUID providerId, UUID layoutId) {
+        return jdbc.queryForList("select name from vehicle_layout where provider_id = :p and id = :id for update",
+                new MapSqlParameterSource("p", providerId).addValue("id", layoutId), String.class).stream().findFirst();
+    }
+
     public List<SeatLayoutResponse.Seat> seats(UUID layoutId) {
         return jdbc.query("""
                 select s.seat_code, s.deck, s.row_no, s.col_no, s.seat_class_id, sc.name as class_name

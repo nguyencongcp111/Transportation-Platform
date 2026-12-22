@@ -1,6 +1,8 @@
 package com.transportation.transport.common.error;
 
 import com.transportation.transport.common.web.RequestIdFilter;
+import com.transportation.transport.inventory.infra.BookingUnavailableException;
+import com.transportation.transport.trip.TripErrorCodes;
 import java.net.URI;
 import java.util.List;
 import org.slf4j.Logger;
@@ -40,6 +42,15 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         ProblemDetail problem = problem(ex.status(), ex.getMessage());
         ex.properties().forEach(problem::setProperty);
         return respond(ex, problem, new HttpHeaders(), ex.status(), ex.code(), request);
+    }
+
+    /** booking-service is temporarily unreachable: the caller can retry. */
+    @ExceptionHandler(BookingUnavailableException.class)
+    ResponseEntity<Object> handleBookingUnavailable(BookingUnavailableException ex, WebRequest request) {
+        log.warn("booking-service unavailable: {}", ex.getMessage());
+        HttpStatus status = HttpStatus.SERVICE_UNAVAILABLE;
+        return respond(ex, problem(status, "The booking service is unavailable; try again."), new HttpHeaders(),
+                status, TripErrorCodes.BOOKING_UNAVAILABLE, request);
     }
 
     /** Thrown by method security (@PreAuthorize) inside controllers; never a 500. */

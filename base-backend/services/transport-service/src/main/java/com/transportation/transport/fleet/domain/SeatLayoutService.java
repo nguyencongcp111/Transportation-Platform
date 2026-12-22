@@ -78,7 +78,7 @@ public class SeatLayoutService {
 
     @Transactional
     public SeatLayoutResponse assign(UUID providerId, UUID layoutId, SeatAssignmentsRequest request) {
-        String name = layouts.name(providerId, layoutId).orElseThrow(SeatLayoutService::notFound);
+        String name = layouts.lock(providerId, layoutId).orElseThrow(SeatLayoutService::notFound);
         if (openTrips.layoutHasOpenTrips(layoutId)) {
             throw FleetErrors.conflict(FleetErrorCodes.SEAT_LAYOUT_IN_USE,
                     "A trip using this layout is on sale; its seat classes cannot change.");

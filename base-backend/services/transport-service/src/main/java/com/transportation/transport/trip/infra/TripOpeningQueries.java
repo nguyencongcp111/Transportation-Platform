@@ -10,7 +10,7 @@ import java.util.stream.Collectors;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
-/** Read-only catalog queries needed to open a trip for sale. */
+/** Catalog queries needed to open a trip for sale. */
 @Repository
 public class TripOpeningQueries {
 
@@ -26,6 +26,16 @@ public class TripOpeningQueries {
 
     public TripOpeningQueries(JdbcTemplate jdbc) {
         this.jdbc = jdbc;
+    }
+
+    public void lock(UUID tripId) {
+        jdbc.queryForList("select id from trip where id = ? for update", UUID.class, tripId);
+    }
+
+    /** Keeps the first marker: a retry does not look like a new opening. */
+    public void markOpening(UUID tripId, Instant now) {
+        jdbc.update("update trip set opening_started_at = coalesce(opening_started_at, ?) where id = ?",
+                java.sql.Timestamp.from(now), tripId);
     }
 
     public Optional<TripForOpening> trip(UUID tripId) {
