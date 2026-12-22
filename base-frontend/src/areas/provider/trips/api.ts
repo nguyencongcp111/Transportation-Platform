@@ -38,6 +38,8 @@ export const useTrip = (tripId: string | undefined) =>
     queryKey: ['provider', 'trip', tripId],
     queryFn: () => apiFetch<Trip>(`${TRIPS}/${encodeURIComponent(tripId ?? '')}`),
     enabled: tripId !== undefined,
+    // The edit form copies the trip into its fields once, so it must never start from a cached copy.
+    gcTime: 0,
     meta,
   })
 

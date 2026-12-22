@@ -124,6 +124,24 @@ it('chuyến chờ mở bán hiện nút thử lại, không sửa hay xoá đư
   await waitFor(() => expect(openings(fetchMock)).toEqual([TRIP_ID]))
 })
 
+it('chuyến chờ mở bán đã qua giờ đi thì xoá được, không mời thử lại', async () => {
+  const { user } = render(
+    backend([
+      tripSummary({
+        editable: false,
+        openingPending: true,
+        departureDate: '2020-01-01',
+        departureAt: '2020-01-01T01:00:00Z',
+        arrivalAt: '2020-01-01T02:50:00Z',
+      }),
+    ]),
+  )
+  await user.click(await screen.findByRole('button', { name: 'Xoá chuyến 08:00 01/01/2020' }))
+  expect(screen.queryByRole('button', { name: /^Thử mở bán lại/ })).not.toBeInTheDocument()
+  await user.click(screen.getByRole('button', { name: /^Xác nhận xoá/ }))
+  expect(await screen.findByText('Không có chuyến')).toBeInTheDocument()
+})
+
 it('xoá chuyến nháp cần xác nhận', async () => {
   const { user, fetchMock } = render(backend([tripSummary()]))
   const deletes = () => fetchMock.mock.calls.filter(([, init]) => init?.method === 'DELETE')

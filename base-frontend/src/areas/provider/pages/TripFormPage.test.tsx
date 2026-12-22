@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor } from '@testing-library/react'
 import { expect, it } from 'vitest'
 import { ROUTE_ID, json, routeSummary } from '@/areas/provider/catalog/testData'
 import {
@@ -167,6 +167,39 @@ it('sửa chuyến nháp điền sẵn dữ liệu và gửi PUT', async () => {
   const [, init] = saves(fetchMock, `/trips/${TRIP_ID}`)[0]
   expect(init?.method).toBe('PUT')
   expect(JSON.parse(String(init?.body)).fares[0].price).toBe(270000)
+})
+
+it('mở lại form lấy giá mới nhất, không dùng bản đã lưu tạm', async () => {
+  let current = trip()
+  const { router } = renderRoute(`/provider/trips/${TRIP_ID}`, {
+    signedInAs: 'provider',
+    extra: (url, init) =>
+      url.endsWith(`/trips/${TRIP_ID}`) ? json(current) : backend()(url, init),
+  })
+  expect(await screen.findByLabelText('Giá vé Thường')).toHaveValue('250000')
+  await act(() => router.navigate('/provider/trips'))
+  await screen.findByText('Không có chuyến')
+  current = trip({ fares: current.fares.map((f) => ({ ...f, price: 300_000 })) })
+  await act(() => router.navigate(`/provider/trips/${TRIP_ID}`))
+  expect(await screen.findByLabelText('Giá vé Thường')).toHaveValue('300000')
+})
+
+it('lưu lỗi vì máy chủ sập thì vẫn giữ dữ liệu đang nhập', async () => {
+  let down = false
+  const { user, fetchMock } = renderRoute(`/provider/trips/${TRIP_ID}`, {
+    signedInAs: 'provider',
+    extra: (url, init) =>
+      down && url.endsWith(`/trips/${TRIP_ID}`) ? json({ status: 404 }, 404) : backend()(url, init),
+  })
+  const price = await screen.findByLabelText('Giá vé Thường')
+  await user.clear(price)
+  await user.type(price, '270000')
+  down = true
+  await user.click(screen.getByRole('button', { name: 'Lưu chuyến' }))
+  await screen.findByRole('alert')
+  await waitFor(() => expect(callsTo(fetchMock, `/trips/${TRIP_ID}`).length).toBeGreaterThan(2))
+  await act(() => new Promise((resolve) => setTimeout(resolve, 200)))
+  expect(screen.getByLabelText('Giá vé Thường')).toHaveValue('270000')
 })
 
 it('chuyến đang bán khoá form', async () => {

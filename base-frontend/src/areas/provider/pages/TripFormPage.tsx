@@ -42,7 +42,8 @@ export function TripFormPage() {
       </Center>
     )
   }
-  if (tripId && query.isError) {
+  // A failed background refresh must not replace the form and lose what was typed.
+  if (tripId && !query.data) {
     return (
       <ErrorFallback message={tripErrorMessage(query.error)} onRetry={() => void query.refetch()} />
     )

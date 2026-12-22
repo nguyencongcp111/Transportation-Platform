@@ -24,6 +24,9 @@ import { EmptyState, ErrorFallback, PageHeader } from '@/shared/ui'
 
 const departure = (t: TripSummary) => `${t.departureTime} ${displayDate(t.departureDate)}`
 
+/** A draft whose opening was never confirmed: once departed it can only be deleted. */
+const isExpired = (t: TripSummary) => t.openingPending && Date.parse(t.departureAt) <= Date.now()
+
 type BulkResult = { opened: number; total: number; failures: string[]; running: boolean }
 
 /** Task 18: the provider's trips; open, close and reopen sales. Filters live in the URL. */
@@ -46,7 +49,7 @@ export function TripListPage() {
   const [bulk, setBulk] = useState<BulkResult | null>(null)
 
   const trips = query.data?.content ?? []
-  const drafts = trips.filter((t) => t.status === 'DRAFT')
+  const drafts = trips.filter((t) => t.status === 'DRAFT' && !isExpired(t))
   // Only drafts still on screen count, so a trip opened elsewhere never stays selected.
   const chosen = drafts.filter((t) => selected.has(t.tripId))
 
@@ -222,7 +225,7 @@ export function TripListPage() {
                 {trips.map((t) => (
                   <Table.Tr key={t.tripId}>
                     <Table.Td>
-                      {t.status === 'DRAFT' && (
+                      {t.status === 'DRAFT' && !isExpired(t) && (
                         <Checkbox
                           aria-label={`Chọn chuyến ${departure(t)}`}
                           disabled={locked}
@@ -256,40 +259,39 @@ export function TripListPage() {
                       <Group justify="flex-end" gap="xs" wrap="nowrap">
                         <SaleButton trip={t} disabled={locked} busy={busy === t.tripId} run={run} />
                         {t.editable && (
-                          <>
+                          <Button
+                            size="xs"
+                            variant="subtle"
+                            component={Link}
+                            to={`/provider/trips/${t.tripId}`}
+                            aria-label={`Sửa chuyến ${departure(t)}`}
+                          >
+                            Sửa
+                          </Button>
+                        )}
+                        {(t.editable || isExpired(t)) &&
+                          (deleting === t.tripId ? (
+                            <Button
+                              size="xs"
+                              color="red"
+                              disabled={locked}
+                              aria-label={`Xác nhận xoá chuyến ${departure(t)}`}
+                              onClick={() => void run(t, () => actions.deleteTrip(t.tripId))}
+                            >
+                              Xác nhận xoá
+                            </Button>
+                          ) : (
                             <Button
                               size="xs"
                               variant="subtle"
-                              component={Link}
-                              to={`/provider/trips/${t.tripId}`}
-                              aria-label={`Sửa chuyến ${departure(t)}`}
+                              color="red"
+                              disabled={locked}
+                              aria-label={`Xoá chuyến ${departure(t)}`}
+                              onClick={() => setDeleting(t.tripId)}
                             >
-                              Sửa
+                              Xoá
                             </Button>
-                            {deleting === t.tripId ? (
-                              <Button
-                                size="xs"
-                                color="red"
-                                disabled={locked}
-                                aria-label={`Xác nhận xoá chuyến ${departure(t)}`}
-                                onClick={() => void run(t, () => actions.deleteTrip(t.tripId))}
-                              >
-                                Xác nhận xoá
-                              </Button>
-                            ) : (
-                              <Button
-                                size="xs"
-                                variant="subtle"
-                                color="red"
-                                disabled={locked}
-                                aria-label={`Xoá chuyến ${departure(t)}`}
-                                onClick={() => setDeleting(t.tripId)}
-                              >
-                                Xoá
-                              </Button>
-                            )}
-                          </>
-                        )}
+                          ))}
                       </Group>
                     </Table.Td>
                   </Table.Tr>
@@ -346,6 +348,7 @@ function SaleButton({
   }
   if (trip.status !== 'DRAFT' && trip.status !== 'ON_SALE' && trip.status !== 'SALE_CLOSED')
     return null
+  if (isExpired(trip)) return null
   const { label, action } = choices[trip.status]
   return (
     <Button
