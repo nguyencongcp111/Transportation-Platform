@@ -361,3 +361,16 @@ Nội dung các trang:
 | Tạo sơ đồ ghế từ mẫu có sẵn (xlsx 17) | 3 (C10), 6 |
 | Không đổi xe, sơ đồ ghế, điểm đón/trả của chuyến đã mở bán (§7.1, ADR-002 §4.3, §12) | 2–4 (C5) |
 | Chuẩn bị cho task 18–19: tài nguyên `INACTIVE` không dùng cho chuyến mới; `category` cho bộ lọc loại xe | C6, C8 |
+
+## Ghi chú cho task 18 (mở bán chuyến)
+
+Review cuối của plan này tìm ra một race. Plan này **chưa** xử lý, task 18 phải xử lý:
+
+- Khoá C5 dựa vào trạng thái chuyến **đã commit**.
+- `TripOpeningService.open` lại đọc sơ đồ ghế và `route_stop` bên ngoài transaction, gọi booking-service, rồi mới chuyển `DRAFT → ON_SALE`.
+- Nếu một lần sửa điểm dừng, đổi sơ đồ xe hoặc đổi hạng ghế commit đúng vào khoảng giữa hai bước đó, booking-service sẽ giữ bản chụp cũ, trong khi tìm chuyến hiển thị dữ liệu mới. Đây đúng là điều §7.1 và ADR-002 §4.3/§12 cấm.
+- Hiện tại chỉ `DemoTripGenerator` (profile local) tạo ra được tình huống này.
+
+Task 18 phải:
+1. Khoá dòng `route`, `vehicle`, `vehicle_layout` (`FOR UPDATE`) trong mọi lần sửa danh mục. `SeatLayoutService.assign` hiện chưa khoá.
+2. Khi chuyển `DRAFT → ON_SALE`, chạy trong một transaction có `FOR SHARE` trên tuyến, xe và sơ đồ của chuyến; kiểm tra bản chụp vẫn còn đúng (so `updated_at` hoặc phiên bản lấy lúc chụp). Nếu đã cũ thì báo lỗi mở bán hoặc khởi tạo lại kho ghế.
