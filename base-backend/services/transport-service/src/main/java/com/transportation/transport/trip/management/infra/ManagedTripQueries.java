@@ -4,6 +4,7 @@ import com.transportation.transport.trip.domain.TripStatus;
 import com.transportation.transport.trip.management.api.FareRequest;
 import com.transportation.transport.trip.management.api.ManagedTripResponse;
 import com.transportation.transport.trip.management.api.ManagedTripSummary;
+import com.transportation.transport.trip.management.api.TripScheduleRequest;
 import com.transportation.transport.trip.management.domain.DepartureTimes;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -13,6 +14,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Repository;
@@ -106,6 +108,19 @@ public class ManagedTripQueries {
                 new MapSqlParameterSource("id", tripId).addValue("p", providerId).addValue("schedule", scheduleId)
                         .addValue("route", routeId).addValue("vehicle", vehicleId)
                         .addValue("departure", Timestamp.from(departure)).addValue("now", Timestamp.from(now)));
+    }
+
+    public void insertSchedule(UUID scheduleId, UUID providerId, TripScheduleRequest request, Instant now) {
+        String days = request.daysOfWeek().stream().sorted().map(String::valueOf).collect(Collectors.joining());
+        jdbc.update("""
+                insert into trip_schedule (id, provider_id, route_id, vehicle_id, departure_time, days_of_week,
+                                           start_date, end_date, created_at)
+                values (:id, :p, :route, :vehicle, :time, :days, :start, :end, :now)""",
+                new MapSqlParameterSource("id", scheduleId).addValue("p", providerId)
+                        .addValue("route", request.routeId()).addValue("vehicle", request.vehicleId())
+                        .addValue("time", request.departureTime()).addValue("days", days)
+                        .addValue("start", request.startDate()).addValue("end", request.endDate())
+                        .addValue("now", Timestamp.from(now)));
     }
 
     public void update(UUID tripId, UUID routeId, UUID vehicleId, Instant departure, Instant now) {
