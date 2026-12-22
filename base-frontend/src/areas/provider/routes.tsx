@@ -21,5 +21,27 @@ export const providerRoutes: RouteObject = {
       path: 'routes/:routeId',
       lazy: async () => ({ Component: (await import('./pages/RouteEditPage')).RouteEditPage }),
     },
+    {
+      path: 'vehicles',
+      lazy: async () => ({ Component: (await import('./pages/VehicleListPage')).VehicleListPage }),
+    },
+    {
+      path: 'seat-layouts',
+      lazy: async () => ({
+        Component: (await import('./pages/SeatLayoutListPage')).SeatLayoutListPage,
+      }),
+    },
+    {
+      path: 'seat-layouts/:layoutId',
+      lazy: async () => ({
+        Component: (await import('./pages/SeatLayoutDetailPage')).SeatLayoutDetailPage,
+      }),
+    },
+    {
+      path: 'fleet',
+      lazy: async () => ({
+        Component: (await import('./pages/FleetSettingsPage')).FleetSettingsPage,
+      }),
+    },
   ],
 }

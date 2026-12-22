@@ -1,6 +1,12 @@
 import { AppShell, Burger, Button, Group, NavLink, Text, Title } from '@mantine/core'
 import { useDisclosure } from '@mantine/hooks'
-import { IconLayoutDashboard, IconRoute } from '@tabler/icons-react'
+import {
+  IconArmchair,
+  IconBus,
+  IconLayoutDashboard,
+  IconRoute,
+  IconSettings,
+} from '@tabler/icons-react'
 import { Link, Outlet, useLocation, useNavigate } from 'react-router'
 import { roleLabel, useAuth } from '@/shared/auth'
 import { AreaSwitcher } from '@/shared/ui'
@@ -8,6 +14,9 @@ import { AreaSwitcher } from '@/shared/ui'
 const navItems = [
   { label: 'Tổng quan', to: '/provider', icon: IconLayoutDashboard },
   { label: 'Tuyến đường', to: '/provider/routes', icon: IconRoute },
+  { label: 'Xe', to: '/provider/vehicles', icon: IconBus },
+  { label: 'Sơ đồ ghế', to: '/provider/seat-layouts', icon: IconArmchair },
+  { label: 'Hạng ghế & loại xe', to: '/provider/fleet', icon: IconSettings },
 ]
 
 // Enterprise dashboard: sidebar for routes, trips, seats, bookings and revenue.
