@@ -40,6 +40,10 @@ public class SeatLayoutQueries {
                         rs.getInt("col_no"), rs.getObject("seat_class_id", UUID.class), rs.getString("class_name")));
     }
 
+    public Optional<SeatLayoutSummary> summary(UUID providerId, UUID layoutId) {
+        return list(providerId).stream().filter(l -> l.layoutId().equals(layoutId)).findFirst();
+    }
+
     public List<SeatLayoutSummary> list(UUID providerId) {
         return jdbc.query("""
                 select l.id, l.name, count(s.id) as seat_count,
