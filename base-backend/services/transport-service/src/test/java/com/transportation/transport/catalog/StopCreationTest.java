@@ -74,6 +74,19 @@ class StopCreationTest {
     }
 
     @Test
+    void provinceWrittenWithoutAccentsOrInOtherCaseIsTheSameProvince() throws Exception {
+        ProviderFixtures.Fixture p = ProviderFixtures.approvedProvider(jdbc);
+        String first = create(p.bearer(), "Bến xe Kiện Khê " + suffix, "Hà Nam")
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+        for (String province : new String[] {"ha nam", "HÀ NAM", " Hà  Nam "}) {
+            create(p.bearer(), "Ben xe Kien Khe " + suffix, province)
+                    .andExpect(status().isConflict())
+                    .andExpect(jsonPath("$.code").value("STOP_ALREADY_EXISTS"))
+                    .andExpect(jsonPath("$.stopId").value(JsonPath.<String>read(first, "$.stopId")));
+        }
+    }
+
+    @Test
     void sameNameInAnotherProvinceIsAllowed() throws Exception {
         ProviderFixtures.Fixture p = ProviderFixtures.approvedProvider(jdbc);
         create(p.bearer(), "Bến xe Trung tâm " + suffix, "Hà Nam").andExpect(status().isCreated());

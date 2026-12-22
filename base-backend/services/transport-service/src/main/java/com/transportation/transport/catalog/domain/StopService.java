@@ -30,14 +30,21 @@ public class StopService {
         String province = request.province().trim();
         String address = request.address() == null || request.address().isBlank() ? null : request.address().trim();
         String normalized = TextNormalizer.normalize(name);
+        // "Hà Nam", "ha nam" and "HÀ NAM" are one province: compare normalized, like stop names.
+        stops.findSame(normalized, province).ifPresent(existing -> {
+            throw alreadyExists(existing);
+        });
         UUID id = UUID.randomUUID();
         try {
             stops.insert(id, name, normalized, province, address, clock.instant());
         } catch (DuplicateKeyException exists) {
-            UUID existing = stops.idByNormalizedNameAndProvince(normalized, province);
-            throw new ApiException(HttpStatus.CONFLICT, STOP_ALREADY_EXISTS, "This stop already exists.")
-                    .withProperty("stopId", existing);
+            throw alreadyExists(stops.idByNormalizedNameAndProvince(normalized, province));
         }
         return new StopSuggestion(id, name, province);
+    }
+
+    private static ApiException alreadyExists(UUID existing) {
+        return new ApiException(HttpStatus.CONFLICT, STOP_ALREADY_EXISTS, "This stop already exists.")
+                .withProperty("stopId", existing);
     }
 }
