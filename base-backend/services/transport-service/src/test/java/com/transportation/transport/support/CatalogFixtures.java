@@ -55,9 +55,9 @@ public final class CatalogFixtures {
         seat("A01", 1, 1, 1, classSleeper);
         seat("A02", 1, 1, 2, classSleeper);
         seat("B01", 2, 1, 1, classVip);
-        jdbc.update("insert into vehicle (id, provider_id, vehicle_type_id, layout_id, plate, status, created_at, updated_at)"
-                + " values (?, ?, ?, ?, ?, 'ACTIVE', now(), now())", vehicleId, providerId, vehicleTypeId, layoutId,
-                "29B-" + suffix);
+        jdbc.update("insert into vehicle (id, provider_id, vehicle_type_id, layout_id, plate, plate_normalized, status,"
+                + " created_at, updated_at) values (?, ?, ?, ?, ?, ?, 'ACTIVE', now(), now())", vehicleId, providerId,
+                vehicleTypeId, layoutId, "29B-" + suffix, ("29B" + suffix).toUpperCase());
         return this;
     }
 

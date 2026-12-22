@@ -1,5 +1,7 @@
 package com.transportation.transport.common.error;
 
+import java.util.LinkedHashMap;
+import java.util.Map;
 import org.springframework.http.HttpStatusCode;
 
 /**
@@ -11,6 +13,7 @@ public class ApiException extends RuntimeException {
 
     private final HttpStatusCode status;
     private final String code;
+    private final Map<String, Object> properties = new LinkedHashMap<>();
 
     public ApiException(HttpStatusCode status, String code, String detail) {
         super(detail);
@@ -24,5 +27,18 @@ public class ApiException extends RuntimeException {
 
     public String code() {
         return code;
+    }
+
+    /**
+     * Adds a Problem Details property, e.g. {@code errors} (a list of {@link ValidationError}) for a business
+     * validation failure, or the id of an existing resource for a conflict.
+     */
+    public ApiException withProperty(String name, Object value) {
+        properties.put(name, value);
+        return this;
+    }
+
+    public Map<String, Object> properties() {
+        return properties;
     }
 }
