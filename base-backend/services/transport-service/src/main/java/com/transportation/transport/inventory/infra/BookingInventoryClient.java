@@ -3,6 +3,7 @@ package com.transportation.transport.inventory.infra;
 import com.transportation.transport.common.error.ApiException;
 import com.transportation.transport.common.web.RequestIdFilter;
 import com.transportation.transport.trip.TripErrorCodes;
+import com.transportation.transport.trip.domain.SaleState;
 import java.net.http.HttpClient;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -86,6 +87,19 @@ public class BookingInventoryClient {
                     "The trip inventory was cancelled and cannot be opened again.");
         } catch (ResourceAccessException | HttpServerErrorException e) {
             throw new BookingUnavailableException("booking-service unavailable while initializing inventory", e);
+        }
+    }
+
+    /** Closes or reopens the sale of a trip; booking-service treats a repeated request as success. */
+    public void changeSaleState(UUID tripId, UUID providerId, SaleState target) {
+        try {
+            commands.patch().uri("/internal/trips/{tripId}/inventory/sale-state", tripId)
+                    .body(Map.of("providerId", providerId, "status", target)).retrieve().toBodilessEntity();
+        } catch (HttpClientErrorException.Conflict e) {
+            throw new ApiException(HttpStatus.CONFLICT, TripErrorCodes.TRIP_INVENTORY_CANCELLED,
+                    "The trip inventory was cancelled; its sale state cannot change.");
+        } catch (ResourceAccessException | HttpServerErrorException e) {
+            throw new BookingUnavailableException("booking-service unavailable while changing the sale state", e);
         }
     }
 

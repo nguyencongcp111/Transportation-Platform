@@ -93,6 +93,30 @@ class DemoTripGeneratorTest {
     }
 
     @Test
+    void leavesProvidersOwnDraftsAlone() {
+        java.util.UUID own = java.util.UUID.randomUUID();
+        jdbc.update("""
+                insert into trip (id, provider_id, route_id, vehicle_id, departure_time, status, created_at, updated_at)
+                select ?, provider_id, id, '00000000-0000-0000-0000-000000008001', '2026-12-18T04:07:00Z', 'DRAFT', now(), now()
+                from route where id = '00000000-0000-0000-0000-00000000c001'""", own);
+        jdbc.update("insert into trip_fare (trip_id, seat_class_id, price)"
+                + " select ?, id, 200000 from seat_class where provider_id = '00000000-0000-0000-0000-00000000d001'", own);
+        generator.runOnce();
+        assertThat(jdbc.queryForObject("select status from trip where id = ?", String.class, own)).isEqualTo("DRAFT");
+        assertThat(trips("ON_SALE")).isGreaterThan(0);
+    }
+
+    @Test
+    void skipsInactiveRoutesAndVehicles() {
+        jdbc.update("update route set status = 'INACTIVE' where id = '00000000-0000-0000-0000-00000000c001'");
+        jdbc.update("update vehicle set status = 'INACTIVE' where id = '00000000-0000-0000-0000-000000008003'");
+        generator.runOnce();
+        assertThat(jdbc.queryForObject("select count(*) from trip where route_id = '00000000-0000-0000-0000-00000000c001'"
+                + " or vehicle_id = '00000000-0000-0000-0000-000000008003'", Integer.class)).isZero();
+        assertThat(trips("ON_SALE")).isGreaterThan(0);
+    }
+
+    @Test
     void seededStopsAreNormalized() {
         List<Map<String, Object>> stops = jdbc.queryForList("select name, name_normalized from stop");
         assertThat(stops).hasSizeGreaterThanOrEqualTo(8);

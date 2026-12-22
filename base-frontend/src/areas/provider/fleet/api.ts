@@ -46,10 +46,11 @@ export const useSeatLayouts = () =>
     meta,
   })
 
-export const useSeatLayout = (layoutId: string) =>
+export const useSeatLayout = (layoutId: string | undefined) =>
   useQuery({
     queryKey: ['provider', 'seat-layout', layoutId],
-    queryFn: () => apiFetch<SeatLayout>(`${ME}/seat-layouts/${encodeURIComponent(layoutId)}`),
+    queryFn: () => apiFetch<SeatLayout>(`${ME}/seat-layouts/${encodeURIComponent(layoutId ?? '')}`),
+    enabled: layoutId !== undefined,
     meta,
   })
 

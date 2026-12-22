@@ -78,6 +78,13 @@ public class TripInventory {
         return inventory;
     }
 
+    void changeSaleState(TripInventoryStatus target, Instant now) {
+        if (status != target) {
+            status = target;
+            updatedAt = now;
+        }
+    }
+
     public UUID getTripId() {
         return tripId;
     }

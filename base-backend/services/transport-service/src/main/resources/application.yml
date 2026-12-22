@@ -40,7 +40,8 @@ transport:
     # Shared secret for booking-service internal APIs. No default: required at startup.
     internal-token: ${TRANSPORT_INTERNAL_TOKEN:}
     search-timeout: 2s
-    command-timeout: 10s
+    # Shorter than the gateway's 10s response timeout, so callers get BOOKING_UNAVAILABLE instead of a 504.
+    command-timeout: 8s
   search:
     # Travel dates are local dates in this zone; instants are stored and exchanged in UTC.
     zone: Asia/Ho_Chi_Minh

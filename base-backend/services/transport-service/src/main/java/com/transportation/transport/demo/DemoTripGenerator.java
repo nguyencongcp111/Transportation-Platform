@@ -3,12 +3,14 @@ package com.transportation.transport.demo;
 import com.transportation.transport.common.error.ApiException;
 import com.transportation.transport.inventory.infra.BookingUnavailableException;
 import com.transportation.transport.trip.domain.TripOpeningService;
+import java.nio.charset.StandardCharsets;
 import java.sql.Timestamp;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.ZoneId;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -32,9 +34,6 @@ import org.springframework.stereotype.Component;
 public class DemoTripGenerator {
 
     private static final Logger log = LoggerFactory.getLogger(DemoTripGenerator.class);
-
-    private static final UUID PROVIDER_BAC_NAM = id("d001");
-    private static final UUID PROVIDER_HA_THANH = id("d002");
 
     /** A demo departure: route, vehicle, local departure time (Vietnam) and fare per seat class. */
     record Departure(UUID routeId, UUID vehicleId, LocalTime time, Map<UUID, Long> fares) {
@@ -82,36 +81,58 @@ public class DemoTripGenerator {
         }
     }
 
+    /** Only ACTIVE routes and vehicles, and never on top of a trip the provider planned for the vehicle. */
     private int createTrips(Instant now) {
         int created = 0;
-        LocalDate today = LocalDate.ofInstant(now, zone);
-        for (int day = 0; day < daysAhead; day++) {
-            for (Departure departure : SCHEDULE) {
-                Instant at = today.plusDays(day).atTime(departure.time()).atZone(zone).toInstant();
-                if (!at.isAfter(now)) {
-                    continue;
-                }
-                List<UUID> inserted = jdbc.queryForList("""
-                        insert into trip (id, provider_id, route_id, vehicle_id, departure_time, status, created_at, updated_at)
-                        select ?, r.provider_id, r.id, ?, ?, 'DRAFT', now(), now() from route r where r.id = ?
-                        on conflict (vehicle_id, departure_time) do nothing
-                        returning id""", UUID.class, UUID.randomUUID(), departure.vehicleId(), Timestamp.from(at),
-                        departure.routeId());
-                for (UUID tripId : inserted) {
-                    departure.fares().forEach((seatClassId, price) -> jdbc.update(
-                            "insert into trip_fare (trip_id, seat_class_id, price) values (?, ?, ?)",
-                            tripId, seatClassId, price));
-                    created++;
-                }
+        for (Run run : runs(now)) {
+            Departure departure = run.departure();
+            Timestamp at = Timestamp.from(run.at());
+            int inserted = jdbc.update("""
+                    insert into trip (id, provider_id, route_id, vehicle_id, departure_time, status, created_at, updated_at)
+                    select ?, r.provider_id, r.id, v.id, ?, 'DRAFT', now(), now()
+                    from route r join vehicle v on v.id = ? and v.status = 'ACTIVE'
+                    where r.id = ? and r.status = 'ACTIVE' and not exists (
+                        select 1 from trip t where t.vehicle_id = v.id and t.status not in ('CANCELLING', 'CANCELLED')
+                          and t.departure_time < ?::timestamptz + make_interval(mins =>
+                              (select max(offset_min) from route_stop where route_id = r.id))
+                          and t.departure_time + make_interval(mins =>
+                              (select max(offset_min) from route_stop where route_id = t.route_id)) > ?)
+                    on conflict do nothing""", run.tripId(), at, departure.vehicleId(), departure.routeId(), at, at);
+            if (inserted == 1) {
+                departure.fares().forEach((seatClassId, price) -> jdbc.update(
+                        "insert into trip_fare (trip_id, seat_class_id, price) values (?, ?, ?)",
+                        run.tripId(), seatClassId, price));
+                created++;
             }
         }
         return created;
     }
 
+    /** One generated trip; its id is derived from vehicle and time, so later runs recognize it as generated. */
+    private record Run(UUID tripId, Departure departure, Instant at) {
+    }
+
+    private List<Run> runs(Instant now) {
+        List<Run> runs = new ArrayList<>();
+        LocalDate today = LocalDate.ofInstant(now, zone);
+        for (int day = 0; day < daysAhead; day++) {
+            for (Departure departure : SCHEDULE) {
+                Instant at = today.plusDays(day).atTime(departure.time()).atZone(zone).toInstant();
+                if (at.isAfter(now)) {
+                    String key = "demo-trip-" + departure.vehicleId() + "-" + at.getEpochSecond();
+                    runs.add(new Run(UUID.nameUUIDFromBytes(key.getBytes(StandardCharsets.UTF_8)), departure, at));
+                }
+            }
+        }
+        return runs;
+    }
+
+    /** Opens generated trips only: drafts planned by hand belong to the provider. */
     private int openDraftTrips(Instant now) {
-        List<UUID> drafts = jdbc.queryForList("""
-                select id from trip where status = 'DRAFT' and departure_time > ? and provider_id in (?, ?)
-                order by departure_time""", UUID.class, Timestamp.from(now), PROVIDER_BAC_NAM, PROVIDER_HA_THANH);
+        UUID[] generated = runs(now).stream().map(Run::tripId).toArray(UUID[]::new);
+        List<UUID> drafts = jdbc.queryForList(
+                "select id from trip where status = 'DRAFT' and id = any(?) order by departure_time", UUID.class,
+                (Object) generated);
         int opened = 0;
         for (UUID tripId : drafts) {
             try {

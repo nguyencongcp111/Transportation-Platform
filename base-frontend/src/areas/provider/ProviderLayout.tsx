@@ -3,6 +3,7 @@ import { useDisclosure } from '@mantine/hooks'
 import {
   IconArmchair,
   IconBus,
+  IconCalendarEvent,
   IconLayoutDashboard,
   IconRoute,
   IconSettings,
@@ -13,6 +14,7 @@ import { AreaSwitcher } from '@/shared/ui'
 
 const navItems = [
   { label: 'Tổng quan', to: '/provider', icon: IconLayoutDashboard },
+  { label: 'Chuyến xe', to: '/provider/trips', icon: IconCalendarEvent },
   { label: 'Tuyến đường', to: '/provider/routes', icon: IconRoute },
   { label: 'Xe', to: '/provider/vehicles', icon: IconBus },
   { label: 'Sơ đồ ghế', to: '/provider/seat-layouts', icon: IconArmchair },
