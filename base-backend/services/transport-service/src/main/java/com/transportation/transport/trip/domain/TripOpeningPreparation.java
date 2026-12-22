@@ -95,6 +95,8 @@ public class TripOpeningPreparation {
         if (!planner.conflicts(plan, List.of(trip.departureTime()), tripId).isEmpty()) {
             throw notOpenable("VEHICLE_CONFLICT", "The vehicle has another trip at that time.");
         }
+        // Classes the vehicle no longer has would show customers a price nobody can buy.
+        queries.keepFares(tripId, seats.stream().map(LayoutSeat::seatClassId).distinct().toList());
         queries.markOpening(tripId, clock.instant());
         return Optional.of(new InitInventoryPayload(trip.providerId(), trip.departureTime(),
                 seats.stream().map(s -> new InitInventoryPayload.Seat(s.seatId(), s.seatCode(), s.deck(), s.rowNo(),

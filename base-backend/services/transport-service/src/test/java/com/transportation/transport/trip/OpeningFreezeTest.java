@@ -165,6 +165,23 @@ class OpeningFreezeTest {
     }
 
     @Test
+    void fareOfAClassTheVehicleNoLongerHasIsDropped() throws Exception {
+        jdbc.update("update seat set seat_class_id = ? where layout_id = ?", p.catalog.classVip, p.catalog.layoutId);
+        open().andExpect(status().isOk()).andExpect(jsonPath("$.fares.length()").value(1))
+                .andExpect(jsonPath("$.fares[0].price").value(400_000)); // not the 250 000 of the vanished class
+    }
+
+    @Test
+    void unconfirmedOpeningStopsLockingTheCatalogAfterDeparture() throws Exception {
+        booking.down(true);
+        open().andExpect(status().isServiceUnavailable());
+        dropMiddleStop().andExpect(jsonPath("$.code").value("ROUTE_IN_USE"));
+        jdbc.update("update trip set departure_time = ? where id = ?",
+                java.sql.Timestamp.from(FixedClockConfig.NOW.minusSeconds(60)), trip);
+        dropMiddleStop().andExpect(status().isOk());
+    }
+
+    @Test
     void draftThatNowOverlapsIsNotOpened() throws Exception {
         p.catalog.trip(FixedClockConfig.NOW.plus(Duration.ofDays(2)).plus(Duration.ofHours(4)), "DRAFT");
         jdbc.update("update route_stop set offset_min = 300 where route_id = ? and stop_seq = 3", p.catalog.routeId);

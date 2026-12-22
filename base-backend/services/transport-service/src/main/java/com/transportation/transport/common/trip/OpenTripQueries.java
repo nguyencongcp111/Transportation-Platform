@@ -1,5 +1,7 @@
 package com.transportation.transport.common.trip;
 
+import java.sql.Timestamp;
+import java.time.Clock;
 import java.util.UUID;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
@@ -11,14 +13,19 @@ import org.springframework.stereotype.Repository;
 @Repository
 public class OpenTripQueries {
 
-    /** Also a DRAFT whose opening has started: booking-service may already hold its configuration (plan T8). */
+    /**
+     * Also a DRAFT whose opening has started: booking-service may already hold its configuration (plan T8). It counts
+     * only until departure, since it can neither be opened nor booked afterwards.
+     */
     private static final String IN_SALE = "(t.status in ('ON_SALE', 'SALE_CLOSED', 'DEPARTED', 'CANCELLING')"
-            + " or (t.status = 'DRAFT' and t.opening_started_at is not null))";
+            + " or (t.status = 'DRAFT' and t.opening_started_at is not null and t.departure_time > ?))";
 
     private final JdbcTemplate jdbc;
+    private final Clock clock;
 
-    public OpenTripQueries(JdbcTemplate jdbc) {
+    public OpenTripQueries(JdbcTemplate jdbc, Clock clock) {
         this.jdbc = jdbc;
+        this.clock = clock;
     }
 
     public boolean routeHasOpenTrips(UUID routeId) {
@@ -35,6 +42,7 @@ public class OpenTripQueries {
     }
 
     private boolean exists(String sql, UUID id) {
-        return Boolean.TRUE.equals(jdbc.queryForObject("select exists (" + sql + ")", Boolean.class, id));
+        return Boolean.TRUE.equals(jdbc.queryForObject("select exists (" + sql + ")", Boolean.class, id,
+                Timestamp.from(clock.instant())));
     }
 }

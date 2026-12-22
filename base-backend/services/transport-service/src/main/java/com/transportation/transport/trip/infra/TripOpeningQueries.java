@@ -32,6 +32,11 @@ public class TripOpeningQueries {
         jdbc.queryForList("select id from trip where id = ? for update", UUID.class, tripId);
     }
 
+    public void keepFares(UUID tripId, List<UUID> seatClassIds) {
+        jdbc.update("delete from trip_fare where trip_id = ? and seat_class_id <> all (?)", tripId,
+                seatClassIds.toArray(UUID[]::new));
+    }
+
     /** Keeps the first marker: a retry does not look like a new opening. */
     public void markOpening(UUID tripId, Instant now) {
         jdbc.update("update trip set opening_started_at = coalesce(opening_started_at, ?) where id = ?",
