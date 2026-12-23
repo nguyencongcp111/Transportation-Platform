@@ -18,7 +18,7 @@ import { providerReviewErrorMessage } from '@/areas/admin/providers/providerRevi
 import { PROVIDER_STATUS_LABEL, type AdminProviderDetail } from '@/areas/admin/providers/types'
 import { ApiError } from '@/shared/api/ApiError'
 import { formatDate, formatTime } from '@/shared/lib/format'
-import { ErrorFallback, PageHeader } from '@/shared/ui'
+import { ErrorFallback, PageFrame } from '@/shared/ui'
 
 const STATUS_COLOR = {
   PENDING: 'yellow',
@@ -89,15 +89,15 @@ function Review({ provider, onStale }: { provider: AdminProviderDetail; onStale:
   }
 
   return (
-    <Stack>
-      <PageHeader
-        title={provider.name}
-        description={
-          provider.submittedAt
-            ? `Nộp lúc ${formatTime(provider.submittedAt)} ${formatDate(provider.submittedAt)}`
-            : undefined
-        }
-      />
+    <PageFrame
+      title={provider.name}
+      description={
+        provider.submittedAt
+          ? `Nộp lúc ${formatTime(provider.submittedAt)} ${formatDate(provider.submittedAt)}`
+          : undefined
+      }
+      scroll
+    >
       {error && <Alert color="red">{error}</Alert>}
       <Card>
         <Stack gap="xs">
@@ -156,6 +156,6 @@ function Review({ provider, onStale }: { provider: AdminProviderDetail; onStale:
           </Stack>
         </Card>
       )}
-    </Stack>
+    </PageFrame>
   )
 }

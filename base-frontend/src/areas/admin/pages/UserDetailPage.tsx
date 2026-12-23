@@ -26,7 +26,7 @@ import {
 import { userErrorMessage } from '@/areas/admin/users/userErrors'
 import { roleLabel, useAuth } from '@/shared/auth'
 import { formatDate, formatTime } from '@/shared/lib/format'
-import { ErrorFallback, PageHeader } from '@/shared/ui'
+import { ErrorFallback, PageFrame } from '@/shared/ui'
 
 const dateTime = (iso: string) => `${formatTime(iso)} ${formatDate(iso)}`
 
@@ -101,8 +101,7 @@ function Account({ account }: { account: AdminUser }) {
 
   const failure = error && <Alert color="red">{error}</Alert>
   return (
-    <Stack>
-      <PageHeader title={account.fullName} description={account.email} />
+    <PageFrame title={account.fullName} description={account.email} scroll>
       {!opened && failure}
       {isOwn && <Alert color="blue">Không thể tự thay đổi tài khoản của mình.</Alert>}
       <Card withBorder>
@@ -195,7 +194,7 @@ function Account({ account }: { account: AdminUser }) {
           </Group>
         </Stack>
       </Modal>
-    </Stack>
+    </PageFrame>
   )
 }
 

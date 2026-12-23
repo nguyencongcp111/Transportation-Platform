@@ -8,6 +8,7 @@ import {
   type CSSVariablesResolver,
   type MantineColorsTuple,
 } from '@mantine/core'
+import segmentedControl from './SegmentedControl.module.css'
 
 // The shared Design System lives here: tokens and component defaults.
 // Areas import components straight from @mantine/core; do not wrap them 1-1.
@@ -46,7 +47,10 @@ export const theme = createTheme({
     InputWrapper: InputWrapper.extend({
       styles: { label: { fontSize: 13, fontWeight: 600, marginBottom: 4 } },
     }),
-    SegmentedControl: SegmentedControl.extend({ defaultProps: { bg: 'var(--tp-panel-head)' } }),
+    SegmentedControl: SegmentedControl.extend({
+      defaultProps: { bg: 'var(--tp-panel-head)' },
+      classNames: { label: segmentedControl.label },
+    }),
     Card: Card.extend({ defaultProps: { withBorder: true, padding: 'lg' } }),
     Modal: Modal.extend({ defaultProps: { centered: true } }),
   },
