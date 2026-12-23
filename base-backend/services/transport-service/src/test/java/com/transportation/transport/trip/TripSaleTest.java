@@ -19,6 +19,8 @@ import java.util.UUID;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -132,6 +134,23 @@ class TripSaleTest {
         saleState(p.bearer, "SALE_CLOSED").andExpect(status().isServiceUnavailable())
                 .andExpect(jsonPath("$.code").value("BOOKING_UNAVAILABLE"));
         assertThat(stored()).isEqualTo("ON_SALE");
+    }
+
+    /** A wrong internal token or a contract mismatch is our fault, not the provider's: retry later, never a 500. */
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {"401|{}", "404|{}", "422|{}", "200|not json"})
+    void rejectedOrUnreadableBookingRepliesAre503(int replyStatus, String replyBody) throws Exception {
+        booking.on("/internal/trips/", r -> new StubBooking.Reply(replyStatus, replyBody));
+        open(p.bearer).andExpect(status().isServiceUnavailable())
+                .andExpect(jsonPath("$.code").value("BOOKING_UNAVAILABLE"));
+        assertThat(stored()).isEqualTo("DRAFT");
+        if (replyStatus != 200) {
+            // The body of a successful sale-state reply is not read.
+            trip = p.catalog.trip(FixedClockConfig.NOW.plus(Duration.ofDays(3)), "ON_SALE");
+            saleState(p.bearer, "SALE_CLOSED").andExpect(status().isServiceUnavailable())
+                    .andExpect(jsonPath("$.code").value("BOOKING_UNAVAILABLE"));
+            assertThat(stored()).isEqualTo("ON_SALE");
+        }
     }
 
     @Test

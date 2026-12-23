@@ -11,9 +11,9 @@ import org.springframework.jdbc.core.JdbcTemplate;
 public final class CatalogFixtures {
 
     public final UUID providerId = UUID.randomUUID();
-    public final UUID stopA = UUID.randomUUID();
-    public final UUID stopB = UUID.randomUUID();
-    public final UUID stopC = UUID.randomUUID();
+    public final UUID stopA;
+    public final UUID stopB;
+    public final UUID stopC;
     public final UUID routeId = UUID.randomUUID();
     public final UUID classSleeper = UUID.randomUUID();
     public final UUID classVip = UUID.randomUUID();
@@ -24,10 +24,32 @@ public final class CatalogFixtures {
     private final String suffix = UUID.randomUUID().toString().substring(0, 6);
 
     public CatalogFixtures(JdbcTemplate jdbc) {
+        this(jdbc, UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID());
+    }
+
+    private CatalogFixtures(JdbcTemplate jdbc, UUID stopA, UUID stopB, UUID stopC) {
         this.jdbc = jdbc;
+        this.stopA = stopA;
+        this.stopB = stopB;
+        this.stopC = stopC;
+    }
+
+    /** Another approved provider running the same stops as {@code other}, with vehicles of {@code category}. */
+    public static CatalogFixtures sharingStops(JdbcTemplate jdbc, CatalogFixtures other, String category) {
+        CatalogFixtures fixtures = new CatalogFixtures(jdbc, other.stopA, other.stopB, other.stopC);
+        fixtures.createProvider("APPROVED", true);
+        jdbc.update("update vehicle_type set category = ? where id = ?", category, fixtures.vehicleTypeId);
+        return fixtures;
     }
 
     public CatalogFixtures create(String providerStatus, boolean withPolicy) {
+        stop(stopA, "Bến xe Mỹ Đình " + suffix, "ben xe my dinh " + suffix, "Hà Nội");
+        stop(stopB, "Bến xe Ninh Bình " + suffix, "ben xe ninh binh " + suffix, "Ninh Bình");
+        stop(stopC, "Bến xe phía Bắc Thanh Hoá " + suffix, "ben xe phia bac thanh hoa " + suffix, "Thanh Hoá");
+        return createProvider(providerStatus, withPolicy);
+    }
+
+    private CatalogFixtures createProvider(String providerStatus, boolean withPolicy) {
         jdbc.update("insert into provider (id, name, status, phone, email, created_at, updated_at)"
                 + " values (?, ?, ?, '0900000000', 'p@demo.local', now(), now())", providerId,
                 "Nhà xe Test " + suffix, providerStatus);
@@ -36,9 +58,6 @@ public final class CatalogFixtures {
                     + " values (?, ?, '[{\"hoursBeforeDeparture\":24,\"refundPercent\":90}]'::jsonb, now(), now())",
                     UUID.randomUUID(), providerId);
         }
-        stop(stopA, "Bến xe Mỹ Đình " + suffix, "ben xe my dinh " + suffix, "Hà Nội");
-        stop(stopB, "Bến xe Ninh Bình " + suffix, "ben xe ninh binh " + suffix, "Ninh Bình");
-        stop(stopC, "Bến xe phía Bắc Thanh Hoá " + suffix, "ben xe phia bac thanh hoa " + suffix, "Thanh Hoá");
         jdbc.update("insert into route (id, provider_id, name, status, created_at, updated_at)"
                 + " values (?, ?, 'Hà Nội - Thanh Hoá', 'ACTIVE', now(), now())", routeId, providerId);
         routeStop(1, stopA, 0, true, false);

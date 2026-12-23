@@ -22,7 +22,21 @@ export function scheduleDates(start: string, end: string, isoDays: number[]): st
   )
 }
 
+/** The runs a schedule really creates: transport-service skips departures that have passed (Vietnam time). */
+export const futureScheduleDates = (
+  start: string,
+  end: string,
+  isoDays: number[],
+  time: string,
+  now: Date = new Date(),
+) =>
+  scheduleDates(start, end, isoDays).filter(
+    (date) => !time || Date.parse(`${date}T${time}:00+07:00`) > now.getTime(),
+  )
+
 export const MAX_SCHEDULE_DAYS = 62
+/** Longest range of the trip list. */
+export const MAX_RANGE_DAYS = 92
 export const MIN_FARE = 1_000
 export const MAX_FARE = 100_000_000
 

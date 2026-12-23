@@ -13,7 +13,7 @@ import {
   TextInput,
 } from '@mantine/core'
 import { useState } from 'react'
-import { Link, useSearchParams } from 'react-router'
+import { Link, Navigate, useSearchParams } from 'react-router'
 import { useRoutes } from '@/areas/provider/catalog/api'
 import { useTripActions, useTrips } from '@/areas/provider/trips/api'
 import { isBookingUnavailable, tripErrorMessage } from '@/areas/provider/trips/tripErrors'
@@ -37,7 +37,7 @@ export function TripListPage() {
   const scheduleId = params.get('scheduleId') ?? ''
   const routeId = params.get('routeId') ?? ''
   const status = params.get('status') ?? ''
-  const pageNumber = Number(params.get('page')) || 0
+  const pageNumber = Math.max(0, Math.trunc(Number(params.get('page')) || 0))
   const query = useTrips({ from, to, routeId, status, scheduleId, page: pageNumber })
   const routes = useRoutes()
   const actions = useTripActions()
@@ -101,6 +101,17 @@ export function TripListPage() {
   }
 
   const locked = busy !== null || bulk?.running === true
+
+  // The page no longer exists, e.g. its last trip was deleted: go to the last one that does.
+  if (query.data && trips.length === 0 && query.data.totalElements > 0) {
+    const lastPage = Math.max(0, query.data.totalPages - 1)
+    if (pageNumber > lastPage) {
+      const next = new URLSearchParams(params)
+      if (lastPage > 0) next.set('page', String(lastPage))
+      else next.delete('page')
+      return <Navigate to={{ search: next.toString() }} replace />
+    }
+  }
 
   return (
     <Stack>
@@ -192,7 +203,7 @@ export function TripListPage() {
         <>
           <Group>
             <Checkbox
-              label="Chọn tất cả chuyến nháp"
+              label="Chọn tất cả chuyến nháp trên trang này"
               disabled={drafts.length === 0 || locked}
               checked={drafts.length > 0 && chosen.length === drafts.length}
               onChange={(e) =>
@@ -271,15 +282,27 @@ export function TripListPage() {
                         )}
                         {(t.editable || isExpired(t)) &&
                           (deleting === t.tripId ? (
-                            <Button
-                              size="xs"
-                              color="red"
-                              disabled={locked}
-                              aria-label={`Xác nhận xoá chuyến ${departure(t)}`}
-                              onClick={() => void run(t, () => actions.deleteTrip(t.tripId))}
-                            >
-                              Xác nhận xoá
-                            </Button>
+                            <>
+                              <Button
+                                size="xs"
+                                color="red"
+                                disabled={locked}
+                                aria-label={`Xác nhận xoá chuyến ${departure(t)}`}
+                                onClick={() => void run(t, () => actions.deleteTrip(t.tripId))}
+                              >
+                                Xác nhận xoá
+                              </Button>
+                              {/* Last, where "Xoá" was: a double click must not delete. */}
+                              <Button
+                                size="xs"
+                                variant="default"
+                                disabled={locked}
+                                aria-label={`Không xoá chuyến ${departure(t)}`}
+                                onClick={() => setDeleting(null)}
+                              >
+                                Không xoá
+                              </Button>
+                            </>
                           ) : (
                             <Button
                               size="xs"

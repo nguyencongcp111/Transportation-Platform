@@ -1,0 +1,14 @@
+/* Phones: the filters open with a button. Wider screens always show them. */
+.panel {
+  display: none;
+}
+
+.open {
+  display: block;
+}
+
+@media (min-width: 48em) {
+  .panel {
+    display: block;
+  }
+}

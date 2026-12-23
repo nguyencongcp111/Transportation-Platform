@@ -15,7 +15,7 @@ import org.springframework.stereotype.Repository;
 public class TripOpeningQueries {
 
     public record TripForOpening(String status, Instant departureTime, UUID providerId, String providerStatus,
-            UUID vehicleId, UUID routeId, String cancellationRules) {
+            UUID vehicleId, UUID routeId, boolean openingStarted, String cancellationRules) {
     }
 
     public record LayoutSeat(UUID seatId, String seatCode, int deck, int rowNo, int colNo, UUID seatClassId,
@@ -46,7 +46,7 @@ public class TripOpeningQueries {
     public Optional<TripForOpening> trip(UUID tripId) {
         return jdbc.query("""
                 select t.status, t.departure_time, t.provider_id, p.status as provider_status, t.vehicle_id,
-                       t.route_id, cp.rules::text as rules
+                       t.route_id, t.opening_started_at, cp.rules::text as rules
                 from trip t
                 join provider p on p.id = t.provider_id
                 left join cancellation_policy cp on cp.provider_id = t.provider_id
@@ -54,7 +54,7 @@ public class TripOpeningQueries {
                 (rs, i) -> new TripForOpening(rs.getString("status"), rs.getTimestamp("departure_time").toInstant(),
                         rs.getObject("provider_id", UUID.class), rs.getString("provider_status"),
                         rs.getObject("vehicle_id", UUID.class), rs.getObject("route_id", UUID.class),
-                        rs.getString("rules")),
+                        rs.getTimestamp("opening_started_at") != null, rs.getString("rules")),
                 tripId).stream().findFirst();
     }
 

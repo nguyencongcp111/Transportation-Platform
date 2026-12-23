@@ -1,6 +1,7 @@
-import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
+import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { apiFetch } from '@/shared/api/client'
-import type { Page, StopSuggestion, TripDetail, TripSearchItem, TripSearchParams } from './types'
+import { toApiParams, type TripFilterValues } from './tripFilters'
+import type { SearchPage, StopSuggestion, TripDetail, TripSearchParams } from './types'
 
 const PAGE_SIZE = 20
 
@@ -18,9 +19,9 @@ export function useStopSuggestions(query: string, originStopId?: string) {
   })
 }
 
-export function useTripSearch(params: TripSearchParams) {
+export function useTripSearch(params: TripSearchParams, filters: TripFilterValues) {
   return useInfiniteQuery({
-    queryKey: ['trips', 'search', params],
+    queryKey: ['trips', 'search', params, filters],
     queryFn: ({ pageParam }) => {
       const query = new URLSearchParams({
         originStopId: params.origin,
@@ -30,9 +31,12 @@ export function useTripSearch(params: TripSearchParams) {
         page: String(pageParam),
         size: String(PAGE_SIZE),
       })
-      return apiFetch<Page<TripSearchItem>>(`/trips/search?${query}`)
+      toApiParams(filters).forEach(([name, value]) => query.append(name, value))
+      return apiFetch<SearchPage>(`/trips/search?${query}`)
     },
     initialPageParam: 0,
+    // Changing a filter keeps the list and the filter options on screen until the answer arrives.
+    placeholderData: keepPreviousData,
     getNextPageParam: (last) => (last.last ? undefined : last.page + 1),
     // The results page shows the error with a retry button; no extra toast.
     meta: { errorHandledByPage: true },

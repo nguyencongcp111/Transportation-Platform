@@ -16,8 +16,11 @@ import java.util.HashSet;
 import java.util.Locale;
 import java.util.Set;
 import java.util.UUID;
+import org.hibernate.annotations.DynamicUpdate;
 
+/** Only changed columns are written, so a profile edit never undoes a lock committed meanwhile. */
 @Entity
+@DynamicUpdate
 @Table(name = "users")
 public class User {
 
@@ -97,8 +100,25 @@ public class User {
         return added;
     }
 
+    /** Removes the role; an account left without any stays a customer. Returns whether anything changed. */
+    public boolean revokeRole(Role role, Instant now) {
+        boolean removed = roles.remove(role);
+        if (removed) {
+            if (roles.isEmpty()) {
+                roles.add(Role.CUSTOMER);
+            }
+            this.updatedAt = now;
+        }
+        return removed;
+    }
+
     public void lock(Instant now) {
         this.status = UserStatus.LOCKED;
+        this.updatedAt = now;
+    }
+
+    public void unlock(Instant now) {
+        this.status = UserStatus.ACTIVE;
         this.updatedAt = now;
     }
 

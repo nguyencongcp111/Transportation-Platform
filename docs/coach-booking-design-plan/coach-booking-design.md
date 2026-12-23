@@ -331,12 +331,27 @@ Ký hiệu transaction: `[T: ...]` là một transaction PostgreSQL trong servic
 ### 8.2. Tìm chuyến (Base) – UCBus01
 
 1. `GET /api/trips/search?originStopId&destinationStopId&date&passengers&...` (không cần đăng nhập).
-2. Transport lấy các chuyến `ON_SALE` của tuyến/ngày (tuyến có điểm đi đứng trước điểm đến), áp các bộ lọc danh mục.
+2. Transport lấy các chuyến `ON_SALE` của tuyến/ngày (tuyến có điểm đi đứng trước điểm đến).
 3. Transport gọi `POST /internal/inventory/availability/batch` với tối đa 200 `tripIds` mỗi lần (Designer call).
 4. Booking trả `availableSeats` cho từng chuyến: đếm ghế `AVAILABLE` cộng ghế `HELD` có lượt giữ đã quá hạn; chuyến `SALE_CLOSED`, `CANCELLED` hoặc đã quá mốc 30 phút trả `0`.
-5. Transport lọc `availableSeats ≥ passengers`, sắp xếp, phân trang theo contract Backend Base §7.6.
+5. Transport lọc `availableSeats ≥ passengers`, tính `facets`, áp bộ lọc của khách, sắp xếp, rồi phân trang theo contract Backend Base §7.6.
+   - `facets` = `{totalTrips, providers: [{providerId, name, tripCount}], priceMin, priceMax}`, tính **trước** bộ lọc của khách, nên chọn một nhà xe không làm các nhà xe khác biến mất.
+   - Loại xe lọc theo `vehicle_type.category`. Khoảng giá khớp khi có ít nhất một hạng ghế có giá trong khoảng.
+   - Sắp xếp theo giá dùng `priceFrom`; bằng nhau thì theo giờ đi rồi `tripId`.
 6. Booking lỗi hoặc timeout (mặc định 2 giây): trả danh sách với `availability: UNKNOWN`, không lọc theo số khách, frontend không cho đặt (ADR-002 §5.2).
 7. Gợi ý khi nhập: `GET /api/stops/suggestions?query=&originStopId=` (Transport).
+
+Tham số tuỳ chọn của `/api/trips/search` (task 19):
+
+| Tham số | Ý nghĩa |
+|---|---|
+| `providerId` | Lặp lại được, tối đa 50 |
+| `category` | `COACH`, `LIMOUSINE` |
+| `departureFrom`, `departureTo` | `HH:mm`, giờ Việt Nam tại điểm đi, nửa khoảng `[from, to)`; thiếu `departureTo` = tới hết ngày |
+| `priceMin`, `priceMax` | VND, tính cả hai đầu |
+| `sort` | `DEPARTURE_ASC` (mặc định), `DEPARTURE_DESC`, `PRICE_ASC`, `PRICE_DESC`, `DURATION_ASC` |
+
+`priceMin > priceMax`, giá âm hoặc `departureFrom >= departureTo` → `422 VALIDATION_ERROR`.
 
 Tuần Base chưa có cổng nhà xe: dữ liệu mẫu được seed bằng migration ở Transport, và kho ghế được khởi tạo bằng cách gọi đúng API nội bộ §8.1 (Designer call) để không tạo đường tắt.
 
@@ -523,11 +538,14 @@ Isolation mặc định `READ COMMITTED` của PostgreSQL, kết hợp khoá tư
 
 | Method | Path | Service | Vai trò | Sprint |
 |---|---|---|---|---|
-| GET | `/api/trips/search` | transport | công khai | 1 |
+| GET | `/api/trips/search` (tham số: §8.2) | transport | công khai | 1 |
 | GET | `/api/trips/{tripId}` | transport | công khai | 1 |
 | GET | `/api/stops/suggestions` | transport | công khai | 1 |
 | CRUD | `/api/providers/**`, `/api/vehicles/**`, `/api/routes/**`, `/api/trips/**` (quản lý) | transport | provider, admin | 2 |
 | POST | `/api/trips/{tripId}/opening`, `/api/trips/{tripId}/sale-state` | transport | provider | 2 |
+| GET | `/api/users?query&role&status`, `/api/users/{userId}`, `/api/users/{userId}/audit-log` | identity | admin | 2 |
+| POST | `/api/users/{userId}/lock`, `/api/users/{userId}/unlock` | identity | admin | 2 |
+| PUT, DELETE | `/api/users/{userId}/roles/{role}` | identity | admin | 2 |
 | GET | `/api/trips/{tripId}/seats` | booking | công khai | 3 |
 | POST | `/api/holds` | booking | customer | 3 |
 | DELETE | `/api/holds/{holdId}` | booking | customer (chủ lượt giữ) | 3 |
@@ -623,6 +641,16 @@ Thực hiện ở Sprint 1 (task 15), sau khi Base có vai trò trong identity.
 
 `X-Simulator-Signature = HMAC-SHA256(secret, timestamp + "." + body)`, `X-Simulator-Timestamp`; lệch > 5 phút bị từ chối. Secret `PAYMENT_SIMULATOR_SECRET` từ biến môi trường.
 
+### 12.6. Quản lý tài khoản – Accepted
+
+Quản trị viên tìm, khoá/mở khoá tài khoản và gán vai trò ở identity-service (task 21).
+
+- Chỉ gán/gỡ được `admin` và `supporter`; `provider` và `driver` chỉ đến từ luồng duyệt hồ sơ (§12.4). Vai trò khác → `422 ROLE_NOT_GRANTABLE`. Gỡ vai trò cuối cùng thì tài khoản được giữ vai trò `customer`.
+- Không tự thao tác lên chính mình → `409 CANNOT_CHANGE_OWN_ACCOUNT`.
+- Mỗi thao tác khoá `FOR UPDATE` cả người thao tác và người bị thao tác theo thứ tự id. Người thao tác phải còn `ACTIVE` và còn vai trò `admin` trong database, nếu không → `403 FORBIDDEN`. Nhờ vậy luôn còn ít nhất một quản trị viên, kể cả khi hai người khoá nhau cùng lúc.
+- Khoá cần lý do (1–500 ký tự) và thu hồi mọi refresh token. Access token đã phát còn dùng được tối đa 15 phút, vì các service tự xác minh token; vai trò vừa gỡ cũng còn hiệu lực ở các service khác trong thời gian đó. Chuyến đang bán của nhà xe bị khoá vẫn bán bình thường.
+- `user_audit_log` ghi trong cùng transaction với thay đổi, chỉ thêm. Gọi lặp (khoá người đã khoá, gán vai trò đã có) trả `200`, không ghi nhật ký.
+
 ---
 
 ## 13. Cấu hình
@@ -647,11 +675,11 @@ Thực hiện ở Sprint 1 (task 15), sau khi Base có vai trò trong identity.
 | Sprint | Task | Phần thiết kế |
 |---|---|---|
 | Base | 9–12 | identity: đăng ký, đăng nhập, RS256/JWKS, vai trò. transport-service khung + danh mục tối thiểu + seed; booking-service khung + `TripInventory`, `TripSeat`, API khởi tạo kho và số ghế trống theo lô; tìm chuyến; gợi ý khi nhập |
-| 1 | 15–19 | Nhà xe đăng ký/duyệt; xe, sơ đồ ghế, tuyến, chuyến, giá; mở/đóng bán; lọc, sắp xếp. Mỗi nhà xe được tạo kèm một chính sách huỷ mặc định để mở bán được (Designer call); màn hình cấu hình chính sách làm ở Sprint 3 (task 31), chỉ áp dụng cho chuyến mở bán sau đó |
+| 1 | 15–21 | Nhà xe đăng ký/duyệt; xe, sơ đồ ghế, tuyến, chuyến, giá; mở/đóng bán; lọc, sắp xếp, so sánh chuyến; kiểm thử quyền và trùng lịch; quản lý tài khoản (§12.6). Mỗi nhà xe được tạo kèm một chính sách huỷ mặc định để mở bán được (Designer call); màn hình cấu hình chính sách làm ở Sprint 3 (task 31), chỉ áp dụng cho chuyến mở bán sau đó |
 | 2 | 23–29 | Sơ đồ ghế, giữ ghế, tạo đơn, simulator, thanh toán, callback, job hết hạn, Refund worker (cho tiền về muộn/trùng), mã vé, lịch sử |
 | 3 | 31–35 | Khách huỷ vé + chính sách; nhà xe xem đơn và cập nhật trạng thái chuyến; huỷ chuyến (UCBus05); thông báo; xử lý lệnh hoàn `MANUAL_REVIEW`. Trang vận hành (task 34) theo thiết kế riêng |
 
-Implementation Plan được lập riêng cho từng Sprint, sau khi tài liệu này được duyệt. Task 15 (đăng ký và duyệt nhà xe, §12.4) triển khai theo `provider-onboarding-implementation-plan.md`; task 16–17 (tuyến, điểm đón/trả, hạng ghế, loại xe, sơ đồ ghế, xe) theo `provider-catalog-implementation-plan.md`; task 18 (chuyến, lịch chạy, giá vé, mở/đóng bán) theo `trip-management-implementation-plan.md`.
+Implementation Plan được lập riêng cho từng Sprint, sau khi tài liệu này được duyệt. Task 15 (đăng ký và duyệt nhà xe, §12.4) triển khai theo `provider-onboarding-implementation-plan.md`; task 16–17 (tuyến, điểm đón/trả, hạng ghế, loại xe, sơ đồ ghế, xe) theo `provider-catalog-implementation-plan.md`; task 18 (chuyến, lịch chạy, giá vé, mở/đóng bán) theo `trip-management-implementation-plan.md`; task 19–21 (lọc và so sánh chuyến, kiểm thử, quản lý tài khoản) theo `sprint-1-day-4-implementation-plan.md`.
 
 ### 14.1. Kiểm thử trọng tâm
 

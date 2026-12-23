@@ -13,17 +13,14 @@ import com.jayway.jsonpath.JsonPath;
 import com.transportation.transport.FixedClockConfig;
 import com.transportation.transport.TestcontainersConfiguration;
 import com.transportation.transport.support.ProviderTripFixtures;
+import com.transportation.transport.support.Race;
 import com.transportation.transport.support.TestJwtConfig;
 import java.sql.Timestamp;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
-import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
-import java.util.concurrent.Future;
 import org.hamcrest.Matchers;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.RepeatedTest;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -219,26 +216,25 @@ class TripManagementTest {
 
     @Test
     void concurrentTripsForOneVehicleOnlyOneWins() throws Exception {
-        CountDownLatch start = new CountDownLatch(1);
-        ExecutorService pool = Executors.newFixedThreadPool(2);
-        List<Integer> statuses = new ArrayList<>();
-        try {
-            List<Future<Integer>> results = new ArrayList<>();
-            for (String time : List.of("08:00", "09:00")) {
-                results.add(pool.submit(() -> {
-                    start.await();
-                    return create(p.tripJson("2026-12-20", time)).andReturn().getResponse().getStatus();
-                }));
-            }
-            start.countDown();
-            for (Future<Integer> r : results) {
-                statuses.add(r.get());
-            }
-        } finally {
-            pool.shutdownNow();
-        }
+        List<Integer> statuses = Race.statuses(List.of(
+                () -> create(p.tripJson("2026-12-20", "08:00")), () -> create(p.tripJson("2026-12-20", "09:00"))));
         assertThat(statuses).containsExactlyInAnyOrder(201, 409);
         assertThat(jdbc.queryForObject("select count(*) from trip where vehicle_id = ?", Integer.class,
                 p.catalog.vehicleId)).isEqualTo(1);
+    }
+
+    /**
+     * Different departures, because the unique (vehicle, departure) constraint already covers equal ones. Repeated:
+     * without the vehicle lock a single round can still pass by luck.
+     */
+    @RepeatedTest(10)
+    void concurrentMovesToOverlappingTimesOnlyOneWins() throws Exception {
+        UUID first = created("2026-12-20", "08:00");
+        UUID second = created("2026-12-21", "08:00");
+        List<Integer> statuses = Race.statuses(List.of(
+                () -> update(first, p.bearer, p.tripJson("2026-12-22", "08:00")),
+                () -> update(second, p.bearer, p.tripJson("2026-12-22", "09:00"))));
+        assertThat(statuses).containsExactlyInAnyOrder(200, 409);
+        list(p.bearer, "2026-12-22", "2026-12-22").andExpect(jsonPath("$.totalElements").value(1));
     }
 }

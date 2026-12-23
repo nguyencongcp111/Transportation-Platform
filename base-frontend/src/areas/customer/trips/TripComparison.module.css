@@ -1,0 +1,12 @@
+/* Stays above the phone bottom navigation (64px + home indicator, see CustomerLayout). */
+.bar {
+  position: sticky;
+  bottom: calc(64px + env(safe-area-inset-bottom) + var(--mantine-spacing-xs));
+  z-index: 50;
+}
+
+@media (min-width: 48em) {
+  .bar {
+    bottom: var(--mantine-spacing-md);
+  }
+}

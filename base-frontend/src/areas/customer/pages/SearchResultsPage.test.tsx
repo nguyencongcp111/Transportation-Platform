@@ -1,8 +1,16 @@
-import { screen, waitFor } from '@testing-library/react'
+import { act, screen, waitFor, within } from '@testing-library/react'
 import { expect, it, vi } from 'vitest'
-import { problem } from '@/test/authServer'
+import { authResponse, fakeUser, problem } from '@/test/authServer'
 import { renderRoute } from '@/test/render'
-import { json, page, STOP_A, STOP_B, trip } from '@/areas/customer/trips/testData'
+import {
+  facetsOf,
+  json,
+  page,
+  PROVIDER_ID,
+  STOP_A,
+  STOP_B,
+  trip,
+} from '@/areas/customer/trips/testData'
 
 const URL = `/search?origin=${STOP_A.stopId}&destination=${STOP_B.stopId}&date=2026-12-17&passengers=2&originName=${encodeURIComponent(STOP_A.name)}&destinationName=${encodeURIComponent(STOP_B.name)}`
 
@@ -14,12 +22,31 @@ it('hiển thị kết quả từ tham số URL theo giờ Việt Nam', async ()
   expect(screen.getByText('08:00')).toBeInTheDocument()
   expect(screen.getByText('10:30')).toBeInTheDocument()
   expect(screen.getByText('Còn 12 ghế')).toBeInTheDocument()
-  expect(screen.getByText(/180\.000/)).toBeInTheDocument()
+  expect(screen.getByText(/Giá từ 180\.000/)).toBeInTheDocument()
   const searchUrl = String(
     fetchMock.mock.calls.find(([u]) => String(u).includes('/trips/search'))?.[0],
   )
   expect(searchUrl).toContain(`originStopId=${STOP_A.stopId}`)
   expect(searchUrl).toContain('passengers=2')
+})
+
+it.each([
+  ['đã đăng nhập', () => json(authResponse(fakeUser()))],
+  ['chưa đăng nhập', () => problem(401, 'INVALID_REFRESH_TOKEN')],
+])('khôi phục phiên không làm mất lượt tìm đang chạy: %s', async (_, refreshResponse) => {
+  let answerRefresh: (response: Response) => void = () => {}
+  let answerSearch: (response: Response) => void = () => {}
+  renderRoute(URL, {
+    extra: (url) => {
+      if (url.endsWith('/auth/refresh')) return new Promise((resolve) => (answerRefresh = resolve))
+      if (url.includes('/trips/search')) return new Promise((resolve) => (answerSearch = resolve))
+      return undefined
+    },
+  })
+  await screen.findByLabelText('Đang tìm chuyến')
+  await act(async () => answerRefresh(refreshResponse()))
+  await act(async () => answerSearch(json(page([trip()]))))
+  expect(await screen.findByText('Nhà xe Demo Bắc Nam')).toBeInTheDocument()
 })
 
 it('không có chuyến → trạng thái rỗng', async () => {
@@ -61,4 +88,214 @@ it('lỗi tìm chuyến chỉ hiện trên trang, không bật thêm notificatio
   })
   expect(await screen.findByRole('button', { name: 'Thử lại' })).toBeInTheDocument()
   expect(show).not.toHaveBeenCalled()
+})
+
+/** Answers every search with the same trips and remembers the search URLs. */
+function searchBackend(trips = [trip()], facets = facetsOf(trips)) {
+  const searches: URLSearchParams[] = []
+  const extra = (url: string) => {
+    if (!url.includes('/trips/search')) return undefined
+    searches.push(new URLSearchParams(url.split('?')[1]))
+    return json(page(trips, true, 0, facets))
+  }
+  return { searches, extra }
+}
+
+it('chọn nhà xe gọi lại API và ghi vào URL', async () => {
+  const { searches, extra } = searchBackend()
+  const { user, router } = renderRoute(URL, { extra })
+  await user.click(await screen.findByLabelText('Nhà xe Demo Bắc Nam (1)'))
+  await waitFor(() => expect(searches.at(-1)?.getAll('providerId')).toEqual([PROVIDER_ID]))
+  const params = new URLSearchParams(router.state.location.search)
+  expect(params.get('provider')).toBe(PROVIDER_ID)
+  expect(params.get('origin')).toBe(STOP_A.stopId)
+})
+
+it('mở lại từ URL thì áp dụng ngay bộ lọc', async () => {
+  const { searches, extra } = searchBackend()
+  renderRoute(`${URL}&category=LIMOUSINE&sort=PRICE_ASC`, { extra })
+  expect(await screen.findByLabelText('Loại xe')).toHaveValue('LIMOUSINE')
+  expect(searches[0].get('category')).toBe('LIMOUSINE')
+  expect(searches[0].get('sort')).toBe('PRICE_ASC')
+})
+
+it('khung giờ và sắp xếp gửi đúng tham số', async () => {
+  const { searches, extra } = searchBackend()
+  const { user } = renderRoute(URL, { extra })
+  await user.selectOptions(await screen.findByLabelText('Giờ đi'), 'morning')
+  await user.selectOptions(screen.getByLabelText('Sắp xếp'), 'PRICE_ASC')
+  await waitFor(() => expect(searches.at(-1)?.get('sort')).toBe('PRICE_ASC'))
+  expect(searches.at(-1)?.get('departureFrom')).toBe('06:00')
+  expect(searches.at(-1)?.get('departureTo')).toBe('12:00')
+})
+
+it('khoảng giá chỉ áp dụng khi rời ô, không gọi API theo từng phím', async () => {
+  const { searches, extra } = searchBackend()
+  const { user } = renderRoute(URL, { extra })
+  await user.type(await screen.findByLabelText('Giá đến'), '300000')
+  expect(searches).toHaveLength(1)
+  // Leaving the field by ticking a provider must keep both changes.
+  await user.click(screen.getByLabelText('Nhà xe Demo Bắc Nam (1)'))
+  await waitFor(() => expect(searches.at(-1)?.get('providerId')).toBe(PROVIDER_ID))
+  expect(searches.at(-1)?.get('priceMax')).toBe('300000')
+})
+
+it('giá từ lớn hơn giá đến thì báo lỗi và không gọi API', async () => {
+  const { searches, extra } = searchBackend()
+  const { user } = renderRoute(URL, { extra })
+  await user.type(await screen.findByLabelText('Giá đến'), '100000')
+  await user.clear(screen.getByLabelText('Giá từ'))
+  await user.type(screen.getByLabelText('Giá từ'), '200000{Enter}')
+  expect(await screen.findByText('Giá từ không được lớn hơn giá đến.')).toBeInTheDocument()
+  expect(searches.some((s) => s.has('priceMin'))).toBe(false)
+})
+
+it('bộ lọc loại hết chuyến thì cho xoá bộ lọc', async () => {
+  const { searches, extra } = searchBackend([], facetsOf([trip(), trip(), trip()]))
+  const { user } = renderRoute(`${URL}&category=LIMOUSINE&sort=PRICE_ASC`, { extra })
+  expect(await screen.findByText('Không có chuyến khớp bộ lọc')).toBeInTheDocument()
+  await user.click(screen.getAllByRole('button', { name: 'Xoá bộ lọc' })[0])
+  await waitFor(() => expect(searches.at(-1)?.has('category')).toBe(false))
+  // Clearing the filters keeps the chosen order.
+  expect(searches.at(-1)?.get('sort')).toBe('PRICE_ASC')
+})
+
+const limousine = trip({
+  tripId: '22222222-2222-2222-2222-222222222222',
+  providerId: '00000000-0000-0000-0000-00000000a002',
+  providerName: 'Limousine Hà Thành',
+  vehicleTypeName: 'Limousine 9 chỗ',
+  vehicleCategory: 'LIMOUSINE',
+  departureTime: '2026-12-17T02:00:00Z',
+  durationMinutes: 120,
+  priceFrom: 320000,
+  seatClasses: [
+    { seatClassId: 'l1', name: 'Ghế limousine', amenities: 'Sạc USB, nước uống', price: 320000 },
+  ],
+})
+const compareBox = (name: string) => screen.getByRole('checkbox', { name: `So sánh ${name}` })
+
+it('thẻ chuyến hiện hạng ghế, giá và tiện ích limousine', async () => {
+  renderRoute(URL, searchBackend([limousine]))
+  expect(await screen.findByText('Limousine 9 chỗ')).toBeInTheDocument()
+  expect(screen.getByText(/Ghế limousine: 320\.000/)).toBeInTheDocument()
+  expect(screen.getByText('Tiện ích: Sạc USB, nước uống')).toBeInTheDocument()
+})
+
+it('so sánh hai chuyến cạnh nhau', async () => {
+  const { user } = renderRoute(URL, searchBackend([trip(), limousine]))
+  await screen.findByText('Limousine 9 chỗ')
+  await user.click(compareBox('Nhà xe Demo Bắc Nam 08:00'))
+  expect(screen.getByText('Đã chọn 1 chuyến')).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'So sánh' })).toBeDisabled()
+  await user.click(compareBox('Limousine Hà Thành 09:00'))
+  await user.click(screen.getByRole('button', { name: 'So sánh' }))
+  const dialog = within(await screen.findByRole('dialog', { name: 'So sánh chuyến' }))
+  expect(dialog.getByRole('columnheader', { name: /Nhà xe Demo Bắc Nam/ })).toBeInTheDocument()
+  expect(dialog.getByRole('columnheader', { name: /Limousine Hà Thành/ })).toBeInTheDocument()
+  expect(dialog.getByText('Rẻ nhất').closest('td')).toHaveTextContent('180.000')
+  expect(dialog.getByText('Nhanh nhất').closest('td')).toHaveTextContent('2 giờ')
+  expect(dialog.getAllByRole('link', { name: /Xem chi tiết/ })).toHaveLength(2)
+})
+
+it('chỉ chọn tối đa ba chuyến', async () => {
+  const trips = ['01', '02', '03', '04'].map((hour) =>
+    trip({ tripId: hour, departureTime: `2026-12-17T${hour}:00:00Z` }),
+  )
+  const { user } = renderRoute(URL, searchBackend(trips))
+  await screen.findByText('08:00')
+  for (const time of ['08:00', '09:00', '10:00'])
+    await user.click(compareBox(`Nhà xe Demo Bắc Nam ${time}`))
+  expect(compareBox('Nhà xe Demo Bắc Nam 11:00')).toBeDisabled()
+  await user.click(compareBox('Nhà xe Demo Bắc Nam 08:00'))
+  expect(compareBox('Nhà xe Demo Bắc Nam 11:00')).toBeEnabled()
+})
+
+it('đổi bộ lọc vẫn giữ chuyến đã chọn, đổi điều kiện tìm thì bỏ', async () => {
+  const { searches, extra } = searchBackend([trip(), limousine])
+  const { user, router } = renderRoute(URL, { extra })
+  await screen.findByText('Limousine 9 chỗ')
+  await user.click(compareBox('Limousine Hà Thành 09:00'))
+  await user.selectOptions(screen.getByLabelText('Sắp xếp'), 'PRICE_ASC')
+  await waitFor(() => expect(searches.at(-1)?.get('sort')).toBe('PRICE_ASC'))
+  expect(screen.getByText('Đã chọn 1 chuyến')).toBeInTheDocument()
+  await act(() => router.navigate(URL.replace('2026-12-17', '2026-12-18')))
+  await waitFor(() => expect(screen.queryByText('Đã chọn 1 chuyến')).not.toBeInTheDocument())
+})
+
+it('vừa xoá bộ lọc thì chờ kết quả, không báo nhầm là ngày đó hết chuyến', async () => {
+  const all = [trip(), limousine]
+  let answer = () => {}
+  const { user } = renderRoute(`${URL}&category=COACH`, {
+    extra: (url) => {
+      if (!url.includes('/trips/search')) return undefined
+      if (url.includes('category=')) return json(page([], true, 0, facetsOf(all)))
+      return new Promise<Response>((resolve) => {
+        answer = () => resolve(json(page(all)))
+      })
+    },
+  })
+  await user.click(
+    within((await screen.findByText('Không có chuyến khớp bộ lọc')).parentElement!).getByRole(
+      'button',
+      { name: 'Xoá bộ lọc' },
+    ),
+  )
+  expect(await screen.findByLabelText('Đang tìm chuyến')).toBeInTheDocument()
+  expect(screen.queryByText('Không có chuyến phù hợp')).not.toBeInTheDocument()
+  act(() => answer())
+  expect(await screen.findByText('Limousine 9 chỗ')).toBeInTheDocument()
+})
+
+it('xem chi tiết từ bảng so sánh rồi quay lại vẫn còn các chuyến đã chọn', async () => {
+  const { user, router } = renderRoute(URL, searchBackend([trip(), limousine]))
+  await screen.findByText('Limousine 9 chỗ')
+  await user.click(compareBox('Nhà xe Demo Bắc Nam 08:00'))
+  await user.click(compareBox('Limousine Hà Thành 09:00'))
+  await user.click(screen.getByRole('button', { name: 'So sánh' }))
+  const dialog = within(await screen.findByRole('dialog', { name: 'So sánh chuyến' }))
+  await user.click(dialog.getByRole('link', { name: /Xem chi tiết Limousine/ }))
+  await waitFor(() => expect(router.state.location.pathname).toMatch(/^\/trips\//))
+  await act(() => router.navigate(-1))
+  expect(await screen.findByText('Đã chọn 2 chuyến')).toBeInTheDocument()
+  expect(compareBox('Limousine Hà Thành 09:00')).toBeChecked()
+  // Another search forgets them for good, also when going back to the first one.
+  await act(() => router.navigate(URL.replace('2026-12-17', '2026-12-18')))
+  await waitFor(() => expect(screen.queryByText('Đã chọn 2 chuyến')).not.toBeInTheDocument())
+  await act(() => router.navigate(-1))
+  await screen.findByText('Limousine 9 chỗ')
+  expect(screen.queryByText('Đã chọn 2 chuyến')).not.toBeInTheDocument()
+})
+
+it('bỏ từng chuyến khỏi bảng so sánh', async () => {
+  const { user } = renderRoute(URL, searchBackend([trip(), limousine]))
+  await screen.findByText('Limousine 9 chỗ')
+  await user.click(compareBox('Nhà xe Demo Bắc Nam 08:00'))
+  await user.click(compareBox('Limousine Hà Thành 09:00'))
+  await user.click(screen.getByRole('button', { name: 'So sánh' }))
+  await user.click(await screen.findByRole('button', { name: 'Bỏ Limousine Hà Thành 09:00' }))
+  // One trip is not a comparison: the dialog closes, and does not pop up again with the next choice.
+  await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+  expect(screen.getByText('Đã chọn 1 chuyến')).toBeInTheDocument()
+  await user.click(compareBox('Limousine Hà Thành 09:00'))
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+})
+
+it('bảng so sánh dùng số ghế mới nhất', async () => {
+  let seats = 12
+  const { user } = renderRoute(URL, {
+    extra: (url) =>
+      url.includes('/trips/search')
+        ? json(page([trip({ availableSeats: seats }), limousine]))
+        : undefined,
+  })
+  await screen.findByText('Limousine 9 chỗ')
+  await user.click(compareBox('Nhà xe Demo Bắc Nam 08:00'))
+  await user.click(compareBox('Limousine Hà Thành 09:00'))
+  seats = 3
+  await user.selectOptions(screen.getByLabelText('Sắp xếp'), 'PRICE_ASC')
+  await screen.findByText('Còn 3 ghế')
+  await user.click(screen.getByRole('button', { name: 'So sánh' }))
+  const dialog = within(await screen.findByRole('dialog', { name: 'So sánh chuyến' }))
+  expect(dialog.getByRole('cell', { name: '3' })).toBeInTheDocument()
 })

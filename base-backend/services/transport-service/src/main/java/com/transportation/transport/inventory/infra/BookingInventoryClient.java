@@ -20,8 +20,6 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.HttpClientErrorException;
-import org.springframework.web.client.HttpServerErrorException;
-import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 
@@ -85,8 +83,8 @@ public class BookingInventoryClient {
         } catch (HttpClientErrorException.Conflict e) {
             throw new ApiException(HttpStatus.CONFLICT, TripErrorCodes.TRIP_INVENTORY_CANCELLED,
                     "The trip inventory was cancelled and cannot be opened again.");
-        } catch (ResourceAccessException | HttpServerErrorException e) {
-            throw new BookingUnavailableException("booking-service unavailable while initializing inventory", e);
+        } catch (RestClientException e) {
+            throw unavailable("initializing inventory", e);
         }
     }
 
@@ -98,8 +96,8 @@ public class BookingInventoryClient {
         } catch (HttpClientErrorException.Conflict e) {
             throw new ApiException(HttpStatus.CONFLICT, TripErrorCodes.TRIP_INVENTORY_CANCELLED,
                     "The trip inventory was cancelled; its sale state cannot change.");
-        } catch (ResourceAccessException | HttpServerErrorException e) {
-            throw new BookingUnavailableException("booking-service unavailable while changing the sale state", e);
+        } catch (RestClientException e) {
+            throw unavailable("changing the sale state", e);
         }
     }
 
@@ -116,16 +114,20 @@ public class BookingInventoryClient {
                     response.items().forEach(i -> result.put(i.tripId(),
                             new Availability(i.inventoryStatus(), i.availableSeats())));
                 }
-            } catch (HttpClientErrorException e) {
-                // Our request was rejected (wrong internal token, contract mismatch): a misconfiguration worth an
-                // ERROR, but the public search still lists trips without seat counts.
-                log.error("booking-service rejected the availability request with {}", e.getStatusCode());
-                throw new BookingUnavailableException("booking-service rejected the availability request", e);
             } catch (RestClientException e) {
-                // Connection refused, timeout, 5xx or an unreadable body: availability is unknown.
-                throw new BookingUnavailableException("booking-service unavailable while reading availability", e);
+                // Availability is unknown; the public search still lists the trips without seat counts.
+                throw unavailable("reading availability", e);
             }
         }
         return result;
+    }
+
+    /** Connection refused, timeout, 5xx, an unreadable body, or a 4xx: whether booking-service acted is unknown. */
+    private static BookingUnavailableException unavailable(String action, RestClientException e) {
+        if (e instanceof HttpClientErrorException rejected) {
+            // Our request was rejected (wrong internal token, contract mismatch): a misconfiguration.
+            log.error("booking-service rejected {} with {}", action, rejected.getStatusCode());
+        }
+        return new BookingUnavailableException("booking-service unavailable while " + action, e);
     }
 }
