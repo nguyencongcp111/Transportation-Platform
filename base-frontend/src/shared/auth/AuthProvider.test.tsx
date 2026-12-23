@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, renderHook, waitFor } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { afterEach, expect, it, vi } from 'vitest'
-import { callsTo, fakeUser, problem, stubAuthServer } from '@/test/authServer'
+import { authResponse, callsTo, fakeUser, problem, stubAuthServer } from '@/test/authServer'
 import { AuthProvider } from './AuthProvider'
 import { getAccessToken } from './tokenStore'
 import { useAuth } from './useAuth'
@@ -73,6 +73,34 @@ it('đăng xuất xoá phiên cục bộ kể cả khi mạng lỗi', async () =
   expect(result.current.status).toBe('anonymous')
   expect(getAccessToken()).toBeNull()
   expect(callsTo(fetchMock, '/auth/logout')).toHaveLength(1)
+})
+
+it('xoá dữ liệu đã tải khi đăng xuất hoặc đổi người dùng', async () => {
+  const next = authResponse(fakeUser(['customer'], { id: 'b' }))
+  stubAuthServer({
+    user: fakeUser(['customer'], { id: 'a' }),
+    extra: (url) =>
+      url.endsWith('/auth/login')
+        ? new Response(JSON.stringify(next), { headers: { 'Content-Type': 'application/json' } })
+        : undefined,
+  })
+  const client = new QueryClient()
+  const { result } = renderHook(() => useAuth(), {
+    wrapper: ({ children }: { children: ReactNode }) => (
+      <QueryClientProvider client={client}>
+        <AuthProvider>{children}</AuthProvider>
+      </QueryClientProvider>
+    ),
+  })
+  await waitFor(() => expect(result.current.user?.id).toBe('a'))
+
+  client.setQueryData(['private'], 'của a')
+  await act(() => result.current.login('b@mail.com', 'Secret123'))
+  expect(client.getQueryData(['private'])).toBeUndefined()
+
+  client.setQueryData(['private'], 'của b')
+  await act(() => result.current.logout())
+  expect(client.getQueryData(['private'])).toBeUndefined()
 })
 
 it('vai trò lạ từ server bị bỏ qua', async () => {

@@ -1,6 +1,6 @@
 import { act, screen, waitFor, within } from '@testing-library/react'
 import { expect, it, vi } from 'vitest'
-import { problem } from '@/test/authServer'
+import { authResponse, fakeUser, problem } from '@/test/authServer'
 import { renderRoute } from '@/test/render'
 import {
   facetsOf,
@@ -28,6 +28,25 @@ it('hiển thị kết quả từ tham số URL theo giờ Việt Nam', async ()
   )
   expect(searchUrl).toContain(`originStopId=${STOP_A.stopId}`)
   expect(searchUrl).toContain('passengers=2')
+})
+
+it.each([
+  ['đã đăng nhập', () => json(authResponse(fakeUser()))],
+  ['chưa đăng nhập', () => problem(401, 'INVALID_REFRESH_TOKEN')],
+])('khôi phục phiên không làm mất lượt tìm đang chạy: %s', async (_, refreshResponse) => {
+  let answerRefresh: (response: Response) => void = () => {}
+  let answerSearch: (response: Response) => void = () => {}
+  renderRoute(URL, {
+    extra: (url) => {
+      if (url.endsWith('/auth/refresh')) return new Promise((resolve) => (answerRefresh = resolve))
+      if (url.includes('/trips/search')) return new Promise((resolve) => (answerSearch = resolve))
+      return undefined
+    },
+  })
+  await screen.findByLabelText('Đang tìm chuyến')
+  await act(async () => answerRefresh(refreshResponse()))
+  await act(async () => answerSearch(json(page([trip()]))))
+  expect(await screen.findByText('Nhà xe Demo Bắc Nam')).toBeInTheDocument()
 })
 
 it('không có chuyến → trạng thái rỗng', async () => {

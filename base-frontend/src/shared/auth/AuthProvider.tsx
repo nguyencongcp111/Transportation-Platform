@@ -19,26 +19,32 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // Cached API data belongs to the user who fetched it: never show it to the next one.
   const cacheOwner = useRef<string | null>(null)
 
-  const applySession = useCallback(
-    (response: { accessToken: string; user: AuthUser }) => {
-      if (cacheOwner.current !== response.user.id) {
-        queryClient.clear()
-        cacheOwner.current = response.user.id
-      }
-      setAccessToken(response.accessToken)
-      setUserState(response.user)
-      setStatus('authenticated')
+  // Clearing also cancels running requests, and a page waiting for one would load forever. So the
+  // cache is kept when nobody was signed in: it then holds public data only.
+  const changeCacheOwner = useCallback(
+    (userId: string | null) => {
+      if (cacheOwner.current !== null && cacheOwner.current !== userId) queryClient.clear()
+      cacheOwner.current = userId
     },
     [queryClient],
   )
 
+  const applySession = useCallback(
+    (response: { accessToken: string; user: AuthUser }) => {
+      changeCacheOwner(response.user.id)
+      setAccessToken(response.accessToken)
+      setUserState(response.user)
+      setStatus('authenticated')
+    },
+    [changeCacheOwner],
+  )
+
   const clearSession = useCallback(() => {
-    queryClient.clear()
-    cacheOwner.current = null
+    changeCacheOwner(null)
     setAccessToken(null)
     setUserState(null)
     setStatus('anonymous')
-  }, [queryClient])
+  }, [changeCacheOwner])
 
   useEffect(() => {
     setAccessTokenGetter(getAccessToken)
