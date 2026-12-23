@@ -137,6 +137,17 @@ export function useFleetActions() {
       },
       [queryClient, refresh],
     ),
+    renameSeat: useCallback(
+      async (layoutId: string, seatCode: string, newSeatCode: string) => {
+        const saved = await apiFetch<SeatLayout>(
+          `${ME}/seat-layouts/${encodeURIComponent(layoutId)}/seat-name`,
+          { method: 'PUT', body: { seatCode, newSeatCode } },
+        )
+        queryClient.setQueryData(['provider', 'seat-layout', layoutId], saved)
+        return saved
+      },
+      [queryClient],
+    ),
     saveVehicle: useCallback(
       async (id: string | null, input: VehicleInput) => {
         const saved = await apiFetch<Vehicle>(
