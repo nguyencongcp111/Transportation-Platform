@@ -372,7 +372,7 @@ cd base-backend
 node scripts/sprint1-smoke.mjs
 ```
 
-Mỗi bước in `PASS` hoặc `FAIL`; có bước lỗi thì mã thoát là 1. Mỗi lần chạy tạo một nhà xe thử (`smoke-…@demo.local`) và để lại trong database, chuyến thử được đóng bán ở bước cuối. Script chỉ chạy với `localhost`; đổi cổng bằng biến `SMOKE_BASE_URL`.
+Mỗi bước in `PASS` hoặc `FAIL`; có bước lỗi thì mã thoát là 1. Mỗi lần chạy tạo một nhà xe thử (`smoke-…@demo.local`) và một điểm dừng thử rồi để lại trong database, chuyến thử được đóng bán ở bước cuối. Script chỉ chạy với `localhost`; đổi cổng bằng biến `SMOKE_BASE_URL`.
 
 CI: `.github/workflows/backend.yml` chạy `./mvnw -B clean verify` khi `base-backend/**` thay đổi; `.github/workflows/frontend.yml` chạy `npm ci` và `npm run verify` khi `base-frontend/**` thay đổi.
 
