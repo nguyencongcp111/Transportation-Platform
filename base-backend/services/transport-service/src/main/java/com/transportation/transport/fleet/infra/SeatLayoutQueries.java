@@ -52,7 +52,8 @@ public class SeatLayoutQueries {
 
     public List<SeatLayoutSummary> list(UUID providerId) {
         return jdbc.query("""
-                select l.id, l.name, count(s.id) as seat_count,
+                select l.id, l.name, count(s.id) as seat_count, coalesce(max(s.deck), 0) as decks,
+                       coalesce(max(s.row_no), 0) as max_row, coalesce(max(s.col_no), 0) as max_col,
                        coalesce(string_agg(distinct sc.name, '|' order by sc.name), '') as class_names
                 from vehicle_layout l
                 left join seat s on s.layout_id = l.id
@@ -60,7 +61,8 @@ public class SeatLayoutQueries {
                 where l.provider_id = :p
                 group by l.id, l.name order by l.name, l.id""", new MapSqlParameterSource("p", providerId),
                 (rs, i) -> new SeatLayoutSummary(rs.getObject("id", UUID.class), rs.getString("name"),
-                        rs.getInt("seat_count"), rs.getString("class_names").isEmpty() ? List.of()
+                        rs.getInt("seat_count"), rs.getInt("decks"), rs.getInt("max_row"), rs.getInt("max_col"),
+                        rs.getString("class_names").isEmpty() ? List.of()
                                 : Arrays.asList(rs.getString("class_names").split("\\|"))));
     }
 
@@ -81,6 +83,11 @@ public class SeatLayoutQueries {
     public void assign(UUID layoutId, String seatCode, UUID seatClassId) {
         jdbc.update("update seat set seat_class_id = :class where layout_id = :layout and seat_code = :code",
                 new MapSqlParameterSource("class", seatClassId).addValue("layout", layoutId).addValue("code", seatCode));
+    }
+
+    public void rename(UUID layoutId, String seatCode, String newSeatCode) {
+        jdbc.update("update seat set seat_code = :new where layout_id = :layout and seat_code = :code",
+                new MapSqlParameterSource("new", newSeatCode).addValue("layout", layoutId).addValue("code", seatCode));
     }
 
     public void touch(UUID layoutId, Instant now) {

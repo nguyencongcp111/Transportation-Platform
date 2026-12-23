@@ -73,6 +73,9 @@ class SeatLayoutTest {
                 .andExpect(jsonPath("$.seats[18].seatClassName").value("VIP"));
         mvc.perform(get("/api/providers/me/seat-layouts").header("Authorization", provider.bearer()))
                 .andExpect(jsonPath("$[0].seatCount").value(36))
+                .andExpect(jsonPath("$[0].decks").value(2))
+                .andExpect(jsonPath("$[0].rows").value(6))
+                .andExpect(jsonPath("$[0].cols").value(3))
                 .andExpect(jsonPath("$[0].seatClassNames", Matchers.containsInAnyOrder("Thường", "VIP")));
     }
 

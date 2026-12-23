@@ -100,7 +100,12 @@ class EndpointAccessTest {
             new Endpoint(Access.PROVIDER, "GET", "/api/providers/me/seat-layouts"),
             new Endpoint(Access.PROVIDER, "POST", "/api/providers/me/seat-layouts",
                     "{\"name\":\"Sơ đồ\",\"templateCode\":\"SLEEPER_36\",\"defaultSeatClassId\":\"%s\"}".formatted(ID)),
+            new Endpoint(Access.PROVIDER, "POST", "/api/providers/me/seat-layouts/custom",
+                    ("{\"name\":\"Sơ đồ\",\"rows\":1,\"cols\":1,\"seatCount\":1,\"defaultSeatClassId\":\"%s\","
+                            + "\"seats\":[{\"seatCode\":\"A01\",\"row\":1,\"col\":1}]}").formatted(ID)),
             new Endpoint(Access.PROVIDER, "GET", "/api/providers/me/seat-layouts/{layoutId}"),
+            new Endpoint(Access.PROVIDER, "PUT", "/api/providers/me/seat-layouts/{layoutId}/seat-name",
+                    "{\"seatCode\":\"A01\",\"newSeatCode\":\"VIP 01\"}"),
             new Endpoint(Access.PROVIDER, "PUT", "/api/providers/me/seat-layouts/{layoutId}/seat-classes",
                     "{\"assignments\":[{\"seatCode\":\"A01\",\"seatClassId\":\"%s\"}]}".formatted(ID)),
             new Endpoint(Access.PROVIDER, "GET", "/api/providers/me/vehicle-types"),

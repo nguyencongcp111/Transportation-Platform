@@ -37,6 +37,9 @@ export type SeatLayoutSummary = {
   layoutId: string
   name: string
   seatCount: number
+  decks: number
+  rows: number
+  cols: number
   seatClassNames: string[]
 }
 
