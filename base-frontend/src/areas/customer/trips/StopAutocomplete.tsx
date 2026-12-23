@@ -1,6 +1,7 @@
-import { Select } from '@mantine/core'
+import { Select, Stack, Text } from '@mantine/core'
 import { useDebouncedValue } from '@mantine/hooks'
 import { useMemo, useState } from 'react'
+import { placeOf } from '@/shared/lib/address'
 import { useStopSuggestions } from './api'
 import type { StopSuggestion } from './types'
 
@@ -36,6 +37,20 @@ export function StopAutocomplete({ label, value, onChange, originStopId, error }
       searchValue={search}
       onSearchChange={setSearch}
       data={options.map((s) => ({ value: s.stopId, label: s.name }))}
+      renderOption={({ option }) => {
+        const stop = options.find((s) => s.stopId === option.value)
+        const place = stop ? placeOf(stop) : ''
+        return (
+          <Stack gap={0}>
+            <Text size="sm">{option.label}</Text>
+            {place && (
+              <Text size="xs" c="dimmed">
+                {place}
+              </Text>
+            )}
+          </Stack>
+        )
+      }}
       // The server already filtered by the typed text.
       filter={({ options: items }) => items}
       nothingFoundMessage={isFetching ? 'Đang tìm…' : 'Không có điểm phù hợp'}

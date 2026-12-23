@@ -91,7 +91,8 @@ class EndpointAccessTest {
             new Endpoint(Access.ADMIN, "POST", "/api/providers/{providerId}/reject",
                     "{\"reason\":\"Thiếu giấy tờ\",\"expectedVersion\":0}"),
 
-            new Endpoint(Access.PROVIDER, "POST", "/api/stops", "{\"name\":\"Bến\",\"province\":\"Hà Nội\"}"),
+            new Endpoint(Access.PROVIDER, "POST", "/api/stops",
+                    "{\"name\":\"Bến\",\"ward\":\"P. Từ Liêm\",\"province\":\"Hà Nội\"}"),
             new Endpoint(Access.PROVIDER, "GET", "/api/providers/me/seat-classes"),
             new Endpoint(Access.PROVIDER, "POST", "/api/providers/me/seat-classes", SEAT_CLASS),
             new Endpoint(Access.PROVIDER, "PUT", "/api/providers/me/seat-classes/{seatClassId}", SEAT_CLASS),

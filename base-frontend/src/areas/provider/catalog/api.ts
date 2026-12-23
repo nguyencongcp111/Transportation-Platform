@@ -55,5 +55,5 @@ export function useSetRouteStatus() {
 export const searchStops = (query: string) =>
   apiFetch<Stop[]>(`/stops/suggestions?${new URLSearchParams({ query })}`)
 
-export const createStop = (input: { name: string; province: string }) =>
+export const createStop = (input: { name: string; ward: string; province: string }) =>
   apiFetch<Stop>('/stops', { method: 'POST', body: input })

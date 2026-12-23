@@ -1,6 +1,6 @@
 export type ResourceStatus = 'ACTIVE' | 'INACTIVE'
 
-export type Stop = { stopId: string; name: string; province: string | null }
+export type Stop = { stopId: string; name: string; ward: string | null; province: string | null }
 
 export type RouteStop = {
   stopId: string

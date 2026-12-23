@@ -29,6 +29,18 @@ INSERT INTO stop (id, name, name_normalized, province, address, created_at, upda
     ('00000000-0000-0000-0000-00000000b008', 'Ngã ba Phủ Lý',             'nga ba phu ly',             'Hà Nam',    NULL, now(), now())
 ON CONFLICT DO NOTHING;
 
+-- Also reaches databases seeded before stops had a ward.
+UPDATE stop s SET ward = w.ward FROM (VALUES
+    ('00000000-0000-0000-0000-00000000b001'::uuid, 'P. Từ Liêm'),
+    ('00000000-0000-0000-0000-00000000b002'::uuid, 'P. Hoàng Mai'),
+    ('00000000-0000-0000-0000-00000000b003'::uuid, 'P. Hoàng Liệt'),
+    ('00000000-0000-0000-0000-00000000b004'::uuid, 'P. Lê Chân'),
+    ('00000000-0000-0000-0000-00000000b005'::uuid, 'P. Gia Viên'),
+    ('00000000-0000-0000-0000-00000000b006'::uuid, 'P. Hoa Lư'),
+    ('00000000-0000-0000-0000-00000000b007'::uuid, 'P. Hàm Rồng'),
+    ('00000000-0000-0000-0000-00000000b008'::uuid, 'P. Phủ Lý')) AS w(id, ward)
+WHERE s.id = w.id AND s.ward IS NULL;
+
 INSERT INTO route (id, provider_id, name, status, created_at, updated_at) VALUES
     ('00000000-0000-0000-0000-00000000c001', '00000000-0000-0000-0000-00000000d001', 'Hà Nội - Hải Phòng',              'ACTIVE', now(), now()),
     ('00000000-0000-0000-0000-00000000c002', '00000000-0000-0000-0000-00000000d002', 'Hà Nội - Ninh Bình - Thanh Hoá',  'ACTIVE', now(), now()),

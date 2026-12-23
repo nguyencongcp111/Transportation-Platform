@@ -12,11 +12,22 @@ export const problemJson = (status: number, code: string) =>
 export const ROUTE_ID = '00000000-0000-0000-0000-00000000c101'
 
 export const stops: Stop[] = [
-  { stopId: '00000000-0000-0000-0000-0000000000b1', name: 'Bến xe Mỹ Đình', province: 'Hà Nội' },
-  { stopId: '00000000-0000-0000-0000-0000000000b2', name: 'Ngã ba Phủ Lý', province: 'Hà Nam' },
+  {
+    stopId: '00000000-0000-0000-0000-0000000000b1',
+    name: 'Bến xe Mỹ Đình',
+    ward: 'P. Từ Liêm',
+    province: 'Hà Nội',
+  },
+  {
+    stopId: '00000000-0000-0000-0000-0000000000b2',
+    name: 'Ngã ba Phủ Lý',
+    ward: 'P. Phủ Lý',
+    province: 'Hà Nam',
+  },
   {
     stopId: '00000000-0000-0000-0000-0000000000b3',
     name: 'Bến xe Ninh Bình',
+    ward: 'P. Hoa Lư',
     province: 'Ninh Bình',
   },
 ]

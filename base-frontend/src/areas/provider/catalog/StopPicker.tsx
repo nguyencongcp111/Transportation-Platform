@@ -1,5 +1,6 @@
 import { Alert, Button, Card, Group, Stack, Text, TextInput } from '@mantine/core'
 import { useEffect, useState } from 'react'
+import { placeOf } from '@/shared/lib/address'
 import { createStop, searchStops } from './api'
 import { catalogErrorMessage } from './catalogErrors'
 import type { Stop } from './types'
@@ -15,7 +16,7 @@ export function StopPicker({
   const [query, setQuery] = useState('')
   const [results, setResults] = useState<Stop[]>([])
   const [creating, setCreating] = useState(false)
-  const [newStop, setNewStop] = useState({ name: '', province: '' })
+  const [newStop, setNewStop] = useState({ name: '', ward: '', province: '' })
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
@@ -35,14 +36,19 @@ export function StopPicker({
 
   async function create() {
     setError(null)
-    if (!newStop.name.trim() || !newStop.province.trim()) {
-      setError('Nhập tên và tỉnh/thành của điểm dừng.')
+    const input = {
+      name: newStop.name.trim(),
+      ward: newStop.ward.trim(),
+      province: newStop.province.trim(),
+    }
+    if (!input.name || !input.ward || !input.province) {
+      setError('Nhập tên, phường/xã và tỉnh/thành của điểm dừng.')
       return
     }
     try {
-      onPick(await createStop({ name: newStop.name.trim(), province: newStop.province.trim() }))
+      onPick(await createStop(input))
       setCreating(false)
-      setNewStop({ name: '', province: '' })
+      setNewStop({ name: '', ward: '', province: '' })
     } catch (e) {
       setError(catalogErrorMessage(e))
     }
@@ -60,10 +66,7 @@ export function StopPicker({
         />
         {shown.map((stop) => (
           <Group key={stop.stopId} justify="space-between">
-            <Text size="sm">
-              {stop.name}
-              {stop.province && ` · ${stop.province}`}
-            </Text>
+            <Text size="sm">{[stop.name, placeOf(stop)].filter(Boolean).join(' · ')}</Text>
             <Button
               size="xs"
               variant="light"
@@ -83,6 +86,15 @@ export function StopPicker({
               onChange={(e) => {
                 const name = e.currentTarget.value
                 setNewStop((s) => ({ ...s, name }))
+              }}
+            />
+            <TextInput
+              label="Phường/Xã"
+              placeholder="Ví dụ: P. Hoàng Mai"
+              value={newStop.ward}
+              onChange={(e) => {
+                const ward = e.currentTarget.value
+                setNewStop((s) => ({ ...s, ward }))
               }}
             />
             <TextInput
