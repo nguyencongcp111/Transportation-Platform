@@ -5,6 +5,7 @@ export type Stop = { stopId: string; name: string; ward: string | null; province
 export type RouteStop = {
   stopId: string
   name: string
+  ward: string | null
   province: string | null
   stopSeq: number
   offsetMin: number
@@ -28,6 +29,9 @@ export type RouteSummary = {
   stopCount: number
   firstStopName: string | null
   lastStopName: string | null
+  /** "address, ward, province", without the parts the stop lacks. */
+  firstStopAddress: string | null
+  lastStopAddress: string | null
 }
 
 export type RouteStopInput = {

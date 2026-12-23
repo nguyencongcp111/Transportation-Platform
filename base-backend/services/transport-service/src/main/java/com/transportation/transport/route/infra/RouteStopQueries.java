@@ -28,12 +28,13 @@ public class RouteStopQueries {
 
     public List<RouteResponse.Stop> stops(UUID routeId) {
         return jdbc.query("""
-                select rs.stop_id, s.name, s.province, rs.stop_seq, rs.offset_min, rs.is_pickup, rs.is_dropoff
+                select rs.stop_id, s.name, s.ward, s.province, rs.stop_seq, rs.offset_min, rs.is_pickup,
+                       rs.is_dropoff
                 from route_stop rs join stop s on s.id = rs.stop_id
                 where rs.route_id = ? order by rs.stop_seq""",
                 (rs, i) -> new RouteResponse.Stop(rs.getObject("stop_id", UUID.class), rs.getString("name"),
-                        rs.getString("province"), rs.getInt("stop_seq"), rs.getInt("offset_min"),
-                        rs.getBoolean("is_pickup"), rs.getBoolean("is_dropoff")), routeId);
+                        rs.getString("ward"), rs.getString("province"), rs.getInt("stop_seq"),
+                        rs.getInt("offset_min"), rs.getBoolean("is_pickup"), rs.getBoolean("is_dropoff")), routeId);
     }
 
     /** Deletes the old list and inserts the new one, stop_seq = 1..n; the caller holds the route lock. */
@@ -53,14 +54,21 @@ public class RouteStopQueries {
                        (select s.name from route_stop f join stop s on s.id = f.stop_id
                         where f.route_id = r.id order by f.stop_seq limit 1) as first_stop,
                        (select s.name from route_stop l join stop s on s.id = l.stop_id
-                        where l.route_id = r.id order by l.stop_seq desc limit 1) as last_stop
+                        where l.route_id = r.id order by l.stop_seq desc limit 1) as last_stop,
+                       (select nullif(concat_ws(', ', s.address, s.ward, s.province), '')
+                        from route_stop f join stop s on s.id = f.stop_id
+                        where f.route_id = r.id order by f.stop_seq limit 1) as first_address,
+                       (select nullif(concat_ws(', ', s.address, s.ward, s.province), '')
+                        from route_stop l join stop s on s.id = l.stop_id
+                        where l.route_id = r.id order by l.stop_seq desc limit 1) as last_address
                 from route r left join route_stop rs on rs.route_id = r.id
                 where r.provider_id = ? and (?::text is null or r.status = ?::text)
                 group by r.id, r.name, r.status
                 order by r.name, r.id""",
                 (rs, i) -> new RouteSummary(rs.getObject("id", UUID.class), rs.getString("name"),
                         RouteStatus.valueOf(rs.getString("status")), rs.getInt("stop_count"),
-                        rs.getString("first_stop"), rs.getString("last_stop")),
+                        rs.getString("first_stop"), rs.getString("last_stop"),
+                        rs.getString("first_address"), rs.getString("last_address")),
                 providerId, status == null ? null : status.name(), status == null ? null : status.name());
     }
 }

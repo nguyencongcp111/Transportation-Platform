@@ -55,6 +55,8 @@ export function routeSummary(overrides: Partial<RouteSummary> = {}): RouteSummar
     stopCount: 3,
     firstStopName: 'Bến xe Mỹ Đình',
     lastStopName: 'Bến xe Ninh Bình',
+    firstStopAddress: 'P. Từ Liêm, Hà Nội',
+    lastStopAddress: 'P. Hoa Lư, Ninh Bình',
     ...overrides,
   }
 }
