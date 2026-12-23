@@ -63,6 +63,8 @@ Một người có thể có nhiều vai trò và chuyển khu vực bằng menu
 |---|---|---|---|
 | 1 | Tài khoản và phân quyền | Đăng ký, đăng nhập JWT, hồ sơ, đổi mật khẩu, phân quyền theo vai trò | **Đã có** (Base) |
 | 2 | Tìm chuyến xe khách | Gợi ý điểm dừng, tìm theo ngày và số khách, số ghế trống thật, chi tiết chuyến | **Đã có** (Base) |
+| 1b | Quản lý tài khoản | Admin tìm, khoá/mở khoá tài khoản, gán vai trò `admin`/`supporter`, xem nhật ký thao tác | **Đã có** (Sprint 1) |
+| 2b | Lọc và so sánh chuyến | Lọc theo nhà xe, loại xe, khung giờ, khoảng giá; sắp xếp; so sánh 2–3 chuyến | **Đã có** (Sprint 1) |
 | 3 | Quản lý của nhà xe | Đăng ký nhà xe và admin duyệt hồ sơ (cấp vai trò `provider`, chính sách huỷ mặc định) | **Đã có** (Sprint 1) |
 | 3b | Quản lý của nhà xe | Tuyến và thứ tự điểm đón/trả; hạng ghế, loại xe (xe khách/limousine), sơ đồ ghế từ mẫu, xe | **Đã có** (Sprint 1) |
 | 3c | Quản lý của nhà xe | Chuyến theo ngày hoặc lịch lặp, giá theo hạng ghế, chặn xe trùng lịch, mở/đóng bán | **Đã có** (Sprint 1) |
@@ -362,6 +364,15 @@ cd base-backend
 cd base-frontend
 npm run verify
 ```
+
+Script smoke chạy kịch bản demo Sprint 1 qua gateway: duyệt nhà xe, tạo danh mục, mở bán, tìm và lọc chuyến, khoá tài khoản. Cần PostgreSQL và cả 5 tiến trình backend đang chạy (§7):
+
+```powershell
+cd base-backend
+node scripts/sprint1-smoke.mjs
+```
+
+Mỗi bước in `PASS` hoặc `FAIL`; có bước lỗi thì mã thoát là 1. Mỗi lần chạy tạo một nhà xe thử (`smoke-…@demo.local`) và để lại trong database, chuyến thử được đóng bán ở bước cuối. Script chỉ chạy với `localhost`; đổi cổng bằng biến `SMOKE_BASE_URL`.
 
 CI: `.github/workflows/backend.yml` chạy `./mvnw -B clean verify` khi `base-backend/**` thay đổi; `.github/workflows/frontend.yml` chạy `npm ci` và `npm run verify` khi `base-frontend/**` thay đổi.
 

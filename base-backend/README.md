@@ -178,7 +178,10 @@ trực tiếp, kèm header `X-Internal-Token`.
 | `GET /api/auth/jwks` | công khai | Khoá công khai RS256 (JWKS) |
 | `GET`, `PATCH /api/users/me` | đã đăng nhập | Xem, sửa họ tên và số điện thoại |
 | `POST /api/users/me/password` | đã đăng nhập | Đổi mật khẩu; thu hồi refresh token khác, cấp token mới cho thiết bị hiện tại |
-| `GET /api/users?page=&size=` | `admin` | Danh sách người dùng (minh hoạ chặn API theo vai trò) |
+| `GET /api/users?query=&role=&status=&page=&size=` | `admin` | Tìm tài khoản theo email, họ tên, số điện thoại, vai trò, trạng thái |
+| `GET /api/users/{userId}`, `GET /api/users/{userId}/audit-log` | `admin` | Chi tiết và nhật ký thao tác |
+| `POST /api/users/{userId}/lock`, `POST /api/users/{userId}/unlock` | `admin` | Khoá (cần `reason`) và mở khoá; không áp dụng cho chính mình |
+| `PUT`, `DELETE /api/users/{userId}/roles/{role}` | `admin` | Gán, gỡ vai trò `admin`, `supporter` |
 | `GET /api/stops/suggestions?query=&originStopId=` | công khai | Gợi ý điểm dừng, không phân biệt dấu và hoa/thường; có `originStopId` thì chỉ gợi ý điểm đến đi được từ điểm đó |
 | `GET /api/trips/search?originStopId=&destinationStopId=&date=&passengers=` | công khai | Tìm chuyến theo ngày giờ Việt Nam, có số ghế trống |
 | `GET /api/trips/{tripId}?originStopId=&destinationStopId=` | công khai | Chi tiết chuyến: nhà xe, xe, giá theo hạng ghế, điểm đón/trả |
