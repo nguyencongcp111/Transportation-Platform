@@ -331,7 +331,7 @@ Ký hiệu transaction: `[T: ...]` là một transaction PostgreSQL trong servic
 ### 8.2. Tìm chuyến (Base) – UCBus01
 
 1. `GET /api/trips/search?originStopId&destinationStopId&date&passengers&...` (không cần đăng nhập).
-2. Transport lấy các chuyến `ON_SALE` của tuyến/ngày (tuyến có điểm đi đứng trước điểm đến), áp các bộ lọc danh mục.
+2. Transport lấy các chuyến `ON_SALE` của tuyến/ngày (tuyến có điểm đi đứng trước điểm đến).
 3. Transport gọi `POST /internal/inventory/availability/batch` với tối đa 200 `tripIds` mỗi lần (Designer call).
 4. Booking trả `availableSeats` cho từng chuyến: đếm ghế `AVAILABLE` cộng ghế `HELD` có lượt giữ đã quá hạn; chuyến `SALE_CLOSED`, `CANCELLED` hoặc đã quá mốc 30 phút trả `0`.
 5. Transport lọc `availableSeats ≥ passengers`, tính `facets`, áp bộ lọc của khách, sắp xếp, rồi phân trang theo contract Backend Base §7.6.
@@ -648,7 +648,7 @@ Quản trị viên tìm, khoá/mở khoá tài khoản và gán vai trò ở ide
 - Chỉ gán/gỡ được `admin` và `supporter`; `provider` và `driver` chỉ đến từ luồng duyệt hồ sơ (§12.4). Vai trò khác → `422 ROLE_NOT_GRANTABLE`. Gỡ vai trò cuối cùng thì tài khoản được giữ vai trò `customer`.
 - Không tự thao tác lên chính mình → `409 CANNOT_CHANGE_OWN_ACCOUNT`.
 - Mỗi thao tác khoá `FOR UPDATE` cả người thao tác và người bị thao tác theo thứ tự id. Người thao tác phải còn `ACTIVE` và còn vai trò `admin` trong database, nếu không → `403 FORBIDDEN`. Nhờ vậy luôn còn ít nhất một quản trị viên, kể cả khi hai người khoá nhau cùng lúc.
-- Khoá cần lý do (1–500 ký tự) và thu hồi mọi refresh token. Access token đã phát còn dùng được tối đa 15 phút, vì các service tự xác minh token. Chuyến đang bán của nhà xe bị khoá vẫn bán bình thường.
+- Khoá cần lý do (1–500 ký tự) và thu hồi mọi refresh token. Access token đã phát còn dùng được tối đa 15 phút, vì các service tự xác minh token; vai trò vừa gỡ cũng còn hiệu lực ở các service khác trong thời gian đó. Chuyến đang bán của nhà xe bị khoá vẫn bán bình thường.
 - `user_audit_log` ghi trong cùng transaction với thay đổi, chỉ thêm. Gọi lặp (khoá người đã khoá, gán vai trò đã có) trả `200`, không ghi nhật ký.
 
 ---

@@ -183,7 +183,7 @@ trực tiếp, kèm header `X-Internal-Token`.
 | `POST /api/users/{userId}/lock`, `POST /api/users/{userId}/unlock` | `admin` | Khoá (cần `reason`) và mở khoá; không áp dụng cho chính mình |
 | `PUT`, `DELETE /api/users/{userId}/roles/{role}` | `admin` | Gán, gỡ vai trò `admin`, `supporter` |
 | `GET /api/stops/suggestions?query=&originStopId=` | công khai | Gợi ý điểm dừng, không phân biệt dấu và hoa/thường; có `originStopId` thì chỉ gợi ý điểm đến đi được từ điểm đó |
-| `GET /api/trips/search?originStopId=&destinationStopId=&date=&passengers=` | công khai | Tìm chuyến theo ngày giờ Việt Nam, có số ghế trống |
+| `GET /api/trips/search?originStopId=&destinationStopId=&date=&passengers=` | công khai | Tìm chuyến theo ngày giờ Việt Nam, có số ghế trống. Tuỳ chọn: `providerId` (lặp lại được), `category`, `departureFrom`, `departureTo`, `priceMin`, `priceMax`, `sort` |
 | `GET /api/trips/{tripId}?originStopId=&destinationStopId=` | công khai | Chi tiết chuyến: nhà xe, xe, giá theo hạng ghế, điểm đón/trả |
 | `PUT /internal/trips/{tripId}/inventory` | `X-Internal-Token` | booking: khởi tạo kho ghế (idempotent, `201`/`200`) |
 | `POST /internal/inventory/availability/batch` | `X-Internal-Token` | booking: đếm ghế trống cho nhiều chuyến |
