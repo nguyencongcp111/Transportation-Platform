@@ -8,9 +8,13 @@ import com.transportation.transport.inventory.infra.BookingInventoryClient.Avail
 import com.transportation.transport.inventory.infra.BookingUnavailableException;
 import com.transportation.transport.trip.TripErrorCodes;
 import com.transportation.transport.trip.api.TripDetailResponse;
+import com.transportation.transport.trip.api.TripDetailResponse.SeatClassFare;
 import com.transportation.transport.trip.api.TripDetailResponse.StopPoint;
 import com.transportation.transport.trip.api.TripSearchItem;
 import com.transportation.transport.trip.api.TripSearchItem.StopRef;
+import com.transportation.transport.trip.api.TripSearchResponse;
+import com.transportation.transport.trip.api.TripSearchResponse.Facets;
+import com.transportation.transport.trip.api.TripSearchResponse.ProviderFacet;
 import com.transportation.transport.trip.infra.TripSearchRepository;
 import com.transportation.transport.trip.infra.TripSearchRepository.RouteStopRow;
 import java.time.Clock;
@@ -19,8 +23,10 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.Comparator;
 import java.util.List;
+import java.util.LongSummaryStatistics;
 import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -50,8 +56,9 @@ public class TripSearchService {
         this.zone = zone;
     }
 
-    public PageResponse<TripSearchItem> search(UUID origin, UUID destination, LocalDate date, int passengers,
-            int page, int size) {
+    public TripSearchResponse search(UUID origin, UUID destination, LocalDate date, int passengers,
+            TripFilter filter, TripSort sort, int page, int size) {
+        requireValid(filter);
         if (origin.equals(destination)) {
             throw invalid("Origin and destination must be different.");
         }
@@ -75,8 +82,31 @@ public class TripSearchService {
             log.warn("Seat availability unknown, listing {} trips without it: {}", candidates.size(), e.getMessage());
             results = candidates;
         }
-        return PageResponse.of(results.stream().sorted(Comparator.comparing(TripSearchItem::departureTime)).toList(),
-                page, size);
+        List<TripSearchItem> matching = results.stream().filter(t -> filter.matches(t, zone))
+                .sorted(sort.comparator()).toList();
+        return TripSearchResponse.of(PageResponse.of(matching, page, size), facets(results));
+    }
+
+    private static Facets facets(List<TripSearchItem> trips) {
+        List<ProviderFacet> providers = trips.stream()
+                .collect(Collectors.groupingBy(TripSearchItem::providerId)).values().stream()
+                .map(own -> new ProviderFacet(own.getFirst().providerId(), own.getFirst().providerName(), own.size()))
+                .sorted(Comparator.comparing(ProviderFacet::name).thenComparing(ProviderFacet::providerId))
+                .toList();
+        LongSummaryStatistics prices = trips.stream().flatMap(t -> t.seatClasses().stream())
+                .mapToLong(SeatClassFare::price).summaryStatistics();
+        boolean none = prices.getCount() == 0;
+        return new Facets(trips.size(), providers, none ? null : prices.getMin(), none ? null : prices.getMax());
+    }
+
+    private static void requireValid(TripFilter filter) {
+        if (filter.priceMin() != null && filter.priceMax() != null && filter.priceMin() > filter.priceMax()) {
+            throw invalid("The minimum price cannot exceed the maximum price.");
+        }
+        if (filter.departureFrom() != null && filter.departureTo() != null
+                && !filter.departureFrom().isBefore(filter.departureTo())) {
+            throw invalid("The departure window must end after it starts.");
+        }
     }
 
     public TripDetailResponse detail(UUID tripId, UUID origin, UUID destination) {

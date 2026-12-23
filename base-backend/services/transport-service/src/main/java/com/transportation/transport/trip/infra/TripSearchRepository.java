@@ -1,5 +1,6 @@
 package com.transportation.transport.trip.infra;
 
+import com.transportation.transport.fleet.domain.VehicleCategory;
 import com.transportation.transport.trip.api.TripDetailResponse.SeatClassFare;
 import com.transportation.transport.trip.api.TripSearchItem;
 import com.transportation.transport.trip.api.TripSearchItem.StopRef;
@@ -7,9 +8,13 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import org.springframework.jdbc.core.RowCallbackHandler;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Repository;
@@ -25,10 +30,13 @@ public class TripSearchRepository {
                    t.departure_time + make_interval(mins => o.offset_min) as departure_at_origin,
                    t.departure_time + make_interval(mins => d.offset_min) as arrival_at_destination,
                    d.offset_min - o.offset_min as duration_minutes,
-                   (select min(f.price) from trip_fare f where f.trip_id = t.id) as price_from
+                   (select min(f.price) from trip_fare f where f.trip_id = t.id) as price_from,
+                   vt.name as vehicle_type_name, vt.category as vehicle_category
             from trip t
             join provider p on p.id = t.provider_id
             join route r on r.id = t.route_id
+            join vehicle v on v.id = t.vehicle_id
+            join vehicle_type vt on vt.id = v.vehicle_type_id
             join route_stop o on o.route_id = t.route_id and o.stop_id = :origin and o.is_pickup
             join route_stop d on d.route_id = t.route_id and d.stop_id = :destination and d.is_dropoff
                               and d.stop_seq > o.stop_seq
@@ -57,7 +65,9 @@ public class TripSearchRepository {
         var params = new MapSqlParameterSource().addValue("origin", origin).addValue("destination", destination)
                 .addValue("from", Timestamp.from(from)).addValue("to", Timestamp.from(to))
                 .addValue("now", Timestamp.from(now));
-        return jdbc.query(CANDIDATES, params, TripSearchRepository::item);
+        List<TripSearchItem> trips = jdbc.query(CANDIDATES, params, TripSearchRepository::item);
+        Map<UUID, List<SeatClassFare>> fares = fares(trips.stream().map(TripSearchItem::tripId).toList());
+        return trips.stream().map(t -> t.withSeatClasses(fares.getOrDefault(t.tripId(), List.of()))).toList();
     }
 
     public Optional<TripHeader> header(UUID tripId) {
@@ -87,12 +97,21 @@ public class TripSearchRepository {
     }
 
     public List<SeatClassFare> fares(UUID tripId) {
-        return jdbc.query("""
-                select sc.id, sc.name, sc.amenities, f.price
+        return fares(List.of(tripId)).getOrDefault(tripId, List.of());
+    }
+
+    /** Fares per trip, cheapest first, read with one query for the whole search. */
+    private Map<UUID, List<SeatClassFare>> fares(List<UUID> tripIds) {
+        Map<UUID, List<SeatClassFare>> result = new HashMap<>();
+        jdbc.query("""
+                select f.trip_id, sc.id, sc.name, sc.amenities, f.price
                 from trip_fare f join seat_class sc on sc.id = f.seat_class_id
-                where f.trip_id = :id order by f.price, sc.name""", new MapSqlParameterSource("id", tripId),
-                (rs, i) -> new SeatClassFare(rs.getObject("id", UUID.class), rs.getString("name"),
-                        rs.getString("amenities"), rs.getLong("price")));
+                where f.trip_id = any(:ids) order by f.price, sc.name""",
+                new MapSqlParameterSource("ids", tripIds.toArray(UUID[]::new)),
+                (RowCallbackHandler) rs -> result.computeIfAbsent(rs.getObject("trip_id", UUID.class),
+                        id -> new ArrayList<>()).add(new SeatClassFare(rs.getObject("id", UUID.class),
+                        rs.getString("name"), rs.getString("amenities"), rs.getLong("price"))));
+        return result;
     }
 
     private static TripSearchItem item(ResultSet rs, int row) throws SQLException {
@@ -101,6 +120,7 @@ public class TripSearchRepository {
                 new StopRef(rs.getObject("origin_id", UUID.class), rs.getString("origin_name")),
                 new StopRef(rs.getObject("destination_id", UUID.class), rs.getString("destination_name")),
                 rs.getTimestamp("departure_at_origin").toInstant(), rs.getTimestamp("arrival_at_destination").toInstant(),
-                rs.getInt("duration_minutes"), rs.getLong("price_from"), null, false);
+                rs.getInt("duration_minutes"), rs.getLong("price_from"), rs.getString("vehicle_type_name"),
+                VehicleCategory.valueOf(rs.getString("vehicle_category")), List.of(), null, false);
     }
 }
