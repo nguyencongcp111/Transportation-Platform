@@ -58,3 +58,11 @@ it('mật khẩu quá 72 byte (chữ có dấu) thì báo lỗi, không gọi AP
   ).toBeInTheDocument()
   expect(callsTo(fetchMock, '/auth/register')).toHaveLength(0)
 })
+
+it('liên kết Đăng nhập giữ redirectTo', async () => {
+  renderRoute('/register?redirectTo=%2Fadmin%2Ftaxi-fares')
+  expect(await screen.findByRole('link', { name: 'Đăng nhập' })).toHaveAttribute(
+    'href',
+    '/login?redirectTo=%2Fadmin%2Ftaxi-fares',
+  )
+})

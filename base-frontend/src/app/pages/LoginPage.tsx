@@ -1,18 +1,9 @@
-import {
-  Alert,
-  Anchor,
-  Button,
-  Container,
-  PasswordInput,
-  Stack,
-  Text,
-  TextInput,
-  Title,
-} from '@mantine/core'
+import { Alert, Anchor, Button, PasswordInput, Stack, Text, TextInput, Title } from '@mantine/core'
 import { useState, type FormEvent } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import { safeRedirect } from '@/app/safeRedirect'
 import { authErrorMessage, primaryRole, roleHomePath, useAuth } from '@/shared/auth'
+import { AuthLayout } from './AuthLayout'
 
 export function LoginPage() {
   const { login } = useAuth()
@@ -39,10 +30,10 @@ export function LoginPage() {
   }
 
   return (
-    <Container size="xs" py="xl">
+    <AuthLayout>
       <form onSubmit={handleSubmit} noValidate>
         <Stack>
-          <Title order={1} size="h2">
+          <Title order={1} fz={30}>
             Đăng nhập
           </Title>
           {error && <Alert color="red">{error}</Alert>}
@@ -67,6 +58,8 @@ export function LoginPage() {
           <Text size="sm" ta="center">
             Chưa có tài khoản?{' '}
             <Anchor
+              fw={600}
+
               component={Link}
               to={
                 redirectTo ? `/register?redirectTo=${encodeURIComponent(redirectTo)}` : '/register'
@@ -77,6 +70,6 @@ export function LoginPage() {
           </Text>
         </Stack>
       </form>
-    </Container>
+    </AuthLayout>
   )
 }
