@@ -11,9 +11,12 @@ import com.jayway.jsonpath.JsonPath;
 import com.transportation.transport.FixedClockConfig;
 import com.transportation.transport.TestcontainersConfiguration;
 import com.transportation.transport.support.ProviderTripFixtures;
+import com.transportation.transport.support.Race;
 import com.transportation.transport.support.TestJwtConfig;
+import java.util.List;
 import org.hamcrest.Matchers;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.RepeatedTest;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -56,9 +59,13 @@ class TripScheduleTest {
         return jdbc.queryForObject("select count(*) from trip where provider_id = ?", Integer.class, p.catalog.providerId);
     }
 
+    ResultActions createTrip(String date) throws Exception {
+        return mvc.perform(post("/api/providers/me/trips").header("Authorization", p.bearer)
+                .contentType(APPLICATION_JSON).content(p.tripJson(date, "09:00")));
+    }
+
     void existingTrip(String date) throws Exception {
-        mvc.perform(post("/api/providers/me/trips").header("Authorization", p.bearer).contentType(APPLICATION_JSON)
-                .content(p.tripJson(date, "09:00"))).andExpect(status().isCreated());
+        createTrip(date).andExpect(status().isCreated());
     }
 
     @Test
@@ -86,6 +93,16 @@ class TripScheduleTest {
         assertThat(trips()).isEqualTo(2);
         assertThat(jdbc.queryForObject("select count(*) from trip_schedule where provider_id = ?", Integer.class,
                 p.catalog.providerId)).isZero();
+    }
+
+    /** Repeated: without the vehicle lock a single round can still pass by luck. */
+    @RepeatedTest(10)
+    void concurrentScheduleAndTripOnlyOneWins() throws Exception {
+        List<Integer> statuses = Race.statuses(List.of(
+                () -> schedule("2026-12-21", "2026-12-23", "[1,2,3]"), () -> createTrip("2026-12-22")));
+        assertThat(statuses).containsExactlyInAnyOrder(201, 409);
+        // All three trips of the schedule, or only the single trip.
+        assertThat(trips()).isEqualTo(statuses.getFirst() == 201 ? 3 : 1);
     }
 
     @Test
