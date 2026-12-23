@@ -40,7 +40,7 @@ it('đăng ký thành công thì vào trang chủ khách', async () => {
         : undefined,
   })
   await fill(user)
-  await screen.findByRole('heading', { name: 'Trang chủ' })
+  await screen.findByRole('heading', { name: 'Tìm chuyến xe' })
   expect(router.state.location.pathname).toBe('/')
 })
 

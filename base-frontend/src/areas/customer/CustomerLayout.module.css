@@ -1,17 +1,34 @@
+/* White above the middle of the first row of triangles, then silver; behind every customer page. */
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(#fff 56.2%, #f4f4f6 68%, #e2e3e6 82%, #cfd1d5 100%);
+
+  &::after {
+    position: absolute;
+    inset: 50% 0 0;
+    background: url('./assets/triangle-pattern-wide.png') center / cover;
+    content: '';
+  }
+}
+
 .header {
   position: sticky;
   top: 0;
   z-index: 100;
-  height: 56px;
   display: flex;
   align-items: center;
-  border-bottom: 1px solid var(--mantine-color-default-border);
-  background: var(--mantine-color-body);
+  justify-content: space-between;
+  gap: 12px;
+  height: 56px;
+  padding-inline: 16px;
+  background: rgba(255, 255, 255, 0.92);
 }
 
 .brand {
   font-weight: 700;
-  color: inherit;
+  color: var(--mantine-color-brand-6);
   text-decoration: none;
 }
 
@@ -49,14 +66,38 @@
   text-decoration: none;
 }
 
-.bottomNavItem[aria-current='page'] {
-  color: var(--mantine-primary-color-filled);
+.navItem {
+  font-size: 15px;
+  color: inherit;
+  text-decoration: none;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+.navItem[data-active],
+.bottomNavItem[data-active] {
+  color: var(--mantine-color-brand-6);
+}
+
+.navItem[data-active] {
+  font-weight: 600;
 }
 
 @media (min-width: $mantine-breakpoint-sm) {
+  .header {
+    height: 72px;
+    padding-inline: 40px;
+  }
+
+  .brand {
+    font-size: 18px;
+  }
+
   .desktopNav {
     display: flex;
-    gap: var(--mantine-spacing-md);
+    gap: 28px;
   }
 
   .main {
@@ -65,5 +106,13 @@
 
   .bottomNav {
     display: none;
+  }
+}
+
+/* The search results bring their own block, sized to the window. */
+@media (min-width: $mantine-breakpoint-md) {
+  .main[data-full] {
+    max-width: none;
+    padding: 16px 0 0;
   }
 }

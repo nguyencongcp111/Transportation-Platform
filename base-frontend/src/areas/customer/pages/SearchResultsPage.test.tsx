@@ -299,3 +299,25 @@ it('bảng so sánh dùng số ghế mới nhất', async () => {
   const dialog = within(await screen.findByRole('dialog', { name: 'So sánh chuyến' }))
   expect(dialog.getByRole('cell', { name: '3' })).toBeInTheDocument()
 })
+
+it('bộ lọc và danh sách là hai vùng riêng', async () => {
+  renderRoute(URL, searchBackend())
+  await screen.findByText('Nhà xe Demo Bắc Nam')
+  const filters = screen.getByRole('region', { name: 'Sắp xếp và lọc' })
+  expect(within(filters).getByLabelText('Sắp xếp')).toBeInTheDocument()
+  const list = screen.getByRole('region', { name: 'Danh sách chuyến' })
+  expect(within(list).getByText('Nhà xe Demo Bắc Nam')).toBeInTheDocument()
+  // Only this part scrolls, so the keyboard must be able to reach it.
+  expect(list).toHaveAttribute('tabindex', '0')
+  expect(within(list).queryByLabelText('Sắp xếp')).not.toBeInTheDocument()
+})
+
+it('đổi bộ lọc thì danh sách về đầu', async () => {
+  const { searches, extra } = searchBackend()
+  const { user } = renderRoute(URL, { extra })
+  await screen.findByText('Nhà xe Demo Bắc Nam')
+  screen.getByRole('region', { name: 'Danh sách chuyến' }).scrollTop = 300
+  await user.selectOptions(screen.getByLabelText('Sắp xếp'), 'PRICE_ASC')
+  await waitFor(() => expect(searches.at(-1)?.get('sort')).toBe('PRICE_ASC'))
+  expect(screen.getByRole('region', { name: 'Danh sách chuyến' }).scrollTop).toBe(0)
+})

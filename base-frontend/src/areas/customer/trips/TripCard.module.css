@@ -1,0 +1,60 @@
+.card {
+  display: grid;
+  grid-template-areas:
+    'info seats'
+    'time time'
+    'compare compare'
+    'price action';
+  grid-template-columns: 1fr auto;
+  gap: 8px 12px;
+  align-items: center;
+}
+
+.time {
+  grid-area: time;
+}
+
+.info {
+  grid-area: info;
+  min-width: 0;
+}
+
+.seats {
+  grid-area: seats;
+  align-self: start;
+}
+
+.price {
+  grid-area: price;
+}
+
+.compare {
+  grid-area: compare;
+}
+
+.action {
+  grid-area: action;
+}
+
+/* The list is the container: beside the filters it is narrower than the window suggests. */
+@container (min-width: 44em) {
+  .card {
+    grid-template-areas:
+      'time info seats'
+      'time info price'
+      'compare info action';
+    grid-template-columns: 280px 1fr auto;
+    gap: 6px 14px;
+  }
+
+  .time,
+  .info {
+    align-self: start;
+  }
+
+  .seats,
+  .price,
+  .action {
+    justify-self: end;
+  }
+}

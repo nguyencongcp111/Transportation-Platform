@@ -1,6 +1,5 @@
 import {
   Button,
-  Card,
   Checkbox,
   Group,
   NativeSelect,
@@ -45,74 +44,70 @@ export function TripFilterPanel({ values, facets, onChange, onClear }: Props) {
   const providers = facets?.providers ?? []
 
   return (
-    <Stack gap="sm">
-      <Group justify="space-between" align="flex-end">
-        <NativeSelect
-          label="Sắp xếp"
-          value={values.sort}
-          onChange={(e) => onChange({ sort: e.currentTarget.value as TripFilterValues['sort'] })}
-          data={options(TRIP_SORTS)}
-        />
-        <Group gap="xs">
-          {count > 0 && (
-            <Button variant="subtle" onClick={onClear}>
-              Xoá bộ lọc
-            </Button>
-          )}
-          <Button
-            hiddenFrom="sm"
-            variant="default"
-            aria-expanded={opened}
-            aria-controls={panelId}
-            onClick={toggle}
+    <section className={classes.root} aria-label="Sắp xếp và lọc">
+      <NativeSelect
+        className={classes.sort}
+        label="Sắp xếp"
+        value={values.sort}
+        onChange={(e) => onChange({ sort: e.currentTarget.value as TripFilterValues['sort'] })}
+        data={options(TRIP_SORTS)}
+      />
+      <Button
+        className={classes.toggle}
+        hiddenFrom="md"
+        variant="default"
+        aria-expanded={opened}
+        aria-controls={panelId}
+        onClick={toggle}
+      >
+        {count > 0 ? `Bộ lọc (${count})` : 'Bộ lọc'}
+      </Button>
+      <Stack id={panelId} gap="md" className={`${classes.panel} ${opened ? classes.open : ''}`}>
+        <SimpleGrid cols={{ base: 1, xs: 2, md: 1 }}>
+          <NativeSelect
+            label="Loại xe"
+            value={values.category ?? ''}
+            onChange={(e) =>
+              onChange({
+                category: (e.currentTarget.value || null) as TripFilterValues['category'],
+              })
+            }
+            data={[{ value: '', label: 'Mọi loại xe' }, ...options(VEHICLE_CATEGORIES)]}
+          />
+          <NativeSelect
+            label="Giờ đi"
+            value={values.time ?? ''}
+            onChange={(e) =>
+              onChange({ time: (e.currentTarget.value || null) as TripFilterValues['time'] })
+            }
+            data={[{ value: '', label: 'Cả ngày' }, ...options(timeLabels)]}
+          />
+        </SimpleGrid>
+        <PriceRange values={values} facets={facets} onChange={onChange} />
+        {providers.length > 0 && (
+          <Checkbox.Group
+            label="Nhà xe"
+            value={values.providers}
+            onChange={(selected) => onChange({ providers: selected })}
           >
-            {count > 0 ? `Bộ lọc (${count})` : 'Bộ lọc'}
-          </Button>
-        </Group>
-      </Group>
-      <Card id={panelId} withBorder className={`${classes.panel} ${opened ? classes.open : ''}`}>
-        <Stack gap="sm">
-          <SimpleGrid cols={{ base: 1, xs: 2 }}>
-            <NativeSelect
-              label="Loại xe"
-              value={values.category ?? ''}
-              onChange={(e) =>
-                onChange({
-                  category: (e.currentTarget.value || null) as TripFilterValues['category'],
-                })
-              }
-              data={[{ value: '', label: 'Mọi loại xe' }, ...options(VEHICLE_CATEGORIES)]}
-            />
-            <NativeSelect
-              label="Giờ đi"
-              value={values.time ?? ''}
-              onChange={(e) =>
-                onChange({ time: (e.currentTarget.value || null) as TripFilterValues['time'] })
-              }
-              data={[{ value: '', label: 'Cả ngày' }, ...options(timeLabels)]}
-            />
-          </SimpleGrid>
-          <PriceRange values={values} facets={facets} onChange={onChange} />
-          {providers.length > 0 && (
-            <Checkbox.Group
-              label="Nhà xe"
-              value={values.providers}
-              onChange={(selected) => onChange({ providers: selected })}
-            >
-              <Group mt="xs">
-                {providers.map((p) => (
-                  <Checkbox
-                    key={p.providerId}
-                    value={p.providerId}
-                    label={`${p.name} (${p.tripCount})`}
-                  />
-                ))}
-              </Group>
-            </Checkbox.Group>
-          )}
-        </Stack>
-      </Card>
-    </Stack>
+            <Group mt={4} gap="sm">
+              {providers.map((p) => (
+                <Checkbox
+                  key={p.providerId}
+                  value={p.providerId}
+                  label={`${p.name} (${p.tripCount})`}
+                />
+              ))}
+            </Group>
+          </Checkbox.Group>
+        )}
+      </Stack>
+      {count > 0 && (
+        <Button className={classes.clear} variant="subtle" size="xs" onClick={onClear}>
+          Xoá bộ lọc
+        </Button>
+      )}
+    </section>
   )
 }
 
