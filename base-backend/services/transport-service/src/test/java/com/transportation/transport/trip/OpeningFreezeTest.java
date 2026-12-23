@@ -181,6 +181,40 @@ class OpeningFreezeTest {
         dropMiddleStop().andExpect(status().isOk());
     }
 
+    /** booking-service may already hold the snapshot: retiring the route or vehicle must not strand the trip. */
+    @Test
+    void retrySucceedsAfterRouteOrVehicleIsRetired() throws Exception {
+        booking.down(true);
+        open().andExpect(status().isServiceUnavailable());
+        send("/api/routes/{id}/status", p.catalog.routeId, "{\"status\":\"INACTIVE\"}").andExpect(status().isOk());
+        send("/api/vehicles/{id}/status", p.catalog.vehicleId, "{\"status\":\"INACTIVE\"}").andExpect(status().isOk());
+        booking.down(false);
+        open().andExpect(status().isOk()).andExpect(jsonPath("$.status").value("ON_SALE"));
+    }
+
+    @Test
+    void retryIgnoresAConflictCreatedLater() throws Exception {
+        booking.down(true);
+        open().andExpect(status().isServiceUnavailable());
+        // An earlier draft of the vehicle on another route, which then becomes long enough to overlap.
+        UUID longRoute = UUID.randomUUID();
+        jdbc.update("insert into route (id, provider_id, name, status, created_at, updated_at)"
+                + " values (?, ?, 'Dài', 'ACTIVE', now(), now())", longRoute, p.catalog.providerId);
+        jdbc.update("insert into route_stop (route_id, stop_id, stop_seq, offset_min, is_pickup, is_dropoff)"
+                + " select ?, stop_id, stop_seq, offset_min, is_pickup, is_dropoff from route_stop where route_id = ?",
+                longRoute, p.catalog.routeId);
+        UUID pending = trip;
+        UUID draft = p.catalog.trip(FixedClockConfig.NOW.plus(Duration.ofDays(2)).minus(Duration.ofHours(4)), "DRAFT");
+        jdbc.update("update trip set route_id = ? where id = ?", longRoute, draft);
+        jdbc.update("update route_stop set offset_min = 300 where route_id = ? and stop_seq = 3", longRoute);
+        booking.down(false);
+
+        trip = draft;
+        open().andExpect(status().isConflict()).andExpect(jsonPath("$.reason").value("VEHICLE_CONFLICT"));
+        trip = pending;
+        open().andExpect(status().isOk()).andExpect(jsonPath("$.status").value("ON_SALE"));
+    }
+
     @Test
     void draftThatNowOverlapsIsNotOpened() throws Exception {
         p.catalog.trip(FixedClockConfig.NOW.plus(Duration.ofDays(2)).plus(Duration.ofHours(4)), "DRAFT");

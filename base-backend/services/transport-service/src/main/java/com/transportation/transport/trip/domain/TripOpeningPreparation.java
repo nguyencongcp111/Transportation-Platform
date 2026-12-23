@@ -29,7 +29,8 @@ import tools.jackson.databind.json.JsonMapper;
  * First step of opening (plan T8): under row locks (trip, route, vehicle, layout) checks the trip, marks it as
  * opening and takes the snapshot for booking-service. Once the marker is committed, catalog edits of the route,
  * vehicle and layout are refused, so a later retry sends exactly the same configuration. The marker is never
- * removed on failure: after a timeout booking-service may already hold this snapshot.
+ * removed on failure: after a timeout booking-service may already hold this snapshot. A retry therefore treats the
+ * trip as already sold on this route and vehicle: retiring either, or a conflict created later, does not stop it.
  */
 @Component
 public class TripOpeningPreparation {
@@ -75,11 +76,11 @@ public class TripOpeningPreparation {
             throw notOpenable("NO_CANCELLATION_POLICY", "The provider has no cancellation policy.");
         }
         RouteRow route = trips.shareRoute(trip.providerId(), trip.routeId()).orElseThrow();
-        if (!route.active()) {
+        if (!trip.openingStarted() && !route.active()) {
             throw notOpenable("ROUTE_INACTIVE", "The route is not in use.");
         }
         VehicleRow vehicle = vehicles.lock(trip.providerId(), trip.vehicleId()).orElseThrow();
-        if (vehicle.status() != VehicleStatus.ACTIVE) {
+        if (!trip.openingStarted() && vehicle.status() != VehicleStatus.ACTIVE) {
             throw notOpenable("VEHICLE_INACTIVE", "The vehicle is not in use.");
         }
         layouts.lock(trip.providerId(), vehicle.layoutId());
@@ -92,7 +93,7 @@ public class TripOpeningPreparation {
             throw notOpenable("MISSING_FARE", "Every seat class of the vehicle needs a fare.");
         }
         Plan plan = new Plan(trip.routeId(), trip.vehicleId(), trips.durationMin(trip.routeId()));
-        if (!planner.conflicts(plan, List.of(trip.departureTime()), tripId).isEmpty()) {
+        if (!trip.openingStarted() && !planner.conflicts(plan, List.of(trip.departureTime()), tripId).isEmpty()) {
             throw notOpenable("VEHICLE_CONFLICT", "The vehicle has another trip at that time.");
         }
         // Classes the vehicle no longer has would show customers a price nobody can buy.
