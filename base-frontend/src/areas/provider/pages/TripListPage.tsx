@@ -2,25 +2,24 @@ import {
   Alert,
   Badge,
   Button,
-  Center,
   Checkbox,
   Group,
-  Loader,
   NativeSelect,
-  Stack,
+  SimpleGrid,
   Table,
   Text,
   TextInput,
 } from '@mantine/core'
+import { IconCalendarEvent, IconPlus } from '@tabler/icons-react'
 import { useState } from 'react'
-import { Link, Navigate, useSearchParams } from 'react-router'
+import { Link, Navigate, Outlet, useSearchParams } from 'react-router'
 import { useRoutes } from '@/areas/provider/catalog/api'
 import { useTripActions, useTrips } from '@/areas/provider/trips/api'
 import { isBookingUnavailable, tripErrorMessage } from '@/areas/provider/trips/tripErrors'
 import { addDays, displayDate } from '@/areas/provider/trips/tripRules'
 import { TRIP_STATUS, type TripSummary } from '@/areas/provider/trips/types'
 import { formatDate, formatTime, formatVnd, todayInVietnam } from '@/shared/lib/format'
-import { EmptyState, ErrorFallback, PageHeader } from '@/shared/ui'
+import { PageFrame, Panel, QueryPanel, ScrollTable } from '@/shared/ui'
 
 const departure = (t: TripSummary) => `${t.departureTime} ${displayDate(t.departureDate)}`
 
@@ -29,7 +28,7 @@ const isExpired = (t: TripSummary) => t.openingPending && Date.parse(t.departure
 
 type BulkResult = { opened: number; total: number; failures: string[]; running: boolean }
 
-/** Task 18: the provider's trips; open, close and reopen sales. Filters live in the URL. */
+/** The provider's trips; open, close and reopen sales. Filters live in the URL. */
 export function TripListPage() {
   const [params, setParams] = useSearchParams()
   const from = params.get('from') || todayInVietnam()
@@ -113,239 +112,248 @@ export function TripListPage() {
     }
   }
 
+  const search = params.toString()
   return (
-    <Stack>
-      <PageHeader
-        title="Chuyến xe"
-        description="Chuyến nháp chỉ hiện với khách sau khi mở bán."
-        actions={
-          <Button component={Link} to="/provider/trips/new">
-            Thêm chuyến
-          </Button>
-        }
-      />
-      <Group align="flex-end">
-        <TextInput
-          label="Từ ngày"
-          type="date"
-          value={from}
-          onChange={(e) => filter({ from: e.currentTarget.value })}
-        />
-        <TextInput
-          label="Đến ngày"
-          type="date"
-          value={to}
-          onChange={(e) => filter({ to: e.currentTarget.value })}
-        />
-        <NativeSelect
-          label="Tuyến"
-          value={routeId}
-          onChange={(e) => filter({ routeId: e.currentTarget.value })}
-          data={[
-            { value: '', label: 'Mọi tuyến' },
-            ...(routes.data ?? []).map((r) => ({ value: r.routeId, label: `Tuyến ${r.name}` })),
-          ]}
-        />
-        <NativeSelect
-          label="Trạng thái"
-          value={status}
-          onChange={(e) => filter({ status: e.currentTarget.value })}
-          data={[
-            { value: '', label: 'Mọi trạng thái' },
-            ...Object.entries(TRIP_STATUS).map(([value, { label }]) => ({
-              value,
-              label: `Trạng thái: ${label}`,
-            })),
-          ]}
-        />
-      </Group>
-      {scheduleId && (
-        <Alert color="blue">
-          <Group justify="space-between">
-            <Text size="sm">Đang xem các chuyến của một lịch lặp.</Text>
-            <Button size="xs" variant="subtle" onClick={() => filter({ scheduleId: '' })}>
-              Xem mọi chuyến
-            </Button>
-          </Group>
-        </Alert>
-      )}
-      {failure && <Alert color="red">{failure}</Alert>}
-      {bulk && (
-        <Alert
-          color={bulk.running ? 'blue' : bulk.failures.length ? 'yellow' : 'green'}
-          aria-live="polite"
+    <PageFrame
+      title="Chuyến xe"
+      description="Chuyến nháp chỉ hiện với khách sau khi mở bán."
+      actions={
+        <Button
+          component={Link}
+          to={{ pathname: '/provider/trips/new', search }}
+          leftSection={<IconPlus size={16} />}
         >
-          <Text size="sm">
-            {`${bulk.running ? 'Đang mở bán' : 'Đã mở bán'} ${bulk.opened}/${bulk.total} chuyến.`}
-          </Text>
-          {bulk.failures.map((message) => (
-            <Text key={message} size="sm">
-              {message}
-            </Text>
-          ))}
-        </Alert>
-      )}
-      {query.isPending ? (
-        <Center py="xl">
-          <Loader aria-label="Đang tải chuyến" />
-        </Center>
-      ) : query.isError ? (
-        <ErrorFallback
-          message={tripErrorMessage(query.error)}
-          onRetry={() => void query.refetch()}
-        />
-      ) : trips.length === 0 ? (
-        <EmptyState
-          title="Không có chuyến"
-          description="Đổi bộ lọc, hoặc bấm “Thêm chuyến” để tạo chuyến mới."
-        />
-      ) : (
+          Thêm chuyến
+        </Button>
+      }
+      toolbar={
         <>
-          <Group>
-            <Checkbox
-              label="Chọn tất cả chuyến nháp trên trang này"
-              disabled={drafts.length === 0 || locked}
-              checked={drafts.length > 0 && chosen.length === drafts.length}
-              onChange={(e) =>
-                setSelected(new Set(e.currentTarget.checked ? drafts.map((t) => t.tripId) : []))
-              }
-            />
-            <Button
-              size="xs"
-              disabled={chosen.length === 0 || busy !== null}
-              loading={bulk?.running}
-              onClick={() => void openChosen()}
+          <Panel px={20} py={14}>
+            <SimpleGrid cols={{ base: 1, xs: 2, md: 4 }} spacing="sm">
+              <TextInput
+                label="Từ ngày"
+                type="date"
+                value={from}
+                onChange={(e) => filter({ from: e.currentTarget.value })}
+              />
+              <TextInput
+                label="Đến ngày"
+                type="date"
+                value={to}
+                onChange={(e) => filter({ to: e.currentTarget.value })}
+              />
+              <NativeSelect
+                label="Tuyến"
+                value={routeId}
+                onChange={(e) => filter({ routeId: e.currentTarget.value })}
+                data={[
+                  { value: '', label: 'Mọi tuyến' },
+                  ...(routes.data ?? []).map((r) => ({
+                    value: r.routeId,
+                    label: `Tuyến ${r.name}`,
+                  })),
+                ]}
+              />
+              <NativeSelect
+                label="Trạng thái"
+                value={status}
+                onChange={(e) => filter({ status: e.currentTarget.value })}
+                data={[
+                  { value: '', label: 'Mọi trạng thái' },
+                  ...Object.entries(TRIP_STATUS).map(([value, { label }]) => ({
+                    value,
+                    label: `Trạng thái: ${label}`,
+                  })),
+                ]}
+              />
+            </SimpleGrid>
+          </Panel>
+          {scheduleId && (
+            <Alert color="blue">
+              <Group justify="space-between">
+                <Text size="sm">Đang xem các chuyến của một lịch lặp.</Text>
+                <Button size="xs" variant="subtle" onClick={() => filter({ scheduleId: '' })}>
+                  Xem mọi chuyến
+                </Button>
+              </Group>
+            </Alert>
+          )}
+          {failure && <Alert color="red">{failure}</Alert>}
+          {bulk && (
+            <Alert
+              color={bulk.running ? 'blue' : bulk.failures.length ? 'yellow' : 'green'}
+              aria-live="polite"
             >
-              Mở bán {chosen.length} chuyến
-            </Button>
-          </Group>
-          <Table.ScrollContainer minWidth={860}>
-            <Table striped>
-              <Table.Thead>
-                <Table.Tr>
-                  <Table.Th />
-                  <Table.Th>Giờ đi → giờ đến</Table.Th>
-                  <Table.Th>Tuyến</Table.Th>
-                  <Table.Th>Xe</Table.Th>
-                  <Table.Th>Giá từ</Table.Th>
-                  <Table.Th>Trạng thái</Table.Th>
-                  <Table.Th />
-                </Table.Tr>
-              </Table.Thead>
-              <Table.Tbody>
-                {trips.map((t) => (
-                  <Table.Tr key={t.tripId}>
-                    <Table.Td>
-                      {t.status === 'DRAFT' && !isExpired(t) && (
-                        <Checkbox
-                          aria-label={`Chọn chuyến ${departure(t)}`}
-                          disabled={locked}
-                          checked={selected.has(t.tripId)}
-                          onChange={(e) => {
-                            const on = e.currentTarget.checked
-                            setSelected((current) => {
-                              const next = new Set(current)
-                              if (on) next.add(t.tripId)
-                              else next.delete(t.tripId)
-                              return next
-                            })
-                          }}
-                        />
-                      )}
-                    </Table.Td>
-                    <Table.Td>
-                      {departure(t)} → {formatTime(t.arrivalAt)}
-                      {formatDate(t.arrivalAt) !== formatDate(t.departureAt) &&
-                        ` ${formatDate(t.arrivalAt)}`}
-                    </Table.Td>
-                    <Table.Td>{t.routeName}</Table.Td>
-                    <Table.Td>{t.plate}</Table.Td>
-                    <Table.Td>{t.priceFrom === null ? '—' : formatVnd(t.priceFrom)}</Table.Td>
-                    <Table.Td>
-                      <Badge color={t.openingPending ? 'orange' : TRIP_STATUS[t.status].color}>
-                        {t.openingPending ? 'Đang chờ mở bán' : TRIP_STATUS[t.status].label}
-                      </Badge>
-                    </Table.Td>
-                    <Table.Td>
-                      <Group justify="flex-end" gap="xs" wrap="nowrap">
-                        <SaleButton trip={t} disabled={locked} busy={busy === t.tripId} run={run} />
-                        {t.editable && (
-                          <Button
-                            size="xs"
-                            variant="subtle"
-                            component={Link}
-                            to={`/provider/trips/${t.tripId}`}
-                            aria-label={`Sửa chuyến ${departure(t)}`}
-                          >
-                            Sửa
-                          </Button>
-                        )}
-                        {(t.editable || isExpired(t)) &&
-                          (deleting === t.tripId ? (
-                            <>
-                              <Button
-                                size="xs"
-                                color="red"
-                                disabled={locked}
-                                aria-label={`Xác nhận xoá chuyến ${departure(t)}`}
-                                onClick={() => void run(t, () => actions.deleteTrip(t.tripId))}
-                              >
-                                Xác nhận xoá
-                              </Button>
-                              {/* Last, where "Xoá" was: a double click must not delete. */}
-                              <Button
-                                size="xs"
-                                variant="default"
-                                disabled={locked}
-                                aria-label={`Không xoá chuyến ${departure(t)}`}
-                                onClick={() => setDeleting(null)}
-                              >
-                                Không xoá
-                              </Button>
-                            </>
-                          ) : (
-                            <Button
-                              size="xs"
-                              variant="subtle"
-                              color="red"
-                              disabled={locked}
-                              aria-label={`Xoá chuyến ${departure(t)}`}
-                              onClick={() => setDeleting(t.tripId)}
-                            >
-                              Xoá
-                            </Button>
-                          ))}
-                      </Group>
-                    </Table.Td>
-                  </Table.Tr>
-                ))}
-              </Table.Tbody>
-            </Table>
-          </Table.ScrollContainer>
-          {query.data.totalPages > 1 && (
-            <Group justify="center">
-              <Button
-                variant="default"
-                disabled={query.data.first || locked}
-                onClick={() => filter({ page: String(pageNumber - 1) })}
-              >
-                Trang trước
-              </Button>
               <Text size="sm">
-                Trang {pageNumber + 1}/{query.data.totalPages}
+                {`${bulk.running ? 'Đang mở bán' : 'Đã mở bán'} ${bulk.opened}/${bulk.total} chuyến.`}
               </Text>
+              {bulk.failures.map((message) => (
+                <Text key={message} size="sm">
+                  {message}
+                </Text>
+              ))}
+            </Alert>
+          )}
+          {trips.length > 0 && (
+            <Group>
+              <Checkbox
+                label="Chọn tất cả chuyến nháp trên trang này"
+                disabled={drafts.length === 0 || locked}
+                checked={drafts.length > 0 && chosen.length === drafts.length}
+                onChange={(e) =>
+                  setSelected(new Set(e.currentTarget.checked ? drafts.map((t) => t.tripId) : []))
+                }
+              />
               <Button
-                variant="default"
-                disabled={query.data.last || locked}
-                onClick={() => filter({ page: String(pageNumber + 1) })}
+                size="xs"
+                disabled={chosen.length === 0 || busy !== null}
+                loading={bulk?.running}
+                onClick={() => void openChosen()}
               >
-                Trang sau
+                Mở bán {chosen.length} chuyến
               </Button>
             </Group>
           )}
         </>
-      )}
-    </Stack>
+      }
+    >
+      <QueryPanel
+        query={query}
+        loadingLabel="Đang tải chuyến"
+        errorMessage={tripErrorMessage}
+        empty={
+          trips.length === 0 && {
+            icon: IconCalendarEvent,
+            title: 'Không có chuyến xe',
+            description: 'Đổi bộ lọc, hoặc bấm “Thêm chuyến” để tạo chuyến mới.',
+          }
+        }
+      >
+        <ScrollTable
+          // Another page or filter starts again at the top.
+          key={search}
+          label="Danh sách chuyến xe"
+          minWidth={960}
+          columns={[
+            { label: 'Chọn', hidden: true, width: 48 },
+            { label: 'Giờ đi → giờ đến' },
+            { label: 'Tuyến' },
+            { label: 'Xe' },
+            { label: 'Giá từ', align: 'right' },
+            { label: 'Trạng thái' },
+            { label: 'Thao tác', hidden: true },
+          ]}
+        >
+          {trips.map((t) => (
+            <Table.Tr key={t.tripId}>
+              <Table.Td>
+                {t.status === 'DRAFT' && !isExpired(t) && (
+                  <Checkbox
+                    aria-label={`Chọn chuyến ${departure(t)}`}
+                    disabled={locked}
+                    checked={selected.has(t.tripId)}
+                    onChange={(e) => {
+                      const on = e.currentTarget.checked
+                      setSelected((current) => {
+                        const next = new Set(current)
+                        if (on) next.add(t.tripId)
+                        else next.delete(t.tripId)
+                        return next
+                      })
+                    }}
+                  />
+                )}
+              </Table.Td>
+              <Table.Td style={{ whiteSpace: 'nowrap' }}>
+                {departure(t)} → {formatTime(t.arrivalAt)}
+                {formatDate(t.arrivalAt) !== formatDate(t.departureAt) &&
+                  ` ${formatDate(t.arrivalAt)}`}
+              </Table.Td>
+              <Table.Td fw={600}>{t.routeName}</Table.Td>
+              <Table.Td style={{ whiteSpace: 'nowrap' }}>{t.plate}</Table.Td>
+              <Table.Td ta="right">{t.priceFrom === null ? '—' : formatVnd(t.priceFrom)}</Table.Td>
+              <Table.Td>
+                <Badge color={t.openingPending ? 'yellow' : TRIP_STATUS[t.status].color}>
+                  {t.openingPending ? 'Đang chờ mở bán' : TRIP_STATUS[t.status].label}
+                </Badge>
+              </Table.Td>
+              <Table.Td>
+                <Group justify="flex-end" gap="xs" wrap="nowrap">
+                  <SaleButton trip={t} disabled={locked} busy={busy === t.tripId} run={run} />
+                  {t.editable && (
+                    <Button
+                      size="xs"
+                      variant="subtle"
+                      component={Link}
+                      to={{ pathname: `/provider/trips/${t.tripId}`, search }}
+                      aria-label={`Sửa chuyến ${departure(t)}`}
+                    >
+                      Sửa
+                    </Button>
+                  )}
+                  {(t.editable || isExpired(t)) &&
+                    (deleting === t.tripId ? (
+                      <>
+                        <Button
+                          size="xs"
+                          color="red"
+                          disabled={locked}
+                          aria-label={`Xác nhận xoá chuyến ${departure(t)}`}
+                          onClick={() => void run(t, () => actions.deleteTrip(t.tripId))}
+                        >
+                          Xác nhận xoá
+                        </Button>
+                        {/* Last, where "Xoá" was: a double click must not delete. */}
+                        <Button
+                          size="xs"
+                          variant="default"
+                          disabled={locked}
+                          aria-label={`Không xoá chuyến ${departure(t)}`}
+                          onClick={() => setDeleting(null)}
+                        >
+                          Không xoá
+                        </Button>
+                      </>
+                    ) : (
+                      <Button
+                        size="xs"
+                        variant="subtle"
+                        disabled={locked}
+                        aria-label={`Xoá chuyến ${departure(t)}`}
+                        onClick={() => setDeleting(t.tripId)}
+                      >
+                        Xoá
+                      </Button>
+                    ))}
+                </Group>
+              </Table.Td>
+            </Table.Tr>
+          ))}
+        </ScrollTable>
+        {query.data && query.data.totalPages > 1 && (
+          <Group justify="center" flex="none">
+            <Button
+              variant="default"
+              disabled={query.data.first || locked}
+              onClick={() => filter({ page: String(pageNumber - 1) })}
+            >
+              Trang trước
+            </Button>
+            <Text size="sm">
+              Trang {pageNumber + 1}/{query.data.totalPages}
+            </Text>
+            <Button
+              variant="default"
+              disabled={query.data.last || locked}
+              onClick={() => filter({ page: String(pageNumber + 1) })}
+            >
+              Trang sau
+            </Button>
+          </Group>
+        )}
+      </QueryPanel>
+      <Outlet />
+    </PageFrame>
   )
 }
 
@@ -366,7 +374,7 @@ function SaleButton({
       label: trip.openingPending ? 'Thử mở bán lại' : 'Mở bán',
       action: () => openTrip(trip.tripId),
     },
-    ON_SALE: { label: 'Đóng bán', action: () => changeSaleState(trip.tripId, 'SALE_CLOSED') },
+    ON_SALE: { label: 'Dừng bán', action: () => changeSaleState(trip.tripId, 'SALE_CLOSED') },
     SALE_CLOSED: { label: 'Mở bán lại', action: () => changeSaleState(trip.tripId, 'OPEN') },
   }
   if (trip.status !== 'DRAFT' && trip.status !== 'ON_SALE' && trip.status !== 'SALE_CLOSED')
@@ -376,8 +384,7 @@ function SaleButton({
   return (
     <Button
       size="xs"
-      variant="light"
-      color={trip.status === 'ON_SALE' ? 'red' : 'green'}
+      variant={trip.status === 'ON_SALE' ? 'default' : 'light'}
       disabled={disabled}
       loading={busy}
       aria-label={`${label} chuyến ${departure(trip)}`}

@@ -4,6 +4,7 @@ import {
   createTheme,
   InputWrapper,
   Modal,
+  SegmentedControl,
   type CSSVariablesResolver,
   type MantineColorsTuple,
 } from '@mantine/core'
@@ -37,11 +38,15 @@ export const theme = createTheme({
   components: {
     Badge: Badge.extend({
       defaultProps: { variant: 'light' },
-      styles: { root: { textTransform: 'none' }, label: { fontWeight: 600 } },
+      styles: {
+        root: { textTransform: 'none', flexShrink: 0, minWidth: 'max-content' },
+        label: { fontWeight: 600 },
+      },
     }),
     InputWrapper: InputWrapper.extend({
       styles: { label: { fontSize: 13, fontWeight: 600, marginBottom: 4 } },
     }),
+    SegmentedControl: SegmentedControl.extend({ defaultProps: { bg: 'var(--tp-panel-head)' } }),
     Card: Card.extend({ defaultProps: { withBorder: true, padding: 'lg' } }),
     Modal: Modal.extend({ defaultProps: { centered: true } }),
   },

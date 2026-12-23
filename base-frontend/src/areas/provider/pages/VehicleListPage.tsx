@@ -66,7 +66,9 @@ export function VehicleListPage() {
         >
           {vehicles.map((v) => (
             <Table.Tr key={v.vehicleId}>
-              <Table.Td fw={600}>{v.plate}</Table.Td>
+              <Table.Td fw={600} style={{ whiteSpace: 'nowrap' }}>
+                {v.plate}
+              </Table.Td>
               <Table.Td>
                 <Group gap="xs">
                   {v.vehicleType.name}

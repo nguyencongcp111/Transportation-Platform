@@ -12,14 +12,16 @@ export const providerRoutes: RouteObject = {
     {
       path: 'trips',
       lazy: async () => ({ Component: (await import('./pages/TripListPage')).TripListPage }),
-    },
-    {
-      path: 'trips/new',
-      lazy: async () => ({ Component: (await import('./pages/TripFormPage')).TripFormPage }),
-    },
-    {
-      path: 'trips/:tripId',
-      lazy: async () => ({ Component: (await import('./pages/TripFormPage')).TripFormPage }),
+      children: [
+        {
+          path: 'new',
+          lazy: async () => ({ Component: (await import('./pages/TripDialog')).TripDialog }),
+        },
+        {
+          path: ':tripId',
+          lazy: async () => ({ Component: (await import('./pages/TripDialog')).TripDialog }),
+        },
+      ],
     },
     {
       path: 'routes',

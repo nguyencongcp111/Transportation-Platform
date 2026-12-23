@@ -7,7 +7,7 @@ type ScrollTableProps = {
   /** Names the scroll area for screen readers. */
   label: string
   minWidth: number
-  columns: { label: string; hidden?: boolean; width?: number }[]
+  columns: { label: string; hidden?: boolean; width?: number; align?: 'right' }[]
   /** Below the last row, inside the scroll area ("Xem thêm"). */
   footer?: ReactNode
   children: ReactNode
@@ -22,7 +22,7 @@ export function ScrollTable({ label, minWidth, columns, footer, children }: Scro
           <Table.Thead>
             <Table.Tr>
               {columns.map((column) => (
-                <Table.Th key={column.label} w={column.width}>
+                <Table.Th key={column.label} w={column.width} ta={column.align}>
                   {column.hidden ? <VisuallyHidden>{column.label}</VisuallyHidden> : column.label}
                 </Table.Th>
               ))}

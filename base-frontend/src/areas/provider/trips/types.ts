@@ -69,7 +69,7 @@ export type Page<T> = {
 export const TRIP_STATUS: Record<TripStatus, { label: string; color: string }> = {
   DRAFT: { label: 'Nháp', color: 'gray' },
   ON_SALE: { label: 'Đang bán', color: 'green' },
-  SALE_CLOSED: { label: 'Đã đóng bán', color: 'yellow' },
+  SALE_CLOSED: { label: 'Dừng bán', color: 'yellow' },
   DEPARTED: { label: 'Đã khởi hành', color: 'blue' },
   COMPLETED: { label: 'Hoàn thành', color: 'teal' },
   CANCELLING: { label: 'Đang huỷ', color: 'orange' },

@@ -71,13 +71,14 @@ it('mở bán gọi opening rồi hiện Đang bán', async () => {
   expect(openings(fetchMock)).toEqual([TRIP_ID])
 })
 
-it('đóng bán gửi SALE_CLOSED, mở bán lại gửi OPEN', async () => {
+it('dừng bán gửi SALE_CLOSED, mở bán lại gửi OPEN', async () => {
   const { user, fetchMock } = render(backend([tripSummary({ status: 'ON_SALE', editable: false })]))
-  await user.click(await screen.findByRole('button', { name: 'Đóng bán chuyến 08:00 20/12/2030' }))
+  await user.click(await screen.findByRole('button', { name: 'Dừng bán chuyến 08:00 20/12/2030' }))
+  expect(await (await row('20/12/2030')).findByText('Dừng bán')).toBeInTheDocument()
   await user.click(
     await screen.findByRole('button', { name: 'Mở bán lại chuyến 08:00 20/12/2030' }),
   )
-  await screen.findByRole('button', { name: 'Đóng bán chuyến 08:00 20/12/2030' })
+  await screen.findByRole('button', { name: 'Dừng bán chuyến 08:00 20/12/2030' })
   const sent = callsTo(fetchMock, '/sale-state').map(([, init]) => JSON.parse(String(init?.body)))
   expect(sent).toEqual([{ status: 'SALE_CLOSED' }, { status: 'OPEN' }])
 })
@@ -139,7 +140,7 @@ it('chuyến chờ mở bán đã qua giờ đi thì xoá được, không mời
   await user.click(await screen.findByRole('button', { name: 'Xoá chuyến 08:00 01/01/2020' }))
   expect(screen.queryByRole('button', { name: /^Thử mở bán lại/ })).not.toBeInTheDocument()
   await user.click(screen.getByRole('button', { name: /^Xác nhận xoá/ }))
-  expect(await screen.findByText('Không có chuyến')).toBeInTheDocument()
+  expect(await screen.findByText('Không có chuyến xe')).toBeInTheDocument()
 })
 
 it('xoá chuyến nháp cần xác nhận', async () => {
@@ -148,7 +149,7 @@ it('xoá chuyến nháp cần xác nhận', async () => {
   await user.click(await screen.findByRole('button', { name: 'Xoá chuyến 08:00 20/12/2030' }))
   expect(deletes()).toHaveLength(0)
   await user.click(screen.getByRole('button', { name: 'Xác nhận xoá chuyến 08:00 20/12/2030' }))
-  expect(await screen.findByText('Không có chuyến')).toBeInTheDocument()
+  expect(await screen.findByText('Không có chuyến xe')).toBeInTheDocument()
   expect(deletes()).toHaveLength(1)
 })
 
@@ -215,4 +216,28 @@ it('menu Nhà xe có mục Chuyến xe', async () => {
     'href',
     '/provider/trips',
   )
+})
+
+it('Thêm chuyến mở pop-up, Huỷ giữ nguyên bộ lọc', async () => {
+  const search = '?from=2030-12-01&status=DRAFT'
+  const { user, router } = render(backend([tripSummary()]), `/provider/trips${search}`)
+  await user.click(await screen.findByRole('link', { name: 'Thêm chuyến' }))
+  const dialog = within(await screen.findByRole('dialog', { name: 'Thêm chuyến' }))
+  expect(router.state.location.pathname).toBe('/provider/trips/new')
+  await user.click(dialog.getByRole('button', { name: 'Huỷ' }))
+  await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+  expect(router.state.location.pathname + router.state.location.search).toBe(
+    `/provider/trips${search}`,
+  )
+})
+
+it('đang chọn chuyến nháp rồi mở pop-up và huỷ thì vẫn còn chọn', async () => {
+  const { user } = render(backend(threeDrafts()))
+  await user.click(await screen.findByLabelText('Chọn chuyến 08:00 20/12/2030'))
+  await user.click(screen.getByRole('link', { name: 'Sửa chuyến 08:00 21/12/2030' }))
+  await screen.findByRole('dialog', { name: 'Sửa chuyến' })
+  await user.click(screen.getByRole('button', { name: 'Đóng' }))
+  await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+  expect(screen.getByLabelText('Chọn chuyến 08:00 20/12/2030')).toBeChecked()
+  expect(screen.getByRole('button', { name: 'Mở bán 1 chuyến' })).toBeInTheDocument()
 })
