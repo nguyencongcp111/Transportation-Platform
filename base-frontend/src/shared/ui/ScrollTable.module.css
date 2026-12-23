@@ -21,6 +21,8 @@
 
   th {
     height: 42px;
+    /* Opaque, so rows do not show through while they scroll under it. */
+    background: var(--tp-panel-head);
     font-size: 13px;
     font-weight: 600;
     color: var(--mantine-color-dimmed);
@@ -41,12 +43,6 @@
       padding-inline-end: 20px;
     }
   }
-}
-
-/* Opaque, so rows do not show through while they scroll under it. */
-.table .head {
-  background: var(--tp-panel-head);
-  box-shadow: 0 1px 0 var(--mantine-color-default-border);
 }
 
 .footer {

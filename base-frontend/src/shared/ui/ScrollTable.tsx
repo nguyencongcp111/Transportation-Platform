@@ -19,7 +19,7 @@ export function ScrollTable({ label, minWidth, columns, footer, children }: Scro
     <Panel className={classes.panel}>
       <div className={classes.viewport} role="region" aria-label={label} tabIndex={0}>
         <Table className={classes.table} miw={minWidth} stickyHeader>
-          <Table.Thead className={classes.head}>
+          <Table.Thead>
             <Table.Tr>
               {columns.map((column) => (
                 <Table.Th key={column.label} w={column.width}>
