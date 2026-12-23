@@ -1,5 +1,7 @@
 export { AreaSwitcher } from './AreaSwitcher'
+export { DashboardShell } from './DashboardShell'
 export { EmptyState } from './EmptyState'
 export { ErrorFallback } from './ErrorFallback'
+export { FormDialog } from './FormDialog'
 export { FullPageLoader } from './FullPageLoader'
 export { PageHeader } from './PageHeader'
