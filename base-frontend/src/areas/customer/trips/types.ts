@@ -2,6 +2,8 @@ export type StopSuggestion = { stopId: string; name: string; province: string | 
 
 export type StopRef = { stopId: string; name: string }
 
+export type VehicleCategory = 'COACH' | 'LIMOUSINE'
+
 export type TripSearchItem = {
   tripId: string
   providerId: string
@@ -13,6 +15,10 @@ export type TripSearchItem = {
   arrivalTime: string
   durationMinutes: number
   priceFrom: number
+  vehicleTypeName: string
+  vehicleCategory: VehicleCategory
+  /** Cheapest first. */
+  seatClasses: SeatClassFare[]
   /** Absent when booking-service could not answer. */
   availableSeats?: number | null
   availabilityKnown: boolean
@@ -27,6 +33,16 @@ export type Page<T> = {
   first: boolean
   last: boolean
 }
+
+/** What the search holds before the optional filters. */
+export type TripFacets = {
+  totalTrips: number
+  providers: { providerId: string; name: string; tripCount: number }[]
+  priceMin: number | null
+  priceMax: number | null
+}
+
+export type SearchPage = Page<TripSearchItem> & { facets: TripFacets }
 
 export type SeatClassFare = {
   seatClassId: string

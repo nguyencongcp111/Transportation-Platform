@@ -1,12 +1,21 @@
 import { Button, Center, Loader, Stack, Text } from '@mantine/core'
+import { useEffect, useRef } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { getErrorMessage } from '@/shared/api/ApiError'
 import { EmptyState, ErrorFallback, PageHeader } from '@/shared/ui'
 import { useTripSearch } from '@/areas/customer/trips/api'
 import { TripCard } from '@/areas/customer/trips/TripCard'
+import {
+  DEFAULT_FILTERS,
+  filterCount,
+  readFilters,
+  writeFilters,
+  type TripFilterValues,
+} from '@/areas/customer/trips/tripFilters'
+import { TripFilterPanel } from '@/areas/customer/trips/TripFilterPanel'
 
 export function SearchResultsPage() {
-  const [params] = useSearchParams()
+  const [params, setParams] = useSearchParams()
   const search = {
     origin: params.get('origin') ?? '',
     destination: params.get('destination') ?? '',
@@ -14,15 +23,35 @@ export function SearchResultsPage() {
     passengers: Number(params.get('passengers') ?? '1'),
   }
   const title = `${params.get('originName') ?? 'Điểm đi'} → ${params.get('destinationName') ?? 'Điểm đến'}`
-  const query = useTripSearch(search)
+  const filters = readFilters(params)
+  const query = useTripSearch(search, filters)
   const trips = query.data?.pages.flatMap((p) => p.content) ?? []
+  const first = query.data?.pages[0]
   const [year, month, day] = search.date.split('-')
 
+  // One click can change two filters (leaving a price field and ticking a box) before the page renders again:
+  // each change starts from the latest URL, not from the last rendered one.
+  const latest = useRef(params)
+  useEffect(() => {
+    latest.current = params
+  }, [params])
+  function changeFilters(changes: Partial<TripFilterValues>) {
+    latest.current = writeFilters(latest.current, { ...readFilters(latest.current), ...changes })
+    setParams(latest.current, { replace: true })
+  }
+  const clearFilters = () => changeFilters({ ...DEFAULT_FILTERS, sort: filters.sort })
+
   return (
-    <>
+    <Stack>
       <PageHeader
         title={title}
         description={`Ngày ${day}/${month}/${year} · ${search.passengers} khách`}
+      />
+      <TripFilterPanel
+        values={filters}
+        facets={first?.facets}
+        onChange={changeFilters}
+        onClear={clearFilters}
       />
       {query.isPending ? (
         <Center py="xl">
@@ -32,6 +61,18 @@ export function SearchResultsPage() {
         <ErrorFallback
           message={getErrorMessage(query.error)}
           onRetry={() => void query.refetch()}
+        />
+      ) : trips.length === 0 &&
+        filterCount(filters) > 0 &&
+        query.data.pages[0].facets.totalTrips ? (
+        <EmptyState
+          title="Không có chuyến khớp bộ lọc"
+          description={`Ngày này có ${query.data.pages[0].facets.totalTrips} chuyến khác.`}
+          action={
+            <Button variant="light" onClick={clearFilters}>
+              Xoá bộ lọc
+            </Button>
+          }
         />
       ) : trips.length === 0 ? (
         <EmptyState
@@ -44,14 +85,14 @@ export function SearchResultsPage() {
           }
         />
       ) : (
-        <Stack>
-          <Text size="sm" c="dimmed">
+        <Stack aria-busy={query.isPlaceholderData} opacity={query.isPlaceholderData ? 0.6 : 1}>
+          <Text size="sm" c="dimmed" aria-live="polite">
             {query.data.pages[0].totalElements} chuyến
           </Text>
           {trips.map((trip) => (
             <TripCard key={trip.tripId} trip={trip} />
           ))}
-          {query.hasNextPage && (
+          {query.hasNextPage && !query.isPlaceholderData && (
             <Button
               variant="default"
               loading={query.isFetchingNextPage}
@@ -62,6 +103,6 @@ export function SearchResultsPage() {
           )}
         </Stack>
       )}
-    </>
+    </Stack>
   )
 }
