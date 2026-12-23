@@ -90,7 +90,7 @@ it('mở bán nhiều chuyến gọi lần lượt và hiện kết quả', asyn
         : undefined,
     ),
   )
-  await user.click(await screen.findByLabelText('Chọn tất cả chuyến nháp'))
+  await user.click(await screen.findByLabelText('Chọn tất cả chuyến nháp trên trang này'))
   await user.click(screen.getByRole('button', { name: 'Mở bán 3 chuyến' }))
   expect(await screen.findByText('Đã mở bán 2/3 chuyến.')).toBeInTheDocument()
   expect(
@@ -107,7 +107,7 @@ it('dừng mở bán hàng loạt khi hệ thống đặt vé không phản hồ
         : undefined,
     ),
   )
-  await user.click(await screen.findByLabelText('Chọn tất cả chuyến nháp'))
+  await user.click(await screen.findByLabelText('Chọn tất cả chuyến nháp trên trang này'))
   await user.click(screen.getByRole('button', { name: 'Mở bán 3 chuyến' }))
   expect(await screen.findByText('Đã mở bán 1/3 chuyến.')).toBeInTheDocument()
   expect(screen.getByText(/Hệ thống đặt vé không phản hồi/)).toBeInTheDocument()
@@ -150,6 +150,51 @@ it('xoá chuyến nháp cần xác nhận', async () => {
   await user.click(screen.getByRole('button', { name: 'Xác nhận xoá chuyến 08:00 20/12/2030' }))
   expect(await screen.findByText('Không có chuyến')).toBeInTheDocument()
   expect(deletes()).toHaveLength(1)
+})
+
+it('huỷ xác nhận xoá', async () => {
+  const { user, fetchMock } = render(backend([tripSummary()]))
+  await user.click(await screen.findByRole('button', { name: 'Xoá chuyến 08:00 20/12/2030' }))
+  // It takes the place of "Xoá" at the end of the row, so a double click never deletes.
+  const buttons = (await row('20/12/2030')).getAllByRole('button')
+  expect(buttons.at(-1)).toHaveTextContent('Không xoá')
+  await user.click(buttons.at(-1)!)
+  expect(
+    await screen.findByRole('button', { name: 'Xoá chuyến 08:00 20/12/2030' }),
+  ).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: /^Xác nhận xoá/ })).not.toBeInTheDocument()
+  expect(fetchMock.mock.calls.filter(([, init]) => init?.method === 'DELETE')).toHaveLength(0)
+})
+
+it('trang vượt quá số trang thì về trang cuối', async () => {
+  const { router } = render(
+    backend([], (url) => {
+      if (!url.includes('/providers/me/trips?')) return undefined
+      return url.includes('page=0')
+        ? json({ ...page([tripSummary()]), totalElements: 20 })
+        : json({ ...page([]), page: 1, totalElements: 20, first: false })
+    }),
+    '/provider/trips?from=2030-12-01&page=1',
+  )
+  expect(await screen.findByText('Hà Nội - Ninh Bình')).toBeInTheDocument()
+  expect(router.state.location.search).toBe('?from=2030-12-01')
+})
+
+it('khoảng ngày sai hiện lỗi tiếng Việt', async () => {
+  render(
+    backend([], (url) =>
+      url.includes('/providers/me/trips?')
+        ? problem(422, { code: 'VALIDATION_ERROR', errors: [{ field: 'to' }] })
+        : undefined,
+    ),
+  )
+  expect(
+    await screen.findByText(
+      'Đến ngày phải từ ngày bắt đầu trở đi và cách tối đa 92 ngày.',
+      {},
+      { timeout: 10_000 },
+    ),
+  ).toBeInTheDocument()
 })
 
 it('lọc theo scheduleId và khoảng ngày từ URL', async () => {

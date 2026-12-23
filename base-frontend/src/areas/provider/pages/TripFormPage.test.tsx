@@ -1,5 +1,7 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react'
 import { expect, it } from 'vitest'
+import { ApiError } from '@/shared/api/ApiError'
+import { tripErrorMessage } from '@/areas/provider/trips/tripErrors'
 import { ROUTE_ID, json, routeSummary } from '@/areas/provider/catalog/testData'
 import {
   LAYOUT_ID,
@@ -9,7 +11,7 @@ import {
   vehicle,
 } from '@/areas/provider/fleet/testData'
 import { TRIP_ID, trip } from '@/areas/provider/trips/testData'
-import { scheduleDates } from '@/areas/provider/trips/tripRules'
+import { futureScheduleDates, scheduleDates } from '@/areas/provider/trips/tripRules'
 import { callsTo } from '@/test/authServer'
 import { renderRoute } from '@/test/render'
 
@@ -210,6 +212,83 @@ it('chuyến đang bán khoá form', async () => {
   expect(await screen.findByText(/Chuyến đã mở bán nên không sửa được/)).toBeInTheDocument()
   expect(screen.getByLabelText('Giờ đi')).toBeDisabled()
   expect(screen.queryByRole('button', { name: 'Lưu chuyến' })).not.toBeInTheDocument()
+})
+
+it('không tải được tuyến hoặc xe thì báo lỗi và cho thử lại', async () => {
+  let down = true
+  const { user } = renderRoute('/provider/trips/new', {
+    signedInAs: 'provider',
+    extra: (url, init) =>
+      down && (url.endsWith('/routes') || url.endsWith('/vehicles'))
+        ? json({ status: 400 }, 400)
+        : backend()(url, init),
+  })
+  expect(await screen.findByText('Không tải được danh sách tuyến và xe.')).toBeInTheDocument()
+  down = false
+  await user.click(screen.getByRole('button', { name: 'Thử lại' }))
+  expect(await screen.findByRole('option', { name: /Hà Nội - Ninh Bình/ })).toBeInTheDocument()
+  expect(await screen.findByRole('option', { name: /29F-123.45/ })).toBeInTheDocument()
+  expect(screen.queryByText('Không tải được danh sách tuyến và xe.')).not.toBeInTheDocument()
+})
+
+it('chưa có tuyến hoặc xe thì dẫn tới trang tạo', async () => {
+  renderRoute('/provider/trips/new', {
+    signedInAs: 'provider',
+    extra: (url, init) =>
+      url.endsWith('/routes') || url.endsWith('/vehicles') ? json([]) : backend()(url, init),
+  })
+  expect(await screen.findByRole('link', { name: 'Tạo tuyến' })).toHaveAttribute(
+    'href',
+    '/provider/routes/new',
+  )
+  expect(await screen.findByRole('link', { name: 'Thêm xe' })).toHaveAttribute(
+    'href',
+    '/provider/vehicles',
+  )
+})
+
+it('số chuyến xem trước bỏ giờ đã qua', () => {
+  const now = new Date('2026-12-16T03:00:00Z') // Wednesday 10:00 in Vietnam
+  const everyDay = [1, 2, 3, 4, 5, 6, 7]
+  const dates = (time: string) =>
+    futureScheduleDates('2026-12-16', '2026-12-17', everyDay, time, now)
+  expect(dates('08:00')).toEqual(['2026-12-17'])
+  expect(dates('10:00')).toEqual(['2026-12-17']) // the server wants a departure after now
+  expect(dates('10:01')).toEqual(['2026-12-16', '2026-12-17'])
+  expect(dates('')).toEqual(['2026-12-16', '2026-12-17'])
+})
+
+it('lịch chỉ còn giờ đã qua thì báo lỗi, không gọi API', async () => {
+  const { user, fetchMock } = renderRoute('/provider/trips/new', {
+    signedInAs: 'provider',
+    extra: backend(),
+  })
+  await chooseRouteAndVehicle(user)
+  await user.click(screen.getByRole('radio', { name: 'Lặp theo lịch' }))
+  setValue('Từ ngày', '2020-01-06') // a Monday
+  setValue('Đến ngày', '2020-01-06')
+  setValue('Giờ đi', '08:00')
+  await user.click(screen.getByLabelText('T2'))
+  expect(screen.getByText('Sẽ tạo 0 chuyến nháp.')).toBeInTheDocument()
+  await user.click(screen.getByRole('button', { name: 'Tạo lịch' }))
+  expect(
+    await screen.findByText('Không còn chuyến nào ở tương lai trong các ngày đã chọn.'),
+  ).toBeInTheDocument()
+  expect(saves(fetchMock, '/trip-schedules')).toHaveLength(0)
+})
+
+it('lỗi nhập liệu của lịch hiện tiếng Việt', () => {
+  const invalid = (field: string) =>
+    tripErrorMessage(
+      new ApiError({
+        status: 422,
+        title: 'x',
+        code: 'VALIDATION_ERROR',
+        body: { errors: [{ field }] },
+      }),
+    )
+  expect(invalid('endDate')).toBe('Đến ngày phải từ ngày bắt đầu trở đi và cách tối đa 62 ngày.')
+  expect(invalid('daysOfWeek')).toBe('Không còn chuyến nào ở tương lai trong các ngày đã chọn.')
 })
 
 it('scheduleDates khớp với server, kể cả khi qua năm mới', () => {

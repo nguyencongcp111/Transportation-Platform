@@ -1,5 +1,6 @@
 import {
   Alert,
+  Anchor,
   Button,
   Card,
   Center,
@@ -13,15 +14,16 @@ import {
   TextInput,
 } from '@mantine/core'
 import { useState, type FormEvent } from 'react'
-import { useNavigate, useParams } from 'react-router'
+import { Link, useNavigate, useParams } from 'react-router'
 import { useRoutes } from '@/areas/provider/catalog/api'
 import { useSeatLayout, useVehicles } from '@/areas/provider/fleet/api'
 import { useTrip, useTripActions } from '@/areas/provider/trips/api'
 import { FareFields } from '@/areas/provider/trips/FareFields'
-import { tripErrorMessage } from '@/areas/provider/trips/tripErrors'
+import { NO_FUTURE_RUN, tripErrorMessage } from '@/areas/provider/trips/tripErrors'
 import {
   MAX_SCHEDULE_DAYS,
   daysBetween,
+  futureScheduleDates,
   isValidFare,
   scheduleDates,
 } from '@/areas/provider/trips/tripRules'
@@ -89,14 +91,16 @@ function TripForm({ existing }: { existing: Trip | null }) {
       ]),
     ).values(),
   ]
-  const dates = scheduleDates(date, endDate, days)
+  const dates = futureScheduleDates(date, endDate, days, time)
   const rangeTooLong = repeats && date && endDate && daysBetween(date, endDate) > MAX_SCHEDULE_DAYS
 
   function problem(): string | null {
     if (!routeId || !vehicleId) return 'Chọn tuyến và xe.'
     if (!date || !time || (repeats && !endDate)) return 'Nhập đủ ngày và giờ đi.'
     if (rangeTooLong) return `Lịch kéo dài tối đa ${MAX_SCHEDULE_DAYS} ngày.`
-    if (repeats && dates.length === 0) return 'Không có ngày nào khớp với các thứ đã chọn.'
+    if (repeats && scheduleDates(date, endDate, days).length === 0)
+      return 'Không có ngày nào khớp với các thứ đã chọn.'
+    if (repeats && dates.length === 0) return NO_FUTURE_RUN
     if (classes.length === 0) return 'Chưa tải được hạng ghế của xe, vui lòng thử lại.'
     return null
   }
@@ -163,6 +167,39 @@ function TripForm({ existing }: { existing: Trip | null }) {
         />
         {locked && <Alert color="yellow">{locked}</Alert>}
         {failure && <Alert color="red">{failure}</Alert>}
+        {(routes.isError || vehicles.isError) && (
+          <Alert color="red">
+            <Group justify="space-between">
+              <Text size="sm">Không tải được danh sách tuyến và xe.</Text>
+              <Button
+                size="xs"
+                variant="light"
+                onClick={() => {
+                  void routes.refetch()
+                  void vehicles.refetch()
+                }}
+              >
+                Thử lại
+              </Button>
+            </Group>
+          </Alert>
+        )}
+        {routes.data && routeOptions.length === 0 && (
+          <Text size="sm">
+            Chưa có tuyến nào đang dùng.{' '}
+            <Anchor component={Link} to="/provider/routes/new">
+              Tạo tuyến
+            </Anchor>
+          </Text>
+        )}
+        {vehicles.data && vehicleOptions.length === 0 && (
+          <Text size="sm">
+            Chưa có xe nào đang dùng.{' '}
+            <Anchor component={Link} to="/provider/vehicles">
+              Thêm xe
+            </Anchor>
+          </Text>
+        )}
         <Card withBorder>
           <Stack>
             <Group grow align="flex-start">

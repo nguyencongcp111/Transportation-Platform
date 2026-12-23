@@ -1,5 +1,5 @@
 import { ApiError, getErrorMessage } from '@/shared/api/ApiError'
-import { displayDate } from './tripRules'
+import { MAX_RANGE_DAYS, MAX_SCHEDULE_DAYS, displayDate } from './tripRules'
 
 const MESSAGES: Record<string, string> = {
   PROVIDER_ACCESS_DENIED: 'Tài khoản chưa thuộc nhà xe đã được duyệt.',
@@ -26,6 +26,20 @@ const REASONS: Record<string, string> = {
   VEHICLE_CONFLICT: 'Xe có chuyến khác trùng giờ.',
 }
 
+const rangeMessage = (days: number) =>
+  `Đến ngày phải từ ngày bắt đầu trở đi và cách tối đa ${days} ngày.`
+
+export const NO_FUTURE_RUN = 'Không còn chuyến nào ở tương lai trong các ngày đã chọn.'
+
+/** VALIDATION_ERROR by the first refused field. */
+const FIELDS: Record<string, string> = {
+  departureTime: 'Giờ khởi hành phải ở tương lai.',
+  fares: 'Hạng ghế của xe vừa thay đổi. Hãy tải lại trang và nhập lại giá.',
+  to: rangeMessage(MAX_RANGE_DAYS),
+  endDate: rangeMessage(MAX_SCHEDULE_DAYS),
+  daysOfWeek: NO_FUTURE_RUN,
+}
+
 type Details = {
   reason?: string
   conflicts?: { date: string }[]
@@ -44,10 +58,8 @@ export function tripErrorMessage(error: unknown): string {
     const dates = (conflicts ?? []).map((c) => displayDate(c.date)).join(', ')
     return `Xe đã có chuyến trùng giờ vào: ${dates}.`
   }
-  if (error.code === 'VALIDATION_ERROR' && errors?.[0]?.field === 'departureTime')
-    return 'Giờ khởi hành phải ở tương lai.'
-  if (error.code === 'VALIDATION_ERROR' && errors?.[0]?.field === 'fares')
-    return 'Hạng ghế của xe vừa thay đổi. Hãy tải lại trang và nhập lại giá.'
+  if (error.code === 'VALIDATION_ERROR')
+    return FIELDS[errors?.[0]?.field ?? ''] ?? getErrorMessage(error)
   return MESSAGES[error.code] ?? getErrorMessage(error)
 }
 
