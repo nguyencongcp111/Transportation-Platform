@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react'
+import { act, screen, waitFor, within } from '@testing-library/react'
 import { expect, it, vi } from 'vitest'
 import { problem } from '@/test/authServer'
 import { renderRoute } from '@/test/render'
@@ -14,7 +14,7 @@ it('hiển thị kết quả từ tham số URL theo giờ Việt Nam', async ()
   expect(screen.getByText('08:00')).toBeInTheDocument()
   expect(screen.getByText('10:30')).toBeInTheDocument()
   expect(screen.getByText('Còn 12 ghế')).toBeInTheDocument()
-  expect(screen.getByText(/180\.000/)).toBeInTheDocument()
+  expect(screen.getByText(/Giá từ 180\.000/)).toBeInTheDocument()
   const searchUrl = String(
     fetchMock.mock.calls.find(([u]) => String(u).includes('/trips/search'))?.[0],
   )
@@ -131,4 +131,67 @@ it('bộ lọc loại hết chuyến thì cho xoá bộ lọc', async () => {
   await waitFor(() => expect(searches.at(-1)?.has('category')).toBe(false))
   // Clearing the filters keeps the chosen order.
   expect(searches.at(-1)?.get('sort')).toBe('PRICE_ASC')
+})
+
+const limousine = trip({
+  tripId: '22222222-2222-2222-2222-222222222222',
+  providerId: 'p2',
+  providerName: 'Limousine Hà Thành',
+  vehicleTypeName: 'Limousine 9 chỗ',
+  vehicleCategory: 'LIMOUSINE',
+  departureTime: '2026-12-17T02:00:00Z',
+  durationMinutes: 120,
+  priceFrom: 320000,
+  seatClasses: [
+    { seatClassId: 'l1', name: 'Ghế limousine', amenities: 'Sạc USB, nước uống', price: 320000 },
+  ],
+})
+const compareBox = (name: string) => screen.getByRole('checkbox', { name: `So sánh ${name}` })
+
+it('thẻ chuyến hiện hạng ghế, giá và tiện ích limousine', async () => {
+  renderRoute(URL, searchBackend([limousine]))
+  expect(await screen.findByText('Limousine 9 chỗ')).toBeInTheDocument()
+  expect(screen.getByText(/Ghế limousine: 320\.000/)).toBeInTheDocument()
+  expect(screen.getByText('Tiện ích: Sạc USB, nước uống')).toBeInTheDocument()
+})
+
+it('so sánh hai chuyến cạnh nhau', async () => {
+  const { user } = renderRoute(URL, searchBackend([trip(), limousine]))
+  await screen.findByText('Limousine 9 chỗ')
+  await user.click(compareBox('Nhà xe Demo Bắc Nam 08:00'))
+  expect(screen.getByText('Đã chọn 1 chuyến')).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'So sánh' })).toBeDisabled()
+  await user.click(compareBox('Limousine Hà Thành 09:00'))
+  await user.click(screen.getByRole('button', { name: 'So sánh' }))
+  const dialog = within(await screen.findByRole('dialog', { name: 'So sánh chuyến' }))
+  expect(dialog.getByRole('columnheader', { name: /Nhà xe Demo Bắc Nam/ })).toBeInTheDocument()
+  expect(dialog.getByRole('columnheader', { name: /Limousine Hà Thành/ })).toBeInTheDocument()
+  expect(dialog.getByText('Rẻ nhất').closest('td')).toHaveTextContent('180.000')
+  expect(dialog.getByText('Nhanh nhất').closest('td')).toHaveTextContent('2 giờ')
+  expect(dialog.getAllByRole('link', { name: /Xem chi tiết/ })).toHaveLength(2)
+})
+
+it('chỉ chọn tối đa ba chuyến', async () => {
+  const trips = ['01', '02', '03', '04'].map((hour) =>
+    trip({ tripId: hour, departureTime: `2026-12-17T${hour}:00:00Z` }),
+  )
+  const { user } = renderRoute(URL, searchBackend(trips))
+  await screen.findByText('08:00')
+  for (const time of ['08:00', '09:00', '10:00'])
+    await user.click(compareBox(`Nhà xe Demo Bắc Nam ${time}`))
+  expect(compareBox('Nhà xe Demo Bắc Nam 11:00')).toBeDisabled()
+  await user.click(compareBox('Nhà xe Demo Bắc Nam 08:00'))
+  expect(compareBox('Nhà xe Demo Bắc Nam 11:00')).toBeEnabled()
+})
+
+it('đổi bộ lọc vẫn giữ chuyến đã chọn, đổi điều kiện tìm thì bỏ', async () => {
+  const { searches, extra } = searchBackend([trip(), limousine])
+  const { user, router } = renderRoute(URL, { extra })
+  await screen.findByText('Limousine 9 chỗ')
+  await user.click(compareBox('Limousine Hà Thành 09:00'))
+  await user.selectOptions(screen.getByLabelText('Sắp xếp'), 'PRICE_ASC')
+  await waitFor(() => expect(searches.at(-1)?.get('sort')).toBe('PRICE_ASC'))
+  expect(screen.getByText('Đã chọn 1 chuyến')).toBeInTheDocument()
+  await act(() => router.navigate(URL.replace('2026-12-17', '2026-12-18')))
+  await waitFor(() => expect(screen.queryByText('Đã chọn 1 chuyến')).not.toBeInTheDocument())
 })
