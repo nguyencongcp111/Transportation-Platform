@@ -1,4 +1,5 @@
 import {
+  Badge,
   Card,
   createTheme,
   Modal,
@@ -33,6 +34,10 @@ export const theme = createTheme({
   fontFamily,
   headings: { fontFamily },
   components: {
+    Badge: Badge.extend({
+      defaultProps: { variant: 'light' },
+      styles: { root: { textTransform: 'none' }, label: { fontWeight: 600 } },
+    }),
     Card: Card.extend({ defaultProps: { withBorder: true, padding: 'lg' } }),
     Modal: Modal.extend({ defaultProps: { centered: true } }),
   },

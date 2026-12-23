@@ -1,17 +1,22 @@
-import { Stack, Text } from '@mantine/core'
+import { Stack, Text, ThemeIcon } from '@mantine/core'
+import type { Icon } from '@tabler/icons-react'
 import type { ReactNode } from 'react'
 
 type EmptyStateProps = {
   title: string
   description?: string
-  icon?: ReactNode
+  icon?: Icon
   action?: ReactNode
 }
 
-export function EmptyState({ title, description, icon, action }: EmptyStateProps) {
+export function EmptyState({ title, description, icon: StateIcon, action }: EmptyStateProps) {
   return (
     <Stack align="center" gap="xs" py="xl" ta="center">
-      {icon}
+      {StateIcon && (
+        <ThemeIcon variant="light" size={64} radius="xl" mb="xs">
+          <StateIcon size={28} stroke={1.6} aria-hidden />
+        </ThemeIcon>
+      )}
       <Text fw={600} size="lg">
         {title}
       </Text>

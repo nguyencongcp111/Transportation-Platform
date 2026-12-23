@@ -1,0 +1,49 @@
+.frame {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.header {
+  flex: none;
+
+  > * {
+    margin-bottom: 0;
+  }
+}
+
+.toolbar {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* The shell gives the page a fixed height from this width up. */
+@media (min-width: 48em) {
+  .frame {
+    height: 100%;
+  }
+
+  /* On a very low screen the block around the page scrolls instead of squeezing the list away. */
+  .body {
+    flex: 1 1 0;
+    min-height: 200px;
+  }
+
+  .body[data-scroll] {
+    margin: -4px;
+    padding: 4px;
+    overflow-y: auto;
+
+    > * {
+      flex: none;
+    }
+  }
+}
