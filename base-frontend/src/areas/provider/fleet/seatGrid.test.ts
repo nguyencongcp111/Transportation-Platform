@@ -53,6 +53,24 @@ it('vượt số ghế tối đa thì báo lỗi, thêm hàng lại thì hết',
   expect(back.seats).toHaveLength(32)
 })
 
+it('bớt hàng, cột của sơ đồ có lối đi thì không lấp ghế vào lối đi', () => {
+  const rows = [1, 2, 3, 4, 5, 6, 7, 8]
+  const aisle = rows.reduce((d, row) => removeSeat(d, row, 3), newGrid(8, 5))
+  const narrower = resize(aisle, { cols: 4 })
+  expect(narrower.seats.filter((s) => s.col === 3)).toEqual([])
+  expect(narrower.count).toBe(24)
+  expect(gridProblem(narrower)).toBeNull()
+
+  const back = resize(narrower, { cols: 5 })
+  expect(back.seats.filter((s) => s.col === 3)).toEqual([])
+  expect(back.count).toBe(24)
+
+  const lastRowFull = rows.slice(0, 7).reduce((d, row) => removeSeat(d, row, 3), newGrid(8, 4))
+  const shorter = resize(lastRowFull, { rows: 7 })
+  expect(shorter.seats.filter((s) => s.col === 3)).toEqual([])
+  expect(shorter.count).toBe(21)
+})
+
 it('bớt, thêm ghế theo hàng và cột', () => {
   const d = removeFromRow(newGrid(2, 3), 1)
   expect(d.seats).not.toContainEqual({ row: 1, col: 3 })

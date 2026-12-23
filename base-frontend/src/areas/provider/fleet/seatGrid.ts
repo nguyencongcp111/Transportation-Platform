@@ -35,15 +35,21 @@ export function newGrid(rows: number, cols: number): GridDraft {
   return resize({ rows, cols, count: 0, seats: [] }, { count: rows * cols })
 }
 
-/** Drops seats from the end, or fills the first empty cells, until the grid holds `count` seats or is full. */
+/**
+ * Drops seats from the end, or fills the first empty cells, until the grid holds `count` seats or is full.
+ *
+ * Changing only the rows or columns of a full grid keeps `count`, so losing a row is reported as too many seats.
+ * Empty cells are there on purpose (an aisle), so a grid that has some only loses the seats of that row or column.
+ */
 export function resize(
   draft: GridDraft,
   patch: Partial<Pick<GridDraft, 'rows' | 'cols' | 'count'>>,
 ): GridDraft {
   const next = { ...draft, ...patch }
-  const kept = draft.seats
-    .filter((s) => s.row <= next.rows && s.col <= next.cols)
-    .slice(0, next.count)
+  const inside = draft.seats.filter((s) => s.row <= next.rows && s.col <= next.cols)
+  const hadEmptyCells = draft.seats.length < draft.rows * draft.cols
+  if (patch.count === undefined && hadEmptyCells) next.count = inside.length
+  const kept = inside.slice(0, next.count)
   const added = emptyCells({ ...next, seats: kept }).slice(0, next.count - kept.length)
   return { ...next, seats: [...kept, ...added].sort(byPosition) }
 }
