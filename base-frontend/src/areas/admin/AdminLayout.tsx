@@ -5,6 +5,7 @@ import {
   IconCash,
   IconLayoutDashboard,
   IconUserCheck,
+  IconUsers,
 } from '@tabler/icons-react'
 import { Link, Outlet, useLocation, useNavigate } from 'react-router'
 import { roleLabel, useAuth } from '@/shared/auth'
@@ -12,6 +13,7 @@ import { AreaSwitcher } from '@/shared/ui'
 
 const navItems = [
   { label: 'Tổng quan', to: '/admin', icon: IconLayoutDashboard },
+  { label: 'Tài khoản', to: '/admin/users', icon: IconUsers },
   { label: 'Duyệt nhà xe', to: '/admin/providers', icon: IconBuildingStore },
   { label: 'Duyệt tài xế', to: '/admin/drivers', icon: IconUserCheck },
   { label: 'Bảng giá taxi', to: '/admin/taxi-fares', icon: IconCash },

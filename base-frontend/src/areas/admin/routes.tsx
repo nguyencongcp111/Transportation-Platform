@@ -37,5 +37,13 @@ export const adminRoutes: RouteObject = {
       path: 'taxi-fares',
       lazy: async () => ({ Component: (await import('./pages/TaxiFaresPage')).TaxiFaresPage }),
     },
+    {
+      path: 'users',
+      lazy: async () => ({ Component: (await import('./pages/UserListPage')).UserListPage }),
+    },
+    {
+      path: 'users/:userId',
+      lazy: async () => ({ Component: (await import('./pages/UserDetailPage')).UserDetailPage }),
+    },
   ],
 }
