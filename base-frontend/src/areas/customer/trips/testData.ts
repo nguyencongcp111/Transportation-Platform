@@ -1,5 +1,6 @@
 import type { SearchPage, TripDetail, TripFacets, TripSearchItem } from './types'
 
+export const PROVIDER_ID = '00000000-0000-0000-0000-00000000a001'
 export const STOP_A = {
   stopId: '00000000-0000-0000-0000-00000000b001',
   name: 'Bến xe Mỹ Đình',
@@ -14,7 +15,7 @@ export const STOP_B = {
 export function trip(overrides: Partial<TripSearchItem> = {}): TripSearchItem {
   return {
     tripId: '11111111-1111-1111-1111-111111111111',
-    providerId: 'p1',
+    providerId: PROVIDER_ID,
     providerName: 'Nhà xe Demo Bắc Nam',
     routeName: 'Hà Nội - Hải Phòng',
     origin: { stopId: STOP_A.stopId, name: STOP_A.name },

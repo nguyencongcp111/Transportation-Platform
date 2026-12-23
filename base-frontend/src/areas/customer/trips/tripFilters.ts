@@ -49,13 +49,18 @@ const price = (value: string | null) => {
   return Number.isSafeInteger(amount) ? amount : null
 }
 
+const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i
+const MAX_PROVIDERS = 50 // limit of the API
+
 /** Filters live in the URL, which anyone can edit: unknown values are ignored. */
 export function readFilters(params: URLSearchParams): TripFilterValues {
   const min = price(params.get('priceMin'))
   const max = price(params.get('priceMax'))
   const reversed = min !== null && max !== null && min > max
   return {
-    providers: params.getAll('provider'),
+    providers: [...new Set(params.getAll('provider'))]
+      .filter((id) => UUID.test(id))
+      .slice(0, MAX_PROVIDERS),
     category: oneOf(VEHICLE_CATEGORIES, params.get('category')),
     time: oneOf(TIME_WINDOWS, params.get('time')),
     priceMin: reversed ? null : min,

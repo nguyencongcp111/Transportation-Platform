@@ -54,7 +54,9 @@ type Pending = { kind: 'lock' } | { kind: 'role'; role: AssignableRole; granted:
 function Account({ account }: { account: AdminUser }) {
   const { user } = useAuth()
   const { lock, unlock, setRole } = useUserActions(account.id)
-  const [pending, setPending] = useState<Pending | null>(null)
+  // Kept while the dialog closes, so that it does not turn into another one on its way out.
+  const [pending, setPending] = useState<Pending>({ kind: 'lock' })
+  const [opened, setOpened] = useState(false)
   const [reason, setReason] = useState('')
   const [reasonMissing, setReasonMissing] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -71,6 +73,7 @@ function Account({ account }: { account: AdminUser }) {
     setReason('')
     setReasonMissing(false)
     setPending(next)
+    setOpened(true)
   }
 
   async function run(action: () => Promise<void>) {
@@ -78,7 +81,7 @@ function Account({ account }: { account: AdminUser }) {
     setSaving(true)
     try {
       await action()
-      setPending(null)
+      setOpened(false)
     } catch (e) {
       setError(userErrorMessage(e))
     } finally {
@@ -87,7 +90,7 @@ function Account({ account }: { account: AdminUser }) {
   }
 
   function confirm() {
-    if (pending?.kind === 'role') {
+    if (pending.kind === 'role') {
       void run(() => setRole(pending.role, pending.granted))
       return
     }
@@ -100,7 +103,7 @@ function Account({ account }: { account: AdminUser }) {
   return (
     <Stack>
       <PageHeader title={account.fullName} description={account.email} />
-      {!pending && failure}
+      {!opened && failure}
       {isOwn && <Alert color="blue">Không thể tự thay đổi tài khoản của mình.</Alert>}
       <Card withBorder>
         <Stack gap="xs" align="flex-start">
@@ -147,17 +150,22 @@ function Account({ account }: { account: AdminUser }) {
       <AuditLog userId={account.id} />
 
       <Modal
-        opened={pending !== null}
-        onClose={() => setPending(null)}
-        title={pending?.kind === 'role' ? 'Đổi vai trò' : 'Khoá tài khoản'}
+        opened={opened}
+        onClose={() => setOpened(false)}
+        title={pending.kind === 'role' ? 'Đổi vai trò' : 'Khoá tài khoản'}
       >
         <Stack>
           {failure}
-          {pending?.kind === 'role' ? (
-            <Text>
-              {pending.granted ? 'Gán' : 'Gỡ'} vai trò <b>{roleLabel[pending.role]}</b>{' '}
-              {pending.granted ? 'cho' : 'của'} {account.fullName} ({account.email})?
-            </Text>
+          {pending.kind === 'role' ? (
+            <>
+              <Text>
+                {pending.granted ? 'Gán' : 'Gỡ'} vai trò <b>{roleLabel[pending.role]}</b>{' '}
+                {pending.granted ? 'cho' : 'của'} {account.fullName} ({account.email})?
+              </Text>
+              {!pending.granted && (
+                <Text size="sm">Phiên đang mở có thể còn giữ quyền cũ tối đa 15 phút.</Text>
+              )}
+            </>
           ) : (
             <>
               <Text size="sm">
@@ -174,15 +182,15 @@ function Account({ account }: { account: AdminUser }) {
             </>
           )}
           <Group justify="flex-end">
-            <Button variant="default" disabled={saving} onClick={() => setPending(null)}>
+            <Button variant="default" disabled={saving} onClick={() => setOpened(false)}>
               Huỷ
             </Button>
             <Button
-              color={pending?.kind === 'role' ? undefined : 'red'}
+              color={pending.kind === 'role' ? undefined : 'red'}
               loading={saving}
               onClick={confirm}
             >
-              {pending?.kind === 'role' ? 'Xác nhận' : 'Xác nhận khoá'}
+              {pending.kind === 'role' ? 'Xác nhận' : 'Xác nhận khoá'}
             </Button>
           </Group>
         </Stack>

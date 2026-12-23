@@ -121,3 +121,26 @@ it('nhật ký hiện người thao tác và lý do', async () => {
   expect(screen.getByText('Lý do: Gian lận vé')).toBeInTheDocument()
   expect(screen.getAllByText(/an@mail\.com/)).toHaveLength(2)
 })
+
+it('gỡ vai trò thì báo quyền cũ còn hiệu lực tối đa 15 phút', async () => {
+  const { user } = open(adminUser({ roles: ['customer', 'supporter'] }))
+  await user.click(await screen.findByRole('switch', { name: 'Nhân viên hỗ trợ' }))
+  expect(
+    (await dialog()).getByText('Phiên đang mở có thể còn giữ quyền cũ tối đa 15 phút.'),
+  ).toBeInTheDocument()
+})
+
+it('hộp đổi vai trò không nháy thành hộp khoá khi đang đóng', async () => {
+  const { user } = open(adminUser())
+  await user.click(await screen.findByRole('switch', { name: 'Nhân viên hỗ trợ' }))
+  const modal = await dialog()
+  let flashed = false
+  const observer = new MutationObserver(() => {
+    flashed ||= screen.queryByText('Lý do khoá') !== null
+  })
+  observer.observe(document.body, { childList: true, subtree: true })
+  await user.click(modal.getByRole('button', { name: 'Huỷ' }))
+  await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+  observer.disconnect()
+  expect(flashed).toBe(false)
+})

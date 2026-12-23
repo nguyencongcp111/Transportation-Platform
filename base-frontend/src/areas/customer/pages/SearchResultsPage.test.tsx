@@ -2,7 +2,15 @@ import { act, screen, waitFor, within } from '@testing-library/react'
 import { expect, it, vi } from 'vitest'
 import { problem } from '@/test/authServer'
 import { renderRoute } from '@/test/render'
-import { facetsOf, json, page, STOP_A, STOP_B, trip } from '@/areas/customer/trips/testData'
+import {
+  facetsOf,
+  json,
+  page,
+  PROVIDER_ID,
+  STOP_A,
+  STOP_B,
+  trip,
+} from '@/areas/customer/trips/testData'
 
 const URL = `/search?origin=${STOP_A.stopId}&destination=${STOP_B.stopId}&date=2026-12-17&passengers=2&originName=${encodeURIComponent(STOP_A.name)}&destinationName=${encodeURIComponent(STOP_B.name)}`
 
@@ -78,9 +86,9 @@ it('chọn nhà xe gọi lại API và ghi vào URL', async () => {
   const { searches, extra } = searchBackend()
   const { user, router } = renderRoute(URL, { extra })
   await user.click(await screen.findByLabelText('Nhà xe Demo Bắc Nam (1)'))
-  await waitFor(() => expect(searches.at(-1)?.getAll('providerId')).toEqual(['p1']))
+  await waitFor(() => expect(searches.at(-1)?.getAll('providerId')).toEqual([PROVIDER_ID]))
   const params = new URLSearchParams(router.state.location.search)
-  expect(params.get('provider')).toBe('p1')
+  expect(params.get('provider')).toBe(PROVIDER_ID)
   expect(params.get('origin')).toBe(STOP_A.stopId)
 })
 
@@ -109,7 +117,7 @@ it('khoảng giá chỉ áp dụng khi rời ô, không gọi API theo từng ph
   expect(searches).toHaveLength(1)
   // Leaving the field by ticking a provider must keep both changes.
   await user.click(screen.getByLabelText('Nhà xe Demo Bắc Nam (1)'))
-  await waitFor(() => expect(searches.at(-1)?.get('providerId')).toBe('p1'))
+  await waitFor(() => expect(searches.at(-1)?.get('providerId')).toBe(PROVIDER_ID))
   expect(searches.at(-1)?.get('priceMax')).toBe('300000')
 })
 
@@ -135,7 +143,7 @@ it('bộ lọc loại hết chuyến thì cho xoá bộ lọc', async () => {
 
 const limousine = trip({
   tripId: '22222222-2222-2222-2222-222222222222',
-  providerId: 'p2',
+  providerId: '00000000-0000-0000-0000-00000000a002',
   providerName: 'Limousine Hà Thành',
   vehicleTypeName: 'Limousine 9 chỗ',
   vehicleCategory: 'LIMOUSINE',
@@ -194,4 +202,81 @@ it('đổi bộ lọc vẫn giữ chuyến đã chọn, đổi điều kiện t�
   expect(screen.getByText('Đã chọn 1 chuyến')).toBeInTheDocument()
   await act(() => router.navigate(URL.replace('2026-12-17', '2026-12-18')))
   await waitFor(() => expect(screen.queryByText('Đã chọn 1 chuyến')).not.toBeInTheDocument())
+})
+
+it('vừa xoá bộ lọc thì chờ kết quả, không báo nhầm là ngày đó hết chuyến', async () => {
+  const all = [trip(), limousine]
+  let answer = () => {}
+  const { user } = renderRoute(`${URL}&category=COACH`, {
+    extra: (url) => {
+      if (!url.includes('/trips/search')) return undefined
+      if (url.includes('category=')) return json(page([], true, 0, facetsOf(all)))
+      return new Promise<Response>((resolve) => {
+        answer = () => resolve(json(page(all)))
+      })
+    },
+  })
+  await user.click(
+    within((await screen.findByText('Không có chuyến khớp bộ lọc')).parentElement!).getByRole(
+      'button',
+      { name: 'Xoá bộ lọc' },
+    ),
+  )
+  expect(await screen.findByLabelText('Đang tìm chuyến')).toBeInTheDocument()
+  expect(screen.queryByText('Không có chuyến phù hợp')).not.toBeInTheDocument()
+  act(() => answer())
+  expect(await screen.findByText('Limousine 9 chỗ')).toBeInTheDocument()
+})
+
+it('xem chi tiết từ bảng so sánh rồi quay lại vẫn còn các chuyến đã chọn', async () => {
+  const { user, router } = renderRoute(URL, searchBackend([trip(), limousine]))
+  await screen.findByText('Limousine 9 chỗ')
+  await user.click(compareBox('Nhà xe Demo Bắc Nam 08:00'))
+  await user.click(compareBox('Limousine Hà Thành 09:00'))
+  await user.click(screen.getByRole('button', { name: 'So sánh' }))
+  const dialog = within(await screen.findByRole('dialog', { name: 'So sánh chuyến' }))
+  await user.click(dialog.getByRole('link', { name: /Xem chi tiết Limousine/ }))
+  await waitFor(() => expect(router.state.location.pathname).toMatch(/^\/trips\//))
+  await act(() => router.navigate(-1))
+  expect(await screen.findByText('Đã chọn 2 chuyến')).toBeInTheDocument()
+  expect(compareBox('Limousine Hà Thành 09:00')).toBeChecked()
+  // Another search forgets them for good, also when going back to the first one.
+  await act(() => router.navigate(URL.replace('2026-12-17', '2026-12-18')))
+  await waitFor(() => expect(screen.queryByText('Đã chọn 2 chuyến')).not.toBeInTheDocument())
+  await act(() => router.navigate(-1))
+  await screen.findByText('Limousine 9 chỗ')
+  expect(screen.queryByText('Đã chọn 2 chuyến')).not.toBeInTheDocument()
+})
+
+it('bỏ từng chuyến khỏi bảng so sánh', async () => {
+  const { user } = renderRoute(URL, searchBackend([trip(), limousine]))
+  await screen.findByText('Limousine 9 chỗ')
+  await user.click(compareBox('Nhà xe Demo Bắc Nam 08:00'))
+  await user.click(compareBox('Limousine Hà Thành 09:00'))
+  await user.click(screen.getByRole('button', { name: 'So sánh' }))
+  await user.click(await screen.findByRole('button', { name: 'Bỏ Limousine Hà Thành 09:00' }))
+  // One trip is not a comparison: the dialog closes, and does not pop up again with the next choice.
+  await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+  expect(screen.getByText('Đã chọn 1 chuyến')).toBeInTheDocument()
+  await user.click(compareBox('Limousine Hà Thành 09:00'))
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+})
+
+it('bảng so sánh dùng số ghế mới nhất', async () => {
+  let seats = 12
+  const { user } = renderRoute(URL, {
+    extra: (url) =>
+      url.includes('/trips/search')
+        ? json(page([trip({ availableSeats: seats }), limousine]))
+        : undefined,
+  })
+  await screen.findByText('Limousine 9 chỗ')
+  await user.click(compareBox('Nhà xe Demo Bắc Nam 08:00'))
+  await user.click(compareBox('Limousine Hà Thành 09:00'))
+  seats = 3
+  await user.selectOptions(screen.getByLabelText('Sắp xếp'), 'PRICE_ASC')
+  await screen.findByText('Còn 3 ghế')
+  await user.click(screen.getByRole('button', { name: 'So sánh' }))
+  const dialog = within(await screen.findByRole('dialog', { name: 'So sánh chuyến' }))
+  expect(dialog.getByRole('cell', { name: '3' })).toBeInTheDocument()
 })

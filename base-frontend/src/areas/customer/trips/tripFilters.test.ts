@@ -9,7 +9,7 @@ import {
 } from './tripFilters'
 
 const filters: TripFilterValues = {
-  providers: ['p1', 'p2'],
+  providers: ['00000000-0000-0000-0000-00000000a001', '00000000-0000-0000-0000-00000000a002'],
   category: 'LIMOUSINE',
   time: 'morning',
   priceMin: 100_000,
@@ -25,10 +25,21 @@ it('đọc và ghi URL giữ nguyên giá trị', () => {
 })
 
 it('bỏ qua giá trị lạ trong URL', () => {
-  const params = new URLSearchParams('category=PLANE&time=x&priceMin=abc&priceMax=-5&sort=x')
+  const params = new URLSearchParams(
+    'provider=abc&category=PLANE&time=x&priceMin=abc&priceMax=-5&sort=x',
+  )
   expect(readFilters(params)).toEqual(DEFAULT_FILTERS)
   // A reversed range would only make the server refuse the search.
   expect(readFilters(new URLSearchParams('priceMin=5&priceMax=1'))).toEqual(DEFAULT_FILTERS)
+})
+
+it('bỏ nhà xe trùng và giới hạn 50 nhà xe như API', () => {
+  const ids = Array.from(
+    { length: 60 },
+    (_, i) => `00000000-0000-0000-0000-${String(i).padStart(12, '0')}`,
+  )
+  const params = new URLSearchParams([ids[0], ...ids].map((id) => ['provider', id]))
+  expect(readFilters(params).providers).toEqual(ids.slice(0, 50))
 })
 
 it('khung giờ buổi tối không gửi departureTo', () => {

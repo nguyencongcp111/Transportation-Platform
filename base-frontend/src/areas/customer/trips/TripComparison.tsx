@@ -1,4 +1,4 @@
-import { Badge, Button, Card, Group, Modal, Stack, Table, Text } from '@mantine/core'
+import { Badge, Button, Card, CloseButton, Group, Modal, Stack, Table, Text } from '@mantine/core'
 import { useDisclosure } from '@mantine/hooks'
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
@@ -8,12 +8,20 @@ import classes from './TripComparison.module.css'
 import { tripDetailUrl } from './tripLinks'
 import type { TripSearchItem } from './types'
 
-type Props = { trips: TripSearchItem[]; onClear: () => void }
+type Props = {
+  trips: TripSearchItem[]
+  onRemove: (tripId: string) => void
+  onClear: () => void
+}
 
 /** Bar with the chosen trips and a dialog showing them side by side. */
-export function TripComparison({ trips, onClear }: Props) {
+export function TripComparison({ trips, onRemove, onClear }: Props) {
   const [opened, { open, close }] = useDisclosure()
   if (trips.length === 0) return null
+  function remove(tripId: string) {
+    if (trips.length <= 2) close() // one trip is not a comparison
+    onRemove(tripId)
+  }
   const { cheapest, fastest } = highlights(trips)
 
   const rows: { label: string; cell: (trip: TripSearchItem) => ReactNode }[] = [
@@ -92,7 +100,16 @@ export function TripComparison({ trips, onClear }: Props) {
               <Table.Tr>
                 <Table.Th>Nhà xe</Table.Th>
                 {trips.map((t) => (
-                  <Table.Th key={t.tripId}>{t.providerName}</Table.Th>
+                  <Table.Th key={t.tripId}>
+                    <Group gap="xs" wrap="nowrap" justify="space-between">
+                      {t.providerName}
+                      <CloseButton
+                        size="sm"
+                        aria-label={`Bỏ ${t.providerName} ${formatTime(t.departureTime)}`}
+                        onClick={() => remove(t.tripId)}
+                      />
+                    </Group>
+                  </Table.Th>
                 ))}
               </Table.Tr>
             </Table.Thead>

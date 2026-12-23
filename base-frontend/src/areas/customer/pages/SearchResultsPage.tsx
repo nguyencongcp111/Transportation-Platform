@@ -1,5 +1,5 @@
 import { Button, Center, Loader, Stack, Text } from '@mantine/core'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { getErrorMessage } from '@/shared/api/ApiError'
 import { EmptyState, ErrorFallback, PageHeader } from '@/shared/ui'
@@ -9,22 +9,23 @@ import { TripCard } from '@/areas/customer/trips/TripCard'
 import { TripComparison } from '@/areas/customer/trips/TripComparison'
 import {
   DEFAULT_FILTERS,
-  filterCount,
   readFilters,
   writeFilters,
   type TripFilterValues,
 } from '@/areas/customer/trips/tripFilters'
 import { TripFilterPanel } from '@/areas/customer/trips/TripFilterPanel'
-import type { TripSearchItem } from '@/areas/customer/trips/types'
+import { useComparedTrips } from '@/areas/customer/trips/useComparedTrips'
 
 /** A new search (stops, date, passengers) starts over; changing a filter does not. */
 export function SearchResultsPage() {
   const [params] = useSearchParams()
-  const search = ['origin', 'destination', 'date', 'passengers'].map((name) => params.get(name))
-  return <SearchResults key={search.join('|')} />
+  const searchKey = ['origin', 'destination', 'date', 'passengers']
+    .map((name) => params.get(name))
+    .join('|')
+  return <SearchResults key={searchKey} searchKey={searchKey} />
 }
 
-function SearchResults() {
+function SearchResults({ searchKey }: { searchKey: string }) {
   const [params, setParams] = useSearchParams()
   const search = {
     origin: params.get('origin') ?? '',
@@ -35,8 +36,7 @@ function SearchResults() {
   const title = `${params.get('originName') ?? 'Điểm đi'} → ${params.get('destinationName') ?? 'Điểm đến'}`
   const filters = readFilters(params)
   const query = useTripSearch(search, filters)
-  // Whole trips, not ids: a chosen trip may be hidden by the filters chosen afterwards.
-  const [compared, setCompared] = useState<TripSearchItem[]>([])
+  const [compared, setCompared] = useComparedTrips(searchKey)
   const trips = query.data?.pages.flatMap((p) => p.content) ?? []
   const first = query.data?.pages[0]
   const [year, month, day] = search.date.split('-')
@@ -51,6 +51,8 @@ function SearchResults() {
     latest.current = writeFilters(latest.current, { ...readFilters(latest.current), ...changes })
     setParams(latest.current, { replace: true })
   }
+  const removeCompared = (tripId: string) =>
+    setCompared((current) => current.filter((t) => t.tripId !== tripId))
   const clearFilters = () => changeFilters({ ...DEFAULT_FILTERS, sort: filters.sort })
 
   return (
@@ -65,7 +67,8 @@ function SearchResults() {
         onChange={changeFilters}
         onClear={clearFilters}
       />
-      {query.isPending ? (
+      {/* The empty answer to the previous filters says nothing about the new ones. */}
+      {query.isPending || (query.isPlaceholderData && trips.length === 0) ? (
         <Center py="xl">
           <Loader aria-label="Đang tìm chuyến" />
         </Center>
@@ -74,9 +77,7 @@ function SearchResults() {
           message={getErrorMessage(query.error)}
           onRetry={() => void query.refetch()}
         />
-      ) : trips.length === 0 &&
-        filterCount(filters) > 0 &&
-        query.data.pages[0].facets.totalTrips ? (
+      ) : trips.length === 0 && query.data.pages[0].facets.totalTrips ? (
         <EmptyState
           title="Không có chuyến khớp bộ lọc"
           description={`Ngày này có ${query.data.pages[0].facets.totalTrips} chuyến khác.`}
@@ -108,10 +109,7 @@ function SearchResults() {
               compared={compared.some((t) => t.tripId === trip.tripId)}
               compareFull={compared.length >= MAX_COMPARE}
               onCompareChange={(on) =>
-                setCompared((current) => {
-                  const others = current.filter((t) => t.tripId !== trip.tripId)
-                  return on ? [...others, trip] : others
-                })
+                on ? setCompared((current) => [...current, trip]) : removeCompared(trip.tripId)
               }
             />
           ))}
@@ -126,7 +124,12 @@ function SearchResults() {
           )}
         </Stack>
       )}
-      <TripComparison trips={compared} onClear={() => setCompared([])} />
+      <TripComparison
+        // The current results are newer than the moment a trip was chosen.
+        trips={compared.map((c) => trips.find((t) => t.tripId === c.tripId) ?? c)}
+        onRemove={removeCompared}
+        onClear={() => setCompared([])}
+      />
     </Stack>
   )
 }
