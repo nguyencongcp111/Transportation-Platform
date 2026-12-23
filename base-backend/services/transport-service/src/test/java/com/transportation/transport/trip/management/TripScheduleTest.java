@@ -121,10 +121,23 @@ class TripScheduleTest {
     }
 
     @Test
+    void startAfterEndIsRejected() throws Exception {
+        schedule("2026-12-21", "2026-12-20", "[1]").andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.code").value("START_DATE_AFTER_END_DATE"))
+                .andExpect(jsonPath("$.errors[*].field", Matchers.contains("startDate")));
+        assertThat(trips()).isZero();
+    }
+
+    /** 21 December 2026 is a Monday. */
+    @Test
+    void startAndEndOnTheSameDayIsAllowed() throws Exception {
+        schedule("2026-12-21", "2026-12-21", "[1]").andExpect(status().isCreated())
+                .andExpect(jsonPath("$.dates", Matchers.contains("2026-12-21")));
+    }
+
+    @Test
     void rangeAndDaysAreValidated() throws Exception {
         schedule("2026-12-21", "2027-02-22", "[1]").andExpect(status().isUnprocessableContent())
-                .andExpect(jsonPath("$.errors[0].field").value("endDate"));
-        schedule("2026-12-21", "2026-12-20", "[1]").andExpect(status().isUnprocessableContent())
                 .andExpect(jsonPath("$.errors[0].field").value("endDate"));
         schedule("2026-12-21", "2026-12-22", "[7]").andExpect(status().isUnprocessableContent())
                 .andExpect(jsonPath("$.errors[0].field").value("daysOfWeek"));

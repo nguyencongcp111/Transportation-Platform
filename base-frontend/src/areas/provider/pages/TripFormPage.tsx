@@ -19,13 +19,19 @@ import { useRoutes } from '@/areas/provider/catalog/api'
 import { useSeatLayout, useVehicles } from '@/areas/provider/fleet/api'
 import { useTrip, useTripActions } from '@/areas/provider/trips/api'
 import { FareFields } from '@/areas/provider/trips/FareFields'
-import { NO_FUTURE_RUN, tripErrorMessage } from '@/areas/provider/trips/tripErrors'
+import {
+  NO_FUTURE_RUN,
+  SCHEDULE_TOO_LONG,
+  tripErrorMessage,
+} from '@/areas/provider/trips/tripErrors'
 import {
   MAX_SCHEDULE_DAYS,
+  START_AFTER_END,
   daysBetween,
   futureScheduleDates,
   isValidFare,
   scheduleDates,
+  startsAfterEnd,
 } from '@/areas/provider/trips/tripRules'
 import type { Trip } from '@/areas/provider/trips/types'
 import { todayInVietnam } from '@/shared/lib/format'
@@ -92,12 +98,13 @@ function TripForm({ existing }: { existing: Trip | null }) {
     ).values(),
   ]
   const dates = futureScheduleDates(date, endDate, days, time)
+  const reversed = repeats && startsAfterEnd(date, endDate)
   const rangeTooLong = repeats && date && endDate && daysBetween(date, endDate) > MAX_SCHEDULE_DAYS
 
   function problem(): string | null {
     if (!routeId || !vehicleId) return 'Chọn tuyến và xe.'
     if (!date || !time || (repeats && !endDate)) return 'Nhập đủ ngày và giờ đi.'
-    if (rangeTooLong) return `Lịch kéo dài tối đa ${MAX_SCHEDULE_DAYS} ngày.`
+    if (rangeTooLong) return SCHEDULE_TOO_LONG
     if (repeats && scheduleDates(date, endDate, days).length === 0)
       return 'Không có ngày nào khớp với các thứ đã chọn.'
     if (repeats && dates.length === 0) return NO_FUTURE_RUN
@@ -108,6 +115,11 @@ function TripForm({ existing }: { existing: Trip | null }) {
   async function handleSubmit(event: FormEvent) {
     event.preventDefault()
     setChecked(true)
+    // The date field already shows this problem.
+    if (reversed) {
+      setFailure(null)
+      return
+    }
     const invalid = problem()
     setFailure(invalid)
     if (invalid || classes.some((c) => !isValidFare(prices[c.seatClassId] ?? ''))) return
@@ -244,6 +256,7 @@ function TripForm({ existing }: { existing: Trip | null }) {
                 min={todayInVietnam()}
                 disabled={!!locked}
                 value={date}
+                error={reversed ? START_AFTER_END : undefined}
                 onChange={(e) => setDate(e.currentTarget.value)}
               />
               {repeats && (
@@ -278,11 +291,11 @@ function TripForm({ existing }: { existing: Trip | null }) {
                     />
                   ))}
                 </Group>
-                <Text size="sm" c={rangeTooLong ? 'red' : 'dimmed'}>
-                  {rangeTooLong
-                    ? `Lịch kéo dài tối đa ${MAX_SCHEDULE_DAYS} ngày.`
-                    : `Sẽ tạo ${dates.length} chuyến nháp.`}
-                </Text>
+                {!reversed && (
+                  <Text size="sm" c={rangeTooLong ? 'red' : 'dimmed'}>
+                    {rangeTooLong ? SCHEDULE_TOO_LONG : `Sẽ tạo ${dates.length} chuyến nháp.`}
+                  </Text>
+                )}
               </>
             )}
           </Stack>

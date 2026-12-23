@@ -277,6 +277,44 @@ it('lịch chỉ còn giờ đã qua thì báo lỗi, không gọi API', async (
   expect(saves(fetchMock, '/trip-schedules')).toHaveLength(0)
 })
 
+const START_AFTER_END = 'Ngày bắt đầu không được sau ngày kết thúc.'
+
+async function openReversedSchedule() {
+  const rendered = renderRoute('/provider/trips/new', { signedInAs: 'provider', extra: backend() })
+  await chooseRouteAndVehicle(rendered.user)
+  await rendered.user.click(screen.getByRole('radio', { name: 'Lặp theo lịch' }))
+  setValue('Từ ngày', '2030-12-20')
+  setValue('Đến ngày', '2030-12-10')
+  setValue('Giờ đi', '08:00')
+  await fillFares(rendered.user)
+  return rendered
+}
+
+it('ngày bắt đầu sau ngày kết thúc thì báo ngay và không gọi API', async () => {
+  const { user, fetchMock } = await openReversedSchedule()
+  expect(screen.getByLabelText('Từ ngày')).toHaveAccessibleDescription(START_AFTER_END)
+  expect(screen.queryByText('Sẽ tạo 0 chuyến nháp.')).not.toBeInTheDocument()
+  await user.click(screen.getByLabelText('T2'))
+  await user.click(screen.getByRole('button', { name: 'Tạo lịch' }))
+  expect(screen.getByText(START_AFTER_END)).toBeInTheDocument()
+  expect(saves(fetchMock, '/trip-schedules')).toHaveLength(0)
+})
+
+it('sửa lại ngày thì hết báo lỗi', async () => {
+  const { user } = await openReversedSchedule()
+  await user.click(screen.getByRole('button', { name: 'Tạo lịch' }))
+  setValue('Đến ngày', '2030-12-27')
+  expect(screen.queryByText(START_AFTER_END)).not.toBeInTheDocument()
+  expect(screen.getByText(/Sẽ tạo \d+ chuyến nháp/)).toBeInTheDocument()
+})
+
+it('chuyển về Một ngày thì ngày kết thúc cũ không chặn', async () => {
+  const { user, fetchMock } = await openReversedSchedule()
+  await user.click(screen.getByRole('radio', { name: 'Một ngày' }))
+  await user.click(screen.getByRole('button', { name: 'Lưu chuyến' }))
+  await waitFor(() => expect(saves(fetchMock, '/providers/me/trips')).toHaveLength(1))
+})
+
 it('lỗi nhập liệu của lịch hiện tiếng Việt', () => {
   const invalid = (field: string) =>
     tripErrorMessage(
@@ -287,7 +325,12 @@ it('lỗi nhập liệu của lịch hiện tiếng Việt', () => {
         body: { errors: [{ field }] },
       }),
     )
-  expect(invalid('endDate')).toBe('Đến ngày phải từ ngày bắt đầu trở đi và cách tối đa 62 ngày.')
+  expect(
+    tripErrorMessage(
+      new ApiError({ status: 422, title: 'x', code: 'START_DATE_AFTER_END_DATE', body: {} }),
+    ),
+  ).toBe(START_AFTER_END)
+  expect(invalid('endDate')).toBe('Lịch kéo dài tối đa 62 ngày.')
   expect(invalid('daysOfWeek')).toBe('Không còn chuyến nào ở tương lai trong các ngày đã chọn.')
 })
 

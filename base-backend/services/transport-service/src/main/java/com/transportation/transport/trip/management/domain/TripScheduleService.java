@@ -2,6 +2,7 @@ package com.transportation.transport.trip.management.domain;
 
 import com.transportation.transport.common.error.ErrorCodes;
 import com.transportation.transport.fleet.domain.FleetErrors;
+import com.transportation.transport.trip.management.TripManagementErrorCodes;
 import com.transportation.transport.trip.management.api.TripScheduleRequest;
 import com.transportation.transport.trip.management.api.TripScheduleResponse;
 import com.transportation.transport.trip.management.domain.TripPlanner.Plan;
@@ -35,10 +36,13 @@ public class TripScheduleService {
 
     @Transactional
     public TripScheduleResponse create(UUID providerId, TripScheduleRequest request) {
-        if (request.endDate().isBefore(request.startDate())
-                || ChronoUnit.DAYS.between(request.startDate(), request.endDate()) > MAX_DAYS) {
+        if (request.startDate().isAfter(request.endDate())) {
+            throw FleetErrors.invalidReference(TripManagementErrorCodes.START_DATE_AFTER_END_DATE, "startDate",
+                    "The start date must not be after the end date.");
+        }
+        if (ChronoUnit.DAYS.between(request.startDate(), request.endDate()) > MAX_DAYS) {
             throw FleetErrors.invalidReference(ErrorCodes.VALIDATION_ERROR, "endDate",
-                    "The end date must be 0 to 62 days after the start date.");
+                    "A schedule can span at most %d days.".formatted(MAX_DAYS));
         }
         Instant now = clock.instant();
         List<LocalDate> dates = ScheduleDates.between(request.startDate(), request.endDate(), request.daysOfWeek())
