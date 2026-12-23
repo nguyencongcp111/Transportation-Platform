@@ -2,6 +2,7 @@
   display: grid;
   grid-template-areas:
     'info seats'
+    'details details'
     'time time'
     'compare compare'
     'price action';
@@ -19,9 +20,33 @@
   min-width: 0;
 }
 
+.details {
+  grid-area: details;
+  min-width: 0;
+}
+
+/* A dot between two classes on one line; at the start of a line it falls outside and is cut off. */
+.fares {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 20px;
+  overflow: hidden;
+
+  > * {
+    position: relative;
+
+    &::before {
+      position: absolute;
+      left: -12px;
+      content: '·';
+    }
+  }
+}
+
 .seats {
   grid-area: seats;
   align-self: start;
+  justify-self: end;
 }
 
 .price {
@@ -41,20 +66,24 @@
   .card {
     grid-template-areas:
       'time info seats'
-      'time info price'
-      'compare info action';
+      'time details price'
+      'compare details action';
     grid-template-columns: 280px 1fr auto;
-    gap: 6px 14px;
+    gap: 2px 14px;
   }
 
   .time,
-  .info {
+  .info,
+  .details {
     align-self: start;
   }
 
-  .seats,
   .price,
   .action {
     justify-self: end;
+  }
+
+  .action {
+    margin-top: 6px;
   }
 }

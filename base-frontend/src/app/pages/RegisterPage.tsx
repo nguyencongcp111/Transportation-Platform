@@ -92,6 +92,7 @@ export function RegisterPage() {
             label="Họ và tên"
             autoComplete="name"
             required
+            withAsterisk={false}
             value={values.fullName}
             error={errors.fullName}
             onChange={(e) => set('fullName')(e.currentTarget.value)}
@@ -101,6 +102,7 @@ export function RegisterPage() {
             type="email"
             autoComplete="email"
             required
+            withAsterisk={false}
             value={values.email}
             error={errors.email}
             onChange={(e) => set('email')(e.currentTarget.value)}
@@ -110,6 +112,7 @@ export function RegisterPage() {
             description="Ít nhất 8 ký tự"
             autoComplete="new-password"
             required
+            withAsterisk={false}
             value={values.password}
             error={errors.password}
             onChange={(e) => set('password')(e.currentTarget.value)}
@@ -118,6 +121,7 @@ export function RegisterPage() {
             label="Nhập lại mật khẩu"
             autoComplete="new-password"
             required
+            withAsterisk={false}
             value={values.confirm}
             error={errors.confirm}
             onChange={(e) => set('confirm')(e.currentTarget.value)}

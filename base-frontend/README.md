@@ -70,7 +70,7 @@ src/
 3. **Design System là theme** (`shared/theme/theme.ts`). Import component trực tiếp từ
    `@mantine/core`; không bọc lại component Mantine 1-1. Style riêng dùng CSS Modules.
 4. **`shared/ui` chỉ chứa component ghép có ngữ nghĩa dự án** (`PageHeader`, `EmptyState`,
-   `ErrorFallback`, `FullPageLoader`).
+   `ErrorFallback`, `FullPageLoader`, và khung trang ở mục dưới).
 5. **Lỗi API:**
    - Chỉ `apiFetch` chuẩn hóa lỗi thành `ApiError` (theo `ProblemDetail` của Spring), kể cả
      response 2xx có body không phải JSON (thường do `/api` chưa được định tuyến).
@@ -85,6 +85,20 @@ src/
    - Lỗi nghiệp vụ hiển thị tiếng Việt theo `ApiError.code` (ví dụ `authErrorMessage` cho
      `INVALID_CREDENTIALS`, `EMAIL_ALREADY_EXISTS`); `detail` tiếng Anh của backend không hiện ra.
    - Không retry lỗi 4xx; lỗi mạng và 5xx retry tối đa 2 lần.
+
+## Khung trang quản lý (nhà xe, admin)
+
+| Component     | Dùng khi                                                                                                                            |
+| ------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `PageFrame`   | Mọi trang: tiêu đề và `toolbar` (bộ lọc, thông báo) đứng yên. Đặt `scroll` khi nội dung không phải `ScrollTable`                    |
+| `ScrollTable` | Danh sách: tên cột đứng yên, chỉ các hàng cuộn. Đặt `key` theo bộ lọc để đổi bộ lọc thì danh sách về đầu                            |
+| `QueryPanel`  | Bọc danh sách: trạng thái đang tải, lỗi, trống                                                                                      |
+| `FormDialog`  | Form thêm/sửa trong pop-up. Form dài có địa chỉ riêng là route con của trang danh sách (`/provider/trips/new`), form ngắn thì không |
+| `Panel`       | Mảng nền trắng gần đục trên khối nội dung                                                                                           |
+
+- Từ 48em, trang cao đúng bằng màn hình: khối nội dung chiếm 80% vùng nền và chỉ danh sách cuộn. Dưới 48em
+  cả trang cuộn như bình thường.
+- Trang kết quả tìm chuyến của khách cũng vậy từ 62em: cột lọc đứng yên, chỉ danh sách chuyến cuộn.
 
 ## Phiên đăng nhập
 
@@ -116,7 +130,7 @@ src/
 | `/driver`                                        | `driver`                                             | Trạng thái hồ sơ (chưa nộp / chờ duyệt / bị từ chối kèm lý do) và công tắc "Sẵn sàng nhận cuốc" khi đã duyệt |
 | `/driver/profile`                                | `driver`                                             | Nộp hoặc sửa hồ sơ và xe; chỉ đọc khi đã duyệt                                                               |
 | `/admin/drivers`, `/admin/drivers/:driverId`     | `admin`                                              | Duyệt tài xế: danh sách theo trạng thái, duyệt hoặc từ chối kèm lý do                                        |
-| `/admin/taxi-fares`                              | `admin`                                              | Bảng giá taxi theo loại xe chuẩn: giá hiện hành, lịch sử, thêm phiên bản mới                                 |
+| `/admin/taxi-fares`                              | `admin`                                              | Bảng giá taxi: mọi phiên bản của các loại xe, thêm bảng giá mới trong pop-up                                 |
 | `/provider`, `/admin`, `/support`                | theo vai trò                                         | Khu vực của từng vai trò (trang tổng quan)                                                                   |
 
 Ngày giờ hiển thị theo múi giờ `Asia/Ho_Chi_Minh` (`shared/lib/format.ts`), tiền theo VND.

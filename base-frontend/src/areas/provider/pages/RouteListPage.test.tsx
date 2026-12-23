@@ -82,5 +82,5 @@ it('lưu tuyến xong pop-up đóng và danh sách có tên mới', async () => 
   await user.type(input, 'Tuyến đổi tên')
   await user.click(within(dialog).getByRole('button', { name: 'Lưu tuyến' }))
   expect(await screen.findByRole('link', { name: 'Tuyến đổi tên' })).toBeInTheDocument()
-  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
 })

@@ -1,5 +1,4 @@
 import { Badge, Button, Card, Checkbox, Group, Text } from '@mantine/core'
-import { Fragment } from 'react'
 import { Link } from 'react-router'
 import { formatDuration, formatTime, formatVnd } from '@/shared/lib/format'
 import { amenitiesOf } from './compareTrips'
@@ -46,20 +45,15 @@ export function TripCard({ trip, compared, compareFull, onCompareChange }: Props
           <Text size="sm" c="dimmed">
             {trip.vehicleTypeName}
           </Text>
-          <Group gap="xs">
-            {trip.seatClasses.map((c, i) => (
-              <Fragment key={c.seatClassId}>
-                {i > 0 && (
-                  <Text size="sm" aria-hidden>
-                    ·
-                  </Text>
-                )}
-                <Text size="sm">
-                  {c.name}: {formatVnd(c.price)}
-                </Text>
-              </Fragment>
+        </div>
+        <div className={classes.details}>
+          <div className={classes.fares}>
+            {trip.seatClasses.map((c) => (
+              <Text key={c.seatClassId} size="sm">
+                {c.name}: {formatVnd(c.price)}
+              </Text>
             ))}
-          </Group>
+          </div>
           {amenities.length > 0 && <Text size="sm">Tiện ích: {amenities.join(', ')}</Text>}
         </div>
         <Badge className={classes.seats} color={trip.availabilityKnown ? 'green' : 'gray'}>

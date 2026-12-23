@@ -63,7 +63,7 @@ export function DriverReviewListPage() {
           {rows.map((row) => (
             <Table.Tr key={row.driverId}>
               <Table.Td>
-                <Anchor component={Link} fw={600} to={`/admin/drivers/${row.driverId}`}>
+                <Anchor component={Link} fw={600} inherit to={`/admin/drivers/${row.driverId}`}>
                   {row.fullName}
                 </Anchor>
               </Table.Td>

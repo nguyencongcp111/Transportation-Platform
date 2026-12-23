@@ -120,7 +120,7 @@ export function UserListPage() {
           {users.map((u) => (
             <Table.Tr key={u.id}>
               <Table.Td>
-                <Anchor component={Link} fw={600} to={`/admin/users/${u.id}`}>
+                <Anchor component={Link} fw={600} inherit to={`/admin/users/${u.id}`}>
                   {u.fullName}
                 </Anchor>
               </Table.Td>

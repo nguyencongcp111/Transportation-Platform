@@ -42,6 +42,7 @@ export function LoginPage() {
             type="email"
             autoComplete="email"
             required
+            withAsterisk={false}
             value={email}
             onChange={(e) => setEmail(e.currentTarget.value)}
           />
@@ -49,6 +50,7 @@ export function LoginPage() {
             label="Mật khẩu"
             autoComplete="current-password"
             required
+            withAsterisk={false}
             value={password}
             onChange={(e) => setPassword(e.currentTarget.value)}
           />

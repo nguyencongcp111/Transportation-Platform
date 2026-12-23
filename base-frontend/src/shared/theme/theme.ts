@@ -4,6 +4,7 @@ import {
   createTheme,
   InputWrapper,
   Modal,
+  PasswordInput,
   SegmentedControl,
   type CSSVariablesResolver,
   type MantineColorsTuple,
@@ -46,6 +47,9 @@ export const theme = createTheme({
     }),
     InputWrapper: InputWrapper.extend({
       styles: { label: { fontSize: 13, fontWeight: 600, marginBottom: 4 } },
+    }),
+    PasswordInput: PasswordInput.extend({
+      defaultProps: { visibilityToggleButtonProps: { 'aria-label': 'Hiện hoặc ẩn mật khẩu' } },
     }),
     SegmentedControl: SegmentedControl.extend({
       defaultProps: { bg: 'var(--tp-panel-head)' },

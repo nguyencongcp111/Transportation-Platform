@@ -67,7 +67,7 @@ export function ProviderReviewListPage() {
           {rows.map((row) => (
             <Table.Tr key={row.providerId}>
               <Table.Td>
-                <Anchor component={Link} fw={600} to={`/admin/providers/${row.providerId}`}>
+                <Anchor component={Link} fw={600} inherit to={`/admin/providers/${row.providerId}`}>
                   {row.name}
                 </Anchor>
               </Table.Td>

@@ -143,6 +143,7 @@ function PriceRange({ values, facets, onChange }: Omit<Props, 'onClear'>) {
     thousandSeparator: '.',
     decimalSeparator: ',',
     suffix: ' ₫',
+    hideControls: true,
     onBlur: apply,
     onKeyDown: (e: KeyboardEvent) => {
       if (e.key === 'Enter') apply()
