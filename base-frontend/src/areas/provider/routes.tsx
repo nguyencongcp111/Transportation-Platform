@@ -24,14 +24,17 @@ export const providerRoutes: RouteObject = {
     {
       path: 'routes',
       lazy: async () => ({ Component: (await import('./pages/RouteListPage')).RouteListPage }),
-    },
-    {
-      path: 'routes/new',
-      lazy: async () => ({ Component: (await import('./pages/RouteEditPage')).RouteEditPage }),
-    },
-    {
-      path: 'routes/:routeId',
-      lazy: async () => ({ Component: (await import('./pages/RouteEditPage')).RouteEditPage }),
+      // Dialogs over the list, with addresses of their own.
+      children: [
+        {
+          path: 'new',
+          lazy: async () => ({ Component: (await import('./pages/RouteDialog')).RouteDialog }),
+        },
+        {
+          path: ':routeId',
+          lazy: async () => ({ Component: (await import('./pages/RouteDialog')).RouteDialog }),
+        },
+      ],
     },
     {
       path: 'vehicles',

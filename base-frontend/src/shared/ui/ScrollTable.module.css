@@ -44,7 +44,7 @@
 }
 
 /* Opaque, so rows do not show through while they scroll under it. */
-.head {
+.table .head {
   background: var(--tp-panel-head);
   box-shadow: 0 1px 0 var(--mantine-color-default-border);
 }

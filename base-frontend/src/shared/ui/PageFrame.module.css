@@ -6,10 +6,6 @@
 
 .header {
   flex: none;
-
-  > * {
-    margin-bottom: 0;
-  }
 }
 
 .toolbar {
@@ -43,7 +39,7 @@
     overflow-y: auto;
 
     > * {
-      flex: none;
+      flex-shrink: 0;
     }
   }
 }

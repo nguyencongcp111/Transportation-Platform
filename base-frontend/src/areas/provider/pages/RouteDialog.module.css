@@ -1,0 +1,17 @@
+.list {
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: 10px;
+}
+
+.row {
+  padding: 8px 14px;
+
+  &:not(:last-child) {
+    border-bottom: 1px solid var(--mantine-color-default-border);
+  }
+}
+
+.stop {
+  flex: 1 1 180px;
+  min-width: 0;
+}

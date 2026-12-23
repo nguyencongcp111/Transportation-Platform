@@ -1,23 +1,13 @@
-import {
-  Alert,
-  Anchor,
-  Badge,
-  Button,
-  Center,
-  Group,
-  Loader,
-  Stack,
-  Table,
-  Text,
-} from '@mantine/core'
+import { Alert, Anchor, Badge, Button, Group, Table, Text } from '@mantine/core'
+import { IconPlus, IconRoute } from '@tabler/icons-react'
 import { useState } from 'react'
-import { Link } from 'react-router'
+import { Link, Outlet } from 'react-router'
 import { useRoutes, useSetRouteStatus } from '@/areas/provider/catalog/api'
 import { catalogErrorMessage } from '@/areas/provider/catalog/catalogErrors'
 import { STATUS_LABEL, type RouteSummary } from '@/areas/provider/catalog/types'
-import { EmptyState, ErrorFallback, PageHeader } from '@/shared/ui'
+import { PageFrame, QueryPanel, ScrollTable } from '@/shared/ui'
 
-/** Task 16: the provider's routes. */
+/** The provider's routes; adding or editing one opens a dialog on top. */
 export function RouteListPage() {
   const query = useRoutes()
   const setStatus = useSetRouteStatus()
@@ -36,79 +26,91 @@ export function RouteListPage() {
     }
   }
 
+  const routes = query.data ?? []
   return (
-    <Stack>
-      <PageHeader
-        title="Tuyến đường"
-        description="Tuyến và thứ tự điểm đón/trả của nhà xe."
-        actions={
-          <Button component={Link} to="/provider/routes/new">
-            Thêm tuyến
-          </Button>
+    <PageFrame
+      title="Tuyến đường"
+      description="Tuyến và thứ tự điểm đón/trả của nhà xe."
+      actions={
+        <Button component={Link} to="/provider/routes/new" leftSection={<IconPlus size={16} />}>
+          Thêm tuyến
+        </Button>
+      }
+      toolbar={error && <Alert color="red">{error}</Alert>}
+    >
+      <QueryPanel
+        query={query}
+        loadingLabel="Đang tải tuyến"
+        errorMessage={catalogErrorMessage}
+        empty={
+          routes.length === 0 && {
+            icon: IconRoute,
+            title: 'Không có tuyến đường',
+            description: 'Bấm “Thêm tuyến” để tạo tuyến đầu tiên.',
+          }
         }
-      />
-      {error && <Alert color="red">{error}</Alert>}
-      {query.isPending ? (
-        <Center py="xl">
-          <Loader aria-label="Đang tải tuyến" />
-        </Center>
-      ) : query.isError ? (
-        <ErrorFallback
-          message={catalogErrorMessage(query.error)}
-          onRetry={() => void query.refetch()}
-        />
-      ) : query.data.length === 0 ? (
-        <EmptyState title="Chưa có tuyến" description="Bấm “Thêm tuyến” để tạo tuyến đầu tiên." />
-      ) : (
-        <Table.ScrollContainer minWidth={640}>
-          <Table striped>
-            <Table.Thead>
-              <Table.Tr>
-                <Table.Th>Tên tuyến</Table.Th>
-                <Table.Th>Lộ trình</Table.Th>
-                <Table.Th>Số điểm dừng</Table.Th>
-                <Table.Th>Trạng thái</Table.Th>
-                <Table.Th />
-              </Table.Tr>
-            </Table.Thead>
-            <Table.Tbody>
-              {query.data.map((r) => (
-                <Table.Tr key={r.routeId}>
-                  <Table.Td>
-                    <Anchor component={Link} to={`/provider/routes/${r.routeId}`}>
-                      {r.name}
-                    </Anchor>
-                  </Table.Td>
-                  <Table.Td>
-                    <Text size="sm">
-                      {r.firstStopName} → {r.lastStopName}
-                    </Text>
-                  </Table.Td>
-                  <Table.Td>{r.stopCount}</Table.Td>
-                  <Table.Td>
-                    <Badge color={r.status === 'ACTIVE' ? 'green' : 'gray'}>
-                      {STATUS_LABEL[r.status]}
-                    </Badge>
-                  </Table.Td>
-                  <Table.Td>
-                    <Group justify="flex-end">
-                      <Button
-                        size="xs"
-                        variant="light"
-                        color={r.status === 'ACTIVE' ? 'red' : 'green'}
-                        loading={busy === r.routeId}
-                        onClick={() => void toggle(r)}
-                      >
-                        {r.status === 'ACTIVE' ? 'Ngừng dùng' : 'Dùng lại'}
-                      </Button>
-                    </Group>
-                  </Table.Td>
-                </Table.Tr>
-              ))}
-            </Table.Tbody>
-          </Table>
-        </Table.ScrollContainer>
-      )}
-    </Stack>
+      >
+        <ScrollTable
+          label="Danh sách tuyến đường"
+          minWidth={820}
+          columns={[
+            { label: 'Tên tuyến' },
+            { label: 'Lộ trình' },
+            { label: 'Số điểm dừng' },
+            { label: 'Trạng thái' },
+            { label: 'Thao tác', hidden: true },
+          ]}
+        >
+          {routes.map((r) => (
+            <Table.Tr key={r.routeId}>
+              <Table.Td>
+                <Anchor component={Link} to={`/provider/routes/${r.routeId}`} size="sm" fw={600}>
+                  {r.name}
+                </Anchor>
+              </Table.Td>
+              <Table.Td>
+                <Group gap="sm" wrap="nowrap">
+                  <EndStop name={r.firstStopName} address={r.firstStopAddress} />
+                  <Text span c="dimmed" aria-label="đến">
+                    →
+                  </Text>
+                  <EndStop name={r.lastStopName} address={r.lastStopAddress} />
+                </Group>
+              </Table.Td>
+              <Table.Td>{r.stopCount}</Table.Td>
+              <Table.Td>
+                <Badge color={r.status === 'ACTIVE' ? 'green' : 'gray'}>
+                  {STATUS_LABEL[r.status]}
+                </Badge>
+              </Table.Td>
+              <Table.Td ta="right">
+                <Button
+                  size="xs"
+                  variant={r.status === 'ACTIVE' ? 'default' : 'light'}
+                  loading={busy === r.routeId}
+                  onClick={() => void toggle(r)}
+                >
+                  {r.status === 'ACTIVE' ? 'Ngừng dùng' : 'Dùng lại'}
+                </Button>
+              </Table.Td>
+            </Table.Tr>
+          ))}
+        </ScrollTable>
+      </QueryPanel>
+      <Outlet />
+    </PageFrame>
+  )
+}
+
+function EndStop({ name, address }: { name: string | null; address: string | null }) {
+  return (
+    <div style={{ flex: '1 1 0' }}>
+      <Text size="sm" fw={600}>
+        {name}
+      </Text>
+      <Text size="xs" c="dimmed">
+        {address}
+      </Text>
+    </div>
   )
 }

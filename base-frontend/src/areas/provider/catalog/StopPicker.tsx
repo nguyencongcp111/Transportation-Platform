@@ -1,4 +1,5 @@
-import { Alert, Button, Card, Group, Stack, Text, TextInput } from '@mantine/core'
+import { Alert, Button, Group, SimpleGrid, Stack, Text, TextInput } from '@mantine/core'
+import { IconSearch } from '@tabler/icons-react'
 import { useEffect, useState } from 'react'
 import { placeOf } from '@/shared/lib/address'
 import { createStop, searchStops } from './api'
@@ -56,30 +57,44 @@ export function StopPicker({
 
   const shown = query.trim().length < 2 ? [] : results.filter((s) => !exclude.includes(s.stopId))
   return (
-    <Card withBorder>
-      <Stack gap="xs">
-        <TextInput
-          label="Tìm điểm dừng"
-          placeholder="Nhập ít nhất 2 ký tự"
-          value={query}
-          onChange={(e) => setQuery(e.currentTarget.value)}
-        />
-        {shown.map((stop) => (
-          <Group key={stop.stopId} justify="space-between">
-            <Text size="sm">{[stop.name, placeOf(stop)].filter(Boolean).join(' · ')}</Text>
-            <Button
-              size="xs"
-              variant="light"
-              aria-label={`Thêm ${stop.name}`}
-              onClick={() => onPick(stop)}
-            >
-              Thêm
-            </Button>
-          </Group>
-        ))}
-        {error && <Alert color="red">{error}</Alert>}
-        {creating ? (
-          <Group align="flex-end">
+    <Stack
+      gap="xs"
+      onKeyDown={(e) => {
+        // The picker sits inside the route form: Enter in its boxes must not save the route.
+        if (e.key === 'Enter' && e.target instanceof HTMLInputElement) e.preventDefault()
+      }}
+    >
+      <TextInput
+        label="Tìm điểm dừng"
+        placeholder="Nhập ít nhất 2 ký tự"
+        leftSection={<IconSearch size={17} aria-hidden />}
+        value={query}
+        onChange={(e) => setQuery(e.currentTarget.value)}
+      />
+      {shown.map((stop) => (
+        <Group key={stop.stopId} justify="space-between" wrap="nowrap">
+          <div>
+            <Text size="sm" fw={600}>
+              {stop.name}
+            </Text>
+            <Text size="xs" c="dimmed">
+              {placeOf(stop)}
+            </Text>
+          </div>
+          <Button
+            size="xs"
+            variant="light"
+            aria-label={`Thêm ${stop.name}`}
+            onClick={() => onPick(stop)}
+          >
+            Thêm
+          </Button>
+        </Group>
+      ))}
+      {error && <Alert color="red">{error}</Alert>}
+      {creating ? (
+        <Stack gap="xs" p="sm" bg="var(--tp-panel-head)" style={{ borderRadius: 10 }}>
+          <SimpleGrid cols={{ base: 1, xs: 3 }} spacing="sm">
             <TextInput
               label="Tên điểm dừng mới"
               value={newStop.name}
@@ -105,16 +120,20 @@ export function StopPicker({
                 setNewStop((s) => ({ ...s, province }))
               }}
             />
-            <Button onClick={() => void create()}>Tạo và thêm</Button>
-          </Group>
-        ) : (
-          <Group>
-            <Button size="xs" variant="subtle" onClick={() => setCreating(true)}>
-              Tạo điểm dừng mới
+          </SimpleGrid>
+          <Group justify="flex-end">
+            <Button variant="light" onClick={() => void create()}>
+              Tạo và thêm
             </Button>
           </Group>
-        )}
-      </Stack>
-    </Card>
+        </Stack>
+      ) : (
+        <Group>
+          <Button size="xs" variant="subtle" onClick={() => setCreating(true)}>
+            Tạo điểm dừng mới
+          </Button>
+        </Group>
+      )}
+    </Stack>
   )
 }

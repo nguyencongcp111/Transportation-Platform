@@ -25,7 +25,7 @@ export function PageFrame({
   return (
     <div className={classes.frame}>
       <div className={classes.header}>
-        <PageHeader title={title} description={description} actions={actions} />
+        <PageHeader title={title} description={description} actions={actions} mb={0} />
       </div>
       {toolbar && <div className={classes.toolbar}>{toolbar}</div>}
       <div className={classes.body} data-scroll={scroll || undefined}>

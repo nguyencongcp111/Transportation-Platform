@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import { expect, it } from 'vitest'
 import { ROUTE_ID, json, problemJson, route, stops } from '@/areas/provider/catalog/testData'
 import { callsTo } from '@/test/authServer'
@@ -150,4 +150,30 @@ it('thiếu phường/xã thì báo lỗi, không gọi API', async () => {
     await screen.findByText('Nhập tên, phường/xã và tỉnh/thành của điểm dừng.'),
   ).toBeInTheDocument()
   expect(saved(fetchMock, '/stops')).toHaveLength(0)
+})
+
+it('không tải được tuyến thì báo lỗi ngay trong pop-up', async () => {
+  renderRoute(`/provider/routes/${ROUTE_ID}`, {
+    signedInAs: 'provider',
+    extra: (url) =>
+      url.endsWith(`/routes/${ROUTE_ID}`)
+        ? problemJson(404, 'ROUTE_NOT_FOUND')
+        : url.endsWith('/routes')
+          ? json([])
+          : undefined,
+  })
+  const dialog = await screen.findByRole('dialog', { name: 'Sửa tuyến' })
+  expect(await within(dialog).findByText('Không tìm thấy tuyến.')).toBeInTheDocument()
+})
+
+it('Enter trong ô tìm điểm dừng không lưu tuyến', async () => {
+  const { user, fetchMock } = renderRoute('/provider/routes/new', {
+    signedInAs: 'provider',
+    extra: backend(),
+  })
+  await user.type(await screen.findByLabelText('Tên tuyến'), 'Tuyến thử')
+  await addThreeStops(user)
+  await user.type(screen.getByLabelText('Tìm điểm dừng'), '{Enter}')
+  expect(saved(fetchMock, '/routes')).toHaveLength(0)
+  expect(screen.getByRole('dialog')).toBeInTheDocument()
 })
