@@ -59,6 +59,10 @@ export const CATEGORY_LABEL: Record<VehicleCategory, string> = {
   LIMOUSINE: 'Limousine',
 }
 
+/** "2 tầng · 6 hàng × 3 cột"; a single deck is not worth mentioning. */
+export const layoutSize = (layout: Pick<SeatLayoutSummary, 'decks' | 'rows' | 'cols'>) =>
+  `${layout.decks > 1 ? `${layout.decks} tầng · ` : ''}${layout.rows} hàng × ${layout.cols} cột`
+
 const PLATE_PATTERN = /^[0-9]{2}[A-Z]{1,2}[0-9]{4,6}$/
 
 /** Mirrors transport-service PlateNumbers (plan C11). */
