@@ -1,4 +1,9 @@
-export type StopSuggestion = { stopId: string; name: string; province: string | null }
+export type StopSuggestion = {
+  stopId: string
+  name: string
+  ward: string | null
+  province: string | null
+}
 
 export type StopRef = { stopId: string; name: string }
 

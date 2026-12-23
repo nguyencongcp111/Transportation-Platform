@@ -37,6 +37,9 @@ export type SeatLayoutSummary = {
   layoutId: string
   name: string
   seatCount: number
+  decks: number
+  rows: number
+  cols: number
   seatClassNames: string[]
 }
 
@@ -55,6 +58,10 @@ export const CATEGORY_LABEL: Record<VehicleCategory, string> = {
   COACH: 'Xe khách',
   LIMOUSINE: 'Limousine',
 }
+
+/** "2 tầng · 6 hàng × 3 cột"; a single deck is not worth mentioning. */
+export const layoutSize = (layout: Pick<SeatLayoutSummary, 'decks' | 'rows' | 'cols'>) =>
+  `${layout.decks > 1 ? `${layout.decks} tầng · ` : ''}${layout.rows} hàng × ${layout.cols} cột`
 
 const PLATE_PATTERN = /^[0-9]{2}[A-Z]{1,2}[0-9]{4,6}$/
 

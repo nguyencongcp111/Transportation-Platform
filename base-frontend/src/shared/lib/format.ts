@@ -2,6 +2,7 @@
 const ZONE = 'Asia/Ho_Chi_Minh'
 
 const vnd = new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' })
+const number = new Intl.NumberFormat('vi-VN')
 const time = new Intl.DateTimeFormat('vi-VN', {
   timeZone: ZONE,
   hour: '2-digit',
@@ -20,6 +21,11 @@ const isoDate = new Intl.DateTimeFormat('en-CA', {
   month: '2-digit',
   day: '2-digit',
 })
+
+/** 1263 → "1.263" */
+export function formatNumber(value: number): string {
+  return number.format(value)
+}
 
 export function formatVnd(amount: number): string {
   return vnd.format(amount)

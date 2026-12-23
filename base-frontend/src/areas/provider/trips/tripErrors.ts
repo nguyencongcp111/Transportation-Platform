@@ -1,5 +1,5 @@
 import { ApiError, getErrorMessage } from '@/shared/api/ApiError'
-import { MAX_RANGE_DAYS, MAX_SCHEDULE_DAYS, displayDate } from './tripRules'
+import { MAX_RANGE_DAYS, MAX_SCHEDULE_DAYS, START_AFTER_END, displayDate } from './tripRules'
 
 const MESSAGES: Record<string, string> = {
   PROVIDER_ACCESS_DENIED: 'Tài khoản chưa thuộc nhà xe đã được duyệt.',
@@ -12,6 +12,7 @@ const MESSAGES: Record<string, string> = {
   ROUTE_INACTIVE: 'Tuyến đang ngừng dùng.',
   VEHICLE_NOT_FOUND: 'Không tìm thấy xe.',
   VEHICLE_INACTIVE: 'Xe đang ngừng dùng.',
+  START_DATE_AFTER_END_DATE: START_AFTER_END,
 }
 
 const REASONS: Record<string, string> = {
@@ -26,17 +27,15 @@ const REASONS: Record<string, string> = {
   VEHICLE_CONFLICT: 'Xe có chuyến khác trùng giờ.',
 }
 
-const rangeMessage = (days: number) =>
-  `Đến ngày phải từ ngày bắt đầu trở đi và cách tối đa ${days} ngày.`
-
+export const SCHEDULE_TOO_LONG = `Lịch kéo dài tối đa ${MAX_SCHEDULE_DAYS} ngày.`
 export const NO_FUTURE_RUN = 'Không còn chuyến nào ở tương lai trong các ngày đã chọn.'
 
 /** VALIDATION_ERROR by the first refused field. */
 const FIELDS: Record<string, string> = {
   departureTime: 'Giờ khởi hành phải ở tương lai.',
   fares: 'Hạng ghế của xe vừa thay đổi. Hãy tải lại trang và nhập lại giá.',
-  to: rangeMessage(MAX_RANGE_DAYS),
-  endDate: rangeMessage(MAX_SCHEDULE_DAYS),
+  to: `Đến ngày phải từ ngày bắt đầu trở đi và cách tối đa ${MAX_RANGE_DAYS} ngày.`,
+  endDate: SCHEDULE_TOO_LONG,
   daysOfWeek: NO_FUTURE_RUN,
 }
 

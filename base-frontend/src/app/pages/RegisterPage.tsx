@@ -1,14 +1,4 @@
-import {
-  Alert,
-  Anchor,
-  Button,
-  Container,
-  PasswordInput,
-  Stack,
-  Text,
-  TextInput,
-  Title,
-} from '@mantine/core'
+import { Alert, Anchor, Button, PasswordInput, Stack, Text, TextInput, Title } from '@mantine/core'
 import { useState, type FormEvent } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import { safeRedirect } from '@/app/safeRedirect'
@@ -20,6 +10,7 @@ import {
   roleHomePath,
   useAuth,
 } from '@/shared/auth'
+import { AuthLayout } from './AuthLayout'
 import { emailError, fullNameError, passwordError } from './authFormRules'
 
 type Field = 'fullName' | 'email' | 'password' | 'confirm'
@@ -39,6 +30,8 @@ export function RegisterPage() {
   const [errors, setErrors] = useState<Errors>({})
   const [formError, setFormError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
+
+  const redirectTo = searchParams.get('redirectTo')
 
   const set = (field: Field) => (value: string) => setValues((v) => ({ ...v, [field]: value }))
 
@@ -69,7 +62,7 @@ export function RegisterPage() {
         password: values.password,
       })
       const home = roleHomePath[primaryRole(user.roles)]
-      navigate(safeRedirect(searchParams.get('redirectTo'), home), { replace: true })
+      navigate(safeRedirect(redirectTo, home), { replace: true })
     } catch (err) {
       if (hasErrorCode(err, 'EMAIL_ALREADY_EXISTS')) {
         setErrors({ email: authErrorMessage(err) })
@@ -88,10 +81,10 @@ export function RegisterPage() {
   }
 
   return (
-    <Container size="xs" py="xl">
+    <AuthLayout>
       <form onSubmit={handleSubmit} noValidate>
         <Stack>
-          <Title order={1} size="h2">
+          <Title order={1} fz={30}>
             Đăng ký
           </Title>
           {formError && <Alert color="red">{formError}</Alert>}
@@ -99,6 +92,7 @@ export function RegisterPage() {
             label="Họ và tên"
             autoComplete="name"
             required
+            withAsterisk={false}
             value={values.fullName}
             error={errors.fullName}
             onChange={(e) => set('fullName')(e.currentTarget.value)}
@@ -108,6 +102,7 @@ export function RegisterPage() {
             type="email"
             autoComplete="email"
             required
+            withAsterisk={false}
             value={values.email}
             error={errors.email}
             onChange={(e) => set('email')(e.currentTarget.value)}
@@ -117,6 +112,7 @@ export function RegisterPage() {
             description="Ít nhất 8 ký tự"
             autoComplete="new-password"
             required
+            withAsterisk={false}
             value={values.password}
             error={errors.password}
             onChange={(e) => set('password')(e.currentTarget.value)}
@@ -125,6 +121,7 @@ export function RegisterPage() {
             label="Nhập lại mật khẩu"
             autoComplete="new-password"
             required
+            withAsterisk={false}
             value={values.confirm}
             error={errors.confirm}
             onChange={(e) => set('confirm')(e.currentTarget.value)}
@@ -134,12 +131,16 @@ export function RegisterPage() {
           </Button>
           <Text size="sm" ta="center">
             Đã có tài khoản?{' '}
-            <Anchor component={Link} to="/login">
+            <Anchor
+              fw={600}
+              component={Link}
+              to={redirectTo ? `/login?redirectTo=${encodeURIComponent(redirectTo)}` : '/login'}
+            >
               Đăng nhập
             </Anchor>
           </Text>
         </Stack>
       </form>
-    </Container>
+    </AuthLayout>
   )
 }

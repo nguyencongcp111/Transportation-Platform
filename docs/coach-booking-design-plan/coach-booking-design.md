@@ -157,7 +157,7 @@ Kiểu dữ liệu theo Backend Base §7: ID là UUID, thời điểm là `Insta
 | `VehicleType`, `Vehicle` | `plate` (unique), `vehicleTypeId`, `providerId`, `status` | |
 | `VehicleLayout`, `Seat` | `seatCode`, `deck`, `rowNo`, `colNo`, `seatClassId` | Định nghĩa ghế; không chứa trạng thái theo chuyến |
 | `SeatClass` | `providerId`, `name`, `amenities` | |
-| `Stop`, `Route`, `RouteStop` | `RouteStop`: `stopSeq`, `stopId`, `offsetMin`, `isPickup`, `isDropoff` | Điểm đón/trả cấu hình qua `RouteStop` |
+| `Stop`, `Route`, `RouteStop` | `Stop`: `name`, `ward` (bắt buộc với điểm dừng mới), `province`, `address`. `RouteStop`: `stopSeq`, `stopId`, `offsetMin`, `isPickup`, `isDropoff` | Điểm đón/trả cấu hình qua `RouteStop` |
 | `Schedule` | lịch lặp sinh ra các `Trip` | Task 18 |
 | `Trip` | `routeId`, `vehicleId`, `departureTime`, `arrivalTime`, `status: TripStatus` | Bỏ cột `is_open_for_sale` của ERD |
 | `TripFare` | `tripId`, `seatClassId`, `price` | |
@@ -542,6 +542,9 @@ Isolation mặc định `READ COMMITTED` của PostgreSQL, kết hợp khoá tư
 | GET | `/api/trips/{tripId}` | transport | công khai | 1 |
 | GET | `/api/stops/suggestions` | transport | công khai | 1 |
 | CRUD | `/api/providers/**`, `/api/vehicles/**`, `/api/routes/**`, `/api/trips/**` (quản lý) | transport | provider, admin | 2 |
+| POST | `/api/providers/me/seat-layouts/custom` (sơ đồ tự tạo, tối đa 16 hàng × 6 cột) | transport | provider | 2 |
+| PUT | `/api/providers/me/seat-layouts/{layoutId}/seat-name` (khoá khi có chuyến đang bán) | transport | provider | 2 |
+| GET | `/api/providers/me/overview` (số chuyến chưa khởi hành, tuyến, xe) | transport | provider | 2 |
 | POST | `/api/trips/{tripId}/opening`, `/api/trips/{tripId}/sale-state` | transport | provider | 2 |
 | GET | `/api/users?query&role&status`, `/api/users/{userId}`, `/api/users/{userId}/audit-log` | identity | admin | 2 |
 | POST | `/api/users/{userId}/lock`, `/api/users/{userId}/unlock` | identity | admin | 2 |

@@ -3,7 +3,7 @@
 //
 //   node scripts/sprint1-smoke.mjs
 //
-// Every run registers a new provider and leaves it behind, with its trip closed for sale. Local stacks only.
+// Every run registers a new provider and one new stop and leaves them behind, with the trip closed for sale. Local stacks only.
 
 const BASE = process.env.SMOKE_BASE_URL ?? 'http://localhost:8080'
 if (!['localhost', '127.0.0.1'].includes(new URL(BASE).hostname)) {
@@ -157,6 +157,45 @@ await step('tạo hạng ghế, loại xe limousine, sơ đồ, xe và tuyến',
   }
 })
 
+await step('tự tạo sơ đồ ghế, đổi tên ghế, điểm dừng có phường/xã, số liệu tổng quan', async () => {
+  const [{ seatClassId }] = (await call('GET', '/providers/me/seat-classes', { token: me.token })).json
+  const custom = {
+    name: 'Sơ đồ tự tạo',
+    rows: 2,
+    cols: 2,
+    seatCount: 3,
+    defaultSeatClassId: seatClassId,
+    seats: [
+      { seatCode: 'A01', row: 1, col: 1 },
+      { seatCode: 'A02', row: 1, col: 2 },
+      { seatCode: 'A03', row: 2, col: 1 },
+    ],
+  }
+  const layouts = '/providers/me/seat-layouts'
+  await post(`${layouts}/custom`, me.token, { ...custom, seatCount: 5 }, {
+    expect: 422,
+    code: 'SEAT_COUNT_EXCEEDS_GRID',
+  })
+  const layout = (await post(`${layouts}/custom`, me.token, custom, { expect: 201 })).json
+  check(layout.seatCount === 3, `sơ đồ có ${layout.seatCount} ghế, cần 3`)
+  const renamed = await call('PUT', `${layouts}/${layout.layoutId}/seat-name`, {
+    token: me.token,
+    body: { seatCode: 'A02', newSeatCode: 'VIP 02' },
+  })
+  const names = renamed.json.seats.map((s) => s.seatCode).join(', ')
+  check(names === 'A01, VIP 02, A03', `tên ghế là ${names}`)
+  const stop = await post(
+    '/stops',
+    me.token,
+    { name: `Điểm dừng Smoke ${run}`, ward: 'P. Phủ Lý', province: 'Hà Nam' },
+    { expect: 201 },
+  )
+  check(stop.json.ward === 'P. Phủ Lý', `phường/xã là ${stop.json.ward}`)
+  const overview = (await call('GET', '/providers/me/overview', { token: me.token })).json
+  check(overview.name === applicationBody.name, `tổng quan của nhà xe ${overview.name}`)
+  check(overview.vehicles.active === 1 && overview.routes.total === 1, 'tổng quan sai số tuyến hoặc xe')
+})
+
 await step('tạo chuyến, chuyến chồng giờ bị chặn, mở bán', async () => {
   trip = (await post('/providers/me/trips', me.token, tripBody, { expect: 201 })).json
   await post('/providers/me/trips', me.token, { ...tripBody, departureTime: '10:00' }, {
@@ -190,7 +229,9 @@ await step('nhà xe khác không đọc được chuyến', async () => {
 
 await step('chức năng tuần Base: gợi ý, chi tiết chuyến, hồ sơ, làm mới phiên, tài xế', async () => {
   const stops = (await call('GET', '/stops/suggestions?query=my%20dinh')).json
-  check(stops.some((s) => s.stopId === MY_DINH), 'gợi ý không có Mỹ Đình')
+  const myDinh = stops.find((s) => s.stopId === MY_DINH)
+  check(myDinh, 'gợi ý không có Mỹ Đình')
+  check(myDinh.ward === 'P. Từ Liêm', `phường/xã của Mỹ Đình là ${myDinh.ward}`)
   const detail = await call(
     'GET',
     `/trips/${trip.tripId}?originStopId=${MY_DINH}&destinationStopId=${NIEM_NGHIA}`,

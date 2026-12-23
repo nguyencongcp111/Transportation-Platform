@@ -10,7 +10,7 @@ export type SearchFormInitial = {
 /** Read the previous search back from URL parameters (used by "Đổi điều kiện tìm"). */
 export function initialFromParams(params: URLSearchParams): SearchFormInitial {
   const stop = (id: string | null, name: string | null) =>
-    id && name ? { stopId: id, name, province: null } : null
+    id && name ? { stopId: id, name, ward: null, province: null } : null
   const passengers = Number(params.get('passengers'))
   return {
     origin: stop(params.get('origin'), params.get('originName')),

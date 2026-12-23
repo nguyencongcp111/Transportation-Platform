@@ -5,7 +5,7 @@ import { renderRoute } from '@/test/render'
 
 it('trang chủ Customer công khai', async () => {
   renderRoute('/')
-  expect(await screen.findByRole('heading', { name: 'Trang chủ' })).toBeInTheDocument()
+  expect(await screen.findByRole('heading', { name: 'Tìm chuyến xe' })).toBeInTheDocument()
 })
 
 it('route lạ → 404', async () => {

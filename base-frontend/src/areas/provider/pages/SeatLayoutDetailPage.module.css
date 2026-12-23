@@ -1,0 +1,17 @@
+.columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 290px;
+  align-items: start;
+  gap: 18px;
+}
+
+@media (max-width: 62em) {
+  .columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.map {
+  padding: 20px 24px;
+  overflow-x: auto;
+}

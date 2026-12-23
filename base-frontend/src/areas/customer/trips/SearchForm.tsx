@@ -1,4 +1,4 @@
-import { Button, Group, NumberInput, Stack, TextInput } from '@mantine/core'
+import { Button, NumberInput, SimpleGrid, Stack, TextInput } from '@mantine/core'
 import { useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router'
 import { todayInVietnam } from '@/shared/lib/format'
@@ -49,20 +49,20 @@ export function SearchForm({ initial = {} }: { initial?: SearchFormInitial }) {
   return (
     <form onSubmit={handleSubmit} noValidate>
       <Stack>
-        <StopAutocomplete
-          label="Điểm đi"
-          value={origin}
-          onChange={setOrigin}
-          error={errors.origin}
-        />
-        <StopAutocomplete
-          label="Điểm đến"
-          value={destination}
-          onChange={setDestination}
-          originStopId={origin?.stopId}
-          error={errors.destination}
-        />
-        <Group grow align="flex-start">
+        <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="md">
+          <StopAutocomplete
+            label="Điểm đi"
+            value={origin}
+            onChange={setOrigin}
+            error={errors.origin}
+          />
+          <StopAutocomplete
+            label="Điểm đến"
+            value={destination}
+            onChange={setDestination}
+            originStopId={origin?.stopId}
+            error={errors.destination}
+          />
           <TextInput
             label="Ngày đi"
             type="date"
@@ -80,10 +80,8 @@ export function SearchForm({ initial = {} }: { initial?: SearchFormInitial }) {
             error={errors.passengers}
             onChange={setPassengers}
           />
-        </Group>
-        <Button type="submit" size="md">
-          Tìm chuyến
-        </Button>
+        </SimpleGrid>
+        <Button type="submit">Tìm chuyến</Button>
       </Stack>
     </form>
   )

@@ -1,0 +1,60 @@
+.panel {
+  display: flex;
+  flex: 1 1 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.viewport {
+  flex: 1;
+  min-width: 0;
+  overflow: auto;
+
+  &:focus-visible {
+    outline: 2px solid var(--mantine-primary-color-filled);
+    outline-offset: -2px;
+  }
+}
+
+.table {
+  --table-border-color: var(--mantine-color-default-border);
+
+  th {
+    height: 42px;
+    /* Opaque, so rows do not show through while they scroll under it. */
+    background: var(--tp-panel-head);
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--mantine-color-dimmed);
+    white-space: nowrap;
+  }
+
+  td {
+    height: 56px;
+  }
+
+  th,
+  td {
+    &:first-child {
+      padding-inline-start: 20px;
+    }
+
+    &:last-child {
+      padding-inline-end: 20px;
+    }
+  }
+}
+
+.footer {
+  position: sticky;
+  left: 0;
+  display: flex;
+  justify-content: center;
+  padding: 12px;
+}
+
+@media (max-width: 47.99em) {
+  .panel {
+    flex: none;
+  }
+}

@@ -27,20 +27,21 @@ public class StopService {
 
     public StopSuggestion create(CreateStopRequest request) {
         String name = request.name().trim();
+        String ward = request.ward().trim();
         String province = request.province().trim();
         String address = request.address() == null || request.address().isBlank() ? null : request.address().trim();
         String normalized = TextNormalizer.normalize(name);
         // "Hà Nam", "ha nam" and "HÀ NAM" are one province: compare normalized, like stop names.
-        stops.findSame(normalized, province).ifPresent(existing -> {
+        stops.findSame(normalized, ward, province).ifPresent(existing -> {
             throw alreadyExists(existing);
         });
         UUID id = UUID.randomUUID();
         try {
-            stops.insert(id, name, normalized, province, address, clock.instant());
+            stops.insert(id, name, normalized, ward, province, address, clock.instant());
         } catch (DuplicateKeyException exists) {
-            throw alreadyExists(stops.idByNormalizedNameAndProvince(normalized, province));
+            throw alreadyExists(stops.idByPlace(normalized, ward, province));
         }
-        return new StopSuggestion(id, name, province);
+        return new StopSuggestion(id, name, ward, province);
     }
 
     private static ApiException alreadyExists(UUID existing) {

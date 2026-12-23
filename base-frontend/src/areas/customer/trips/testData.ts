@@ -4,11 +4,13 @@ export const PROVIDER_ID = '00000000-0000-0000-0000-00000000a001'
 export const STOP_A = {
   stopId: '00000000-0000-0000-0000-00000000b001',
   name: 'Bến xe Mỹ Đình',
+  ward: 'P. Từ Liêm',
   province: 'Hà Nội',
 }
 export const STOP_B = {
   stopId: '00000000-0000-0000-0000-00000000b004',
   name: 'Bến xe Niệm Nghĩa',
+  ward: 'P. Lê Chân',
   province: 'Hải Phòng',
 }
 

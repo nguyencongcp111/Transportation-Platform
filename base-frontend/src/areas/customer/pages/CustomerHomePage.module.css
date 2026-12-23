@@ -1,0 +1,15 @@
+.page {
+  max-width: 760px;
+  margin-inline: auto;
+}
+
+/* In the middle of the window: 72px of header and the page padding are above and below. */
+@media (min-width: 48em) {
+  .page {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-height: calc(100dvh - 72px - var(--mantine-spacing-lg) - var(--mantine-spacing-xl));
+    padding-bottom: 64px;
+  }
+}

@@ -1,4 +1,4 @@
-import { act, fireEvent, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { expect, it } from 'vitest'
 import { ApiError } from '@/shared/api/ApiError'
 import { tripErrorMessage } from '@/areas/provider/trips/tripErrors'
@@ -34,22 +34,26 @@ const backend =
 const saves = (fetchMock: ReturnType<typeof renderRoute>['fetchMock'], suffix: string) =>
   callsTo(fetchMock, suffix).filter(([, init]) => init?.method && init.method !== 'GET')
 
+/** The list behind the dialog has fields with the same names. */
+const dialog = () => within(screen.getByRole('dialog'))
+const openDialog = async () => within(await screen.findByRole('dialog'))
+
 const [standard, vip] = seatClasses
 
 /** user.type is unreliable for native date and time inputs in jsdom. */
 const setValue = (label: string, value: string) =>
-  fireEvent.change(screen.getByLabelText(label), { target: { value } })
+  fireEvent.change(dialog().getByLabelText(label), { target: { value } })
 
 async function chooseRouteAndVehicle(user: ReturnType<typeof renderRoute>['user']) {
-  await screen.findByRole('option', { name: /Hà Nội - Ninh Bình/ })
-  await user.selectOptions(screen.getByLabelText('Tuyến'), ROUTE_ID)
-  await screen.findByRole('option', { name: /29F-123.45/ })
-  await user.selectOptions(screen.getByLabelText('Xe'), VEHICLE_ID)
+  await (await openDialog()).findByRole('option', { name: /Hà Nội - Ninh Bình/ })
+  await user.selectOptions(dialog().getByLabelText('Tuyến'), ROUTE_ID)
+  await (await openDialog()).findByRole('option', { name: /29F-123.45/ })
+  await user.selectOptions(dialog().getByLabelText('Xe'), VEHICLE_ID)
 }
 
 async function fillFares(user: ReturnType<typeof renderRoute>['user'], low = '250000') {
-  await user.type(await screen.findByLabelText('Giá vé Thường'), low)
-  await user.type(screen.getByLabelText('Giá vé VIP'), '400000')
+  await user.type(await (await openDialog()).findByLabelText('Giá vé Thường'), low)
+  await user.type(dialog().getByLabelText('Giá vé VIP'), '400000')
 }
 
 const fares = [
@@ -79,11 +83,11 @@ it('tạo chuyến một ngày gửi đúng body', async () => {
 
 it('chọn xe thì hiện ô giá theo hạng ghế của xe đó', async () => {
   const { user } = renderRoute('/provider/trips/new', { signedInAs: 'provider', extra: backend() })
-  await screen.findByLabelText('Tuyến')
+  await (await openDialog()).findByLabelText('Tuyến')
   expect(screen.queryByLabelText('Giá vé VIP')).not.toBeInTheDocument()
   await chooseRouteAndVehicle(user)
-  await user.type(await screen.findByLabelText('Giá vé VIP'), '400000')
-  expect(screen.getByLabelText('Giá vé Thường')).toBeInTheDocument()
+  await user.type(await (await openDialog()).findByLabelText('Giá vé VIP'), '400000')
+  expect(dialog().getByLabelText('Giá vé Thường')).toBeInTheDocument()
   expect(screen.getByText(/400\.000/)).toBeInTheDocument()
 })
 
@@ -97,8 +101,8 @@ it('lặp theo lịch hiện số chuyến và gửi daysOfWeek', async () => {
   setValue('Từ ngày', '2030-12-23') // a Monday
   setValue('Đến ngày', '2031-01-05')
   setValue('Giờ đi', '08:00')
-  await user.click(screen.getByLabelText('T6'))
-  await user.click(screen.getByLabelText('T2'))
+  await user.click(dialog().getByLabelText('T6'))
+  await user.click(dialog().getByLabelText('T2'))
   expect(screen.getByText('Sẽ tạo 4 chuyến nháp.')).toBeInTheDocument()
   await fillFares(user)
   await user.click(screen.getByRole('button', { name: 'Tạo lịch' }))
@@ -159,9 +163,9 @@ it('sửa chuyến nháp điền sẵn dữ liệu và gửi PUT', async () => {
     signedInAs: 'provider',
     extra: backend(),
   })
-  const price = await screen.findByLabelText('Giá vé Thường')
+  const price = await (await openDialog()).findByLabelText('Giá vé Thường')
   expect(price).toHaveValue('250000')
-  expect(screen.getByLabelText('Giờ đi')).toHaveValue('08:00')
+  expect(dialog().getByLabelText('Giờ đi')).toHaveValue('08:00')
   await user.clear(price)
   await user.type(price, '270000')
   await user.click(screen.getByRole('button', { name: 'Lưu chuyến' }))
@@ -178,12 +182,12 @@ it('mở lại form lấy giá mới nhất, không dùng bản đã lưu tạm'
     extra: (url, init) =>
       url.endsWith(`/trips/${TRIP_ID}`) ? json(current) : backend()(url, init),
   })
-  expect(await screen.findByLabelText('Giá vé Thường')).toHaveValue('250000')
+  expect(await (await openDialog()).findByLabelText('Giá vé Thường')).toHaveValue('250000')
   await act(() => router.navigate('/provider/trips'))
-  await screen.findByText('Không có chuyến')
+  await screen.findByText('Không có chuyến xe')
   current = trip({ fares: current.fares.map((f) => ({ ...f, price: 300_000 })) })
   await act(() => router.navigate(`/provider/trips/${TRIP_ID}`))
-  expect(await screen.findByLabelText('Giá vé Thường')).toHaveValue('300000')
+  expect(await (await openDialog()).findByLabelText('Giá vé Thường')).toHaveValue('300000')
 })
 
 it('lưu lỗi vì máy chủ sập thì vẫn giữ dữ liệu đang nhập', async () => {
@@ -193,7 +197,7 @@ it('lưu lỗi vì máy chủ sập thì vẫn giữ dữ liệu đang nhập', 
     extra: (url, init) =>
       down && url.endsWith(`/trips/${TRIP_ID}`) ? json({ status: 404 }, 404) : backend()(url, init),
   })
-  const price = await screen.findByLabelText('Giá vé Thường')
+  const price = await (await openDialog()).findByLabelText('Giá vé Thường')
   await user.clear(price)
   await user.type(price, '270000')
   down = true
@@ -201,7 +205,7 @@ it('lưu lỗi vì máy chủ sập thì vẫn giữ dữ liệu đang nhập', 
   await screen.findByRole('alert')
   await waitFor(() => expect(callsTo(fetchMock, `/trips/${TRIP_ID}`).length).toBeGreaterThan(2))
   await act(() => new Promise((resolve) => setTimeout(resolve, 200)))
-  expect(screen.getByLabelText('Giá vé Thường')).toHaveValue('270000')
+  expect(dialog().getByLabelText('Giá vé Thường')).toHaveValue('270000')
 })
 
 it('chuyến đang bán khoá form', async () => {
@@ -210,7 +214,7 @@ it('chuyến đang bán khoá form', async () => {
     extra: backend(undefined, trip({ status: 'ON_SALE', editable: false })),
   })
   expect(await screen.findByText(/Chuyến đã mở bán nên không sửa được/)).toBeInTheDocument()
-  expect(screen.getByLabelText('Giờ đi')).toBeDisabled()
+  expect(dialog().getByLabelText('Giờ đi')).toBeDisabled()
   expect(screen.queryByRole('button', { name: 'Lưu chuyến' })).not.toBeInTheDocument()
 })
 
@@ -225,9 +229,13 @@ it('không tải được tuyến hoặc xe thì báo lỗi và cho thử lại'
   })
   expect(await screen.findByText('Không tải được danh sách tuyến và xe.')).toBeInTheDocument()
   down = false
-  await user.click(screen.getByRole('button', { name: 'Thử lại' }))
-  expect(await screen.findByRole('option', { name: /Hà Nội - Ninh Bình/ })).toBeInTheDocument()
-  expect(await screen.findByRole('option', { name: /29F-123.45/ })).toBeInTheDocument()
+  await user.click(dialog().getByRole('button', { name: 'Thử lại' }))
+  expect(
+    await (await openDialog()).findByRole('option', { name: /Hà Nội - Ninh Bình/ }),
+  ).toBeInTheDocument()
+  expect(
+    await (await openDialog()).findByRole('option', { name: /29F-123.45/ }),
+  ).toBeInTheDocument()
   expect(screen.queryByText('Không tải được danh sách tuyến và xe.')).not.toBeInTheDocument()
 })
 
@@ -268,13 +276,51 @@ it('lịch chỉ còn giờ đã qua thì báo lỗi, không gọi API', async (
   setValue('Từ ngày', '2020-01-06') // a Monday
   setValue('Đến ngày', '2020-01-06')
   setValue('Giờ đi', '08:00')
-  await user.click(screen.getByLabelText('T2'))
+  await user.click(dialog().getByLabelText('T2'))
   expect(screen.getByText('Sẽ tạo 0 chuyến nháp.')).toBeInTheDocument()
   await user.click(screen.getByRole('button', { name: 'Tạo lịch' }))
   expect(
     await screen.findByText('Không còn chuyến nào ở tương lai trong các ngày đã chọn.'),
   ).toBeInTheDocument()
   expect(saves(fetchMock, '/trip-schedules')).toHaveLength(0)
+})
+
+const START_AFTER_END = 'Ngày bắt đầu không được sau ngày kết thúc.'
+
+async function openReversedSchedule() {
+  const rendered = renderRoute('/provider/trips/new', { signedInAs: 'provider', extra: backend() })
+  await chooseRouteAndVehicle(rendered.user)
+  await rendered.user.click(screen.getByRole('radio', { name: 'Lặp theo lịch' }))
+  setValue('Từ ngày', '2030-12-20')
+  setValue('Đến ngày', '2030-12-10')
+  setValue('Giờ đi', '08:00')
+  await fillFares(rendered.user)
+  return rendered
+}
+
+it('ngày bắt đầu sau ngày kết thúc thì báo ngay và không gọi API', async () => {
+  const { user, fetchMock } = await openReversedSchedule()
+  expect(dialog().getByLabelText('Từ ngày')).toHaveAccessibleDescription(START_AFTER_END)
+  expect(screen.queryByText('Sẽ tạo 0 chuyến nháp.')).not.toBeInTheDocument()
+  await user.click(dialog().getByLabelText('T2'))
+  await user.click(screen.getByRole('button', { name: 'Tạo lịch' }))
+  expect(screen.getByText(START_AFTER_END)).toBeInTheDocument()
+  expect(saves(fetchMock, '/trip-schedules')).toHaveLength(0)
+})
+
+it('sửa lại ngày thì hết báo lỗi', async () => {
+  const { user } = await openReversedSchedule()
+  await user.click(screen.getByRole('button', { name: 'Tạo lịch' }))
+  setValue('Đến ngày', '2030-12-27')
+  expect(screen.queryByText(START_AFTER_END)).not.toBeInTheDocument()
+  expect(screen.getByText(/Sẽ tạo \d+ chuyến nháp/)).toBeInTheDocument()
+})
+
+it('chuyển về Một ngày thì ngày kết thúc cũ không chặn', async () => {
+  const { user, fetchMock } = await openReversedSchedule()
+  await user.click(screen.getByRole('radio', { name: 'Một ngày' }))
+  await user.click(screen.getByRole('button', { name: 'Lưu chuyến' }))
+  await waitFor(() => expect(saves(fetchMock, '/providers/me/trips')).toHaveLength(1))
 })
 
 it('lỗi nhập liệu của lịch hiện tiếng Việt', () => {
@@ -287,7 +333,12 @@ it('lỗi nhập liệu của lịch hiện tiếng Việt', () => {
         body: { errors: [{ field }] },
       }),
     )
-  expect(invalid('endDate')).toBe('Đến ngày phải từ ngày bắt đầu trở đi và cách tối đa 62 ngày.')
+  expect(
+    tripErrorMessage(
+      new ApiError({ status: 422, title: 'x', code: 'START_DATE_AFTER_END_DATE', body: {} }),
+    ),
+  ).toBe(START_AFTER_END)
+  expect(invalid('endDate')).toBe('Lịch kéo dài tối đa 62 ngày.')
   expect(invalid('daysOfWeek')).toBe('Không còn chuyến nào ở tương lai trong các ngày đã chọn.')
 })
 

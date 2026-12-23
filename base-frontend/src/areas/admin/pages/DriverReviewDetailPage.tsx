@@ -18,7 +18,7 @@ import { adminTaxiErrorMessage } from '@/areas/admin/taxi/adminTaxiErrors'
 import { STATUS_LABEL, type AdminDriverDetail } from '@/areas/admin/taxi/types'
 import { ApiError } from '@/shared/api/ApiError'
 import { formatDate, formatTime } from '@/shared/lib/format'
-import { ErrorFallback, PageHeader } from '@/shared/ui'
+import { ErrorFallback, PageFrame } from '@/shared/ui'
 
 const STATUS_COLOR = { PENDING: 'yellow', APPROVED: 'green', REJECTED: 'red' } as const
 
@@ -84,11 +84,11 @@ function Review({ driver, onStale }: { driver: AdminDriverDetail; onStale: () =>
   }
 
   return (
-    <Stack>
-      <PageHeader
-        title={driver.fullName}
-        description={`Nộp lúc ${formatTime(driver.submittedAt)} ${formatDate(driver.submittedAt)}`}
-      />
+    <PageFrame
+      title={driver.fullName}
+      description={`Nộp lúc ${formatTime(driver.submittedAt)} ${formatDate(driver.submittedAt)}`}
+      scroll
+    >
       {error && <Alert color="red">{error}</Alert>}
       <Card>
         <Stack gap="xs">
@@ -145,6 +145,6 @@ function Review({ driver, onStale }: { driver: AdminDriverDetail; onStale: () =>
           </Stack>
         </Card>
       )}
-    </Stack>
+    </PageFrame>
   )
 }

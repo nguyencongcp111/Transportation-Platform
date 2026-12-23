@@ -128,6 +128,18 @@ class RouteManagementTest {
     }
 
     @Test
+    void routeListShowsFullAddresses() throws Exception {
+        jdbc.update("update stop set address = 'Số 20 Phạm Hùng', ward = 'P. Từ Liêm' where id = ?", a);
+        jdbc.update("update stop set province = 'Hà Nam' where id = ?", c);
+        UUID routeId = createRoute();
+        mvc.perform(get("/api/routes").header("Authorization", provider.bearer()))
+                .andExpect(jsonPath("$[0].firstStopAddress").value("Số 20 Phạm Hùng, P. Từ Liêm, Hà Nội"))
+                .andExpect(jsonPath("$[0].lastStopAddress").value("Hà Nam"));
+        mvc.perform(get("/api/routes/{id}", routeId).header("Authorization", provider.bearer()))
+                .andExpect(jsonPath("$.stops[0].ward").value("P. Từ Liêm"));
+    }
+
+    @Test
     void reorderingStopsReplacesTheList() throws Exception {
         UUID routeId = createRoute();
         update(provider.bearer(), routeId, body("Hà Nội - Hải Phòng", stopJson(c, 0, true, false),

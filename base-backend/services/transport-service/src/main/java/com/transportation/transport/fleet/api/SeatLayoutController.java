@@ -50,6 +50,13 @@ public class SeatLayoutController {
         return layouts.create(access.require(jwt).providerId(), request);
     }
 
+    @PostMapping("/seat-layouts/custom")
+    @ResponseStatus(HttpStatus.CREATED)
+    SeatLayoutResponse createCustom(@AuthenticationPrincipal Jwt jwt,
+            @Valid @RequestBody CreateCustomSeatLayoutRequest request) {
+        return layouts.createCustom(access.require(jwt).providerId(), request);
+    }
+
     @GetMapping("/seat-layouts/{layoutId}")
     SeatLayoutResponse get(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID layoutId) {
         return layouts.get(access.require(jwt).providerId(), layoutId);
@@ -59,5 +66,11 @@ public class SeatLayoutController {
     SeatLayoutResponse assign(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID layoutId,
             @Valid @RequestBody SeatAssignmentsRequest request) {
         return layouts.assign(access.require(jwt).providerId(), layoutId, request);
+    }
+
+    @PutMapping("/seat-layouts/{layoutId}/seat-name")
+    SeatLayoutResponse rename(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID layoutId,
+            @Valid @RequestBody SeatRenameRequest request) {
+        return layouts.rename(access.require(jwt).providerId(), layoutId, request);
     }
 }

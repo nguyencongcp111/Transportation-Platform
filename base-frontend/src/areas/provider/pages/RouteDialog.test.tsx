@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import { expect, it } from 'vitest'
 import { ROUTE_ID, json, problemJson, route, stops } from '@/areas/provider/catalog/testData'
 import { callsTo } from '@/test/authServer'
@@ -110,4 +110,70 @@ it('ROUTE_IN_USE từ server hiện thông báo tiếng Việt', async () => {
   expect(
     await screen.findByText('Tuyến đang có chuyến mở bán, không đổi được điểm dừng.'),
   ).toBeInTheDocument()
+})
+
+it('tạo điểm dừng mới gửi cả phường/xã', async () => {
+  const created = {
+    ...stops[0],
+    name: 'Bến xe Cầu Rào',
+    ward: 'P. Gia Viên',
+    province: 'Hải Phòng',
+  }
+  const { user, fetchMock } = renderRoute('/provider/routes/new', {
+    signedInAs: 'provider',
+    extra: (url, init) =>
+      url.endsWith('/stops') && init.method === 'POST' ? json(created, 201) : backend()(url, init),
+  })
+  await user.click(await screen.findByRole('button', { name: 'Tạo điểm dừng mới' }))
+  await user.type(screen.getByLabelText('Tên điểm dừng mới'), 'Bến xe Cầu Rào')
+  await user.type(screen.getByLabelText('Phường/Xã'), ' P. Gia Viên ')
+  await user.type(screen.getByLabelText('Tỉnh/thành'), 'Hải Phòng')
+  await user.click(screen.getByRole('button', { name: 'Tạo và thêm' }))
+  expect(await screen.findByRole('button', { name: 'Bỏ Bến xe Cầu Rào' })).toBeInTheDocument()
+  expect(JSON.parse(String(saved(fetchMock, '/stops')[0]?.[1]?.body))).toEqual({
+    name: 'Bến xe Cầu Rào',
+    ward: 'P. Gia Viên',
+    province: 'Hải Phòng',
+  })
+})
+
+it('thiếu phường/xã thì báo lỗi, không gọi API', async () => {
+  const { user, fetchMock } = renderRoute('/provider/routes/new', {
+    signedInAs: 'provider',
+    extra: backend(),
+  })
+  await user.click(await screen.findByRole('button', { name: 'Tạo điểm dừng mới' }))
+  await user.type(screen.getByLabelText('Tên điểm dừng mới'), 'Bến xe Cầu Rào')
+  await user.type(screen.getByLabelText('Tỉnh/thành'), 'Hải Phòng')
+  await user.click(screen.getByRole('button', { name: 'Tạo và thêm' }))
+  expect(
+    await screen.findByText('Nhập tên, phường/xã và tỉnh/thành của điểm dừng.'),
+  ).toBeInTheDocument()
+  expect(saved(fetchMock, '/stops')).toHaveLength(0)
+})
+
+it('không tải được tuyến thì báo lỗi ngay trong pop-up', async () => {
+  renderRoute(`/provider/routes/${ROUTE_ID}`, {
+    signedInAs: 'provider',
+    extra: (url) =>
+      url.endsWith(`/routes/${ROUTE_ID}`)
+        ? problemJson(404, 'ROUTE_NOT_FOUND')
+        : url.endsWith('/routes')
+          ? json([])
+          : undefined,
+  })
+  const dialog = await screen.findByRole('dialog', { name: 'Sửa tuyến' })
+  expect(await within(dialog).findByText('Không tìm thấy tuyến.')).toBeInTheDocument()
+})
+
+it('Enter trong ô tìm điểm dừng không lưu tuyến', async () => {
+  const { user, fetchMock } = renderRoute('/provider/routes/new', {
+    signedInAs: 'provider',
+    extra: backend(),
+  })
+  await user.type(await screen.findByLabelText('Tên tuyến'), 'Tuyến thử')
+  await addThreeStops(user)
+  await user.type(screen.getByLabelText('Tìm điểm dừng'), '{Enter}')
+  expect(saved(fetchMock, '/routes')).toHaveLength(0)
+  expect(screen.getByRole('dialog')).toBeInTheDocument()
 })

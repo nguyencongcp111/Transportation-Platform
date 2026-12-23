@@ -1,0 +1,28 @@
+.columns {
+  display: grid;
+  flex: 1;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 22px;
+  min-height: 0;
+}
+
+.column {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+}
+
+/* Stacked, the two lists share the height left by the title and still scroll on their own. */
+@media (max-width: 62em) {
+  .columns {
+    grid-template-rows: repeat(2, minmax(220px, 1fr));
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 47.99em) {
+  .columns {
+    grid-template-rows: none;
+  }
+}

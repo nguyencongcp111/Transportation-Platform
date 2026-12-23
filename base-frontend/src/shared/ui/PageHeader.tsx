@@ -1,15 +1,17 @@
-import { Group, Stack, Text, Title } from '@mantine/core'
+import { Group, Stack, Text, Title, type MantineSpacing } from '@mantine/core'
 import type { ReactNode } from 'react'
 
 type PageHeaderProps = {
   title: string
   description?: string
   actions?: ReactNode
+  /** Space below; a PageFrame keeps its own. */
+  mb?: MantineSpacing
 }
 
-export function PageHeader({ title, description, actions }: PageHeaderProps) {
+export function PageHeader({ title, description, actions, mb = 'lg' }: PageHeaderProps) {
   return (
-    <Group justify="space-between" align="flex-start" mb="lg" wrap="wrap">
+    <Group justify="space-between" align="flex-start" mb={mb} wrap="wrap">
       <Stack gap={4}>
         <Title order={1} size="h2">
           {title}

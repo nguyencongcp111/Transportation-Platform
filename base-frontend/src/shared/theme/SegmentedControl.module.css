@@ -1,0 +1,6 @@
+.label[data-active] {
+  &,
+  &:hover {
+    color: var(--mantine-color-brand-8);
+  }
+}

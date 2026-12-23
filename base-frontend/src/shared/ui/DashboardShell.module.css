@@ -1,0 +1,158 @@
+.sidebar {
+  overflow: hidden;
+  background: #fff;
+}
+
+.sidebarHead {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 72px;
+  padding: 0 12px 0 18px;
+  flex: none;
+}
+
+.sidebarTitle {
+  font-size: 18px;
+  color: var(--mantine-color-brand-8);
+  white-space: nowrap;
+}
+
+/* Scrolls on its own when the screen is too low for every item. */
+.nav {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 2px 12px 12px;
+  overflow-y: auto;
+}
+
+.item {
+  flex: none;
+  height: 42px;
+  padding: 0 12px;
+  border-radius: 8px;
+  color: var(--mantine-color-brand-8);
+
+  &:hover {
+    background: var(--mantine-color-brand-0);
+  }
+
+  &[data-active] {
+    background: var(--mantine-color-brand-0);
+    color: var(--mantine-color-brand-8);
+    font-weight: 600;
+  }
+}
+
+.itemLabel {
+  font-size: 15px;
+}
+
+/* 368 px wide in both states: the collapsed sidebar shows its left part. */
+.sidebarPattern {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 368px;
+  aspect-ratio: 1024 / 843;
+  background: var(--mantine-color-brand-8);
+  transform: scaleX(-1);
+  pointer-events: none;
+  mask: url('../assets/triangle-pattern.svg') center / contain no-repeat;
+}
+
+.main {
+  position: relative;
+}
+
+.backdrop {
+  position: fixed;
+  inset: 0;
+  inset-inline-start: var(--app-shell-navbar-offset, 0px);
+  background: linear-gradient(to bottom right, #db2b33, #47060c);
+  transition: inset-inline-start var(--app-shell-transition-duration)
+    var(--app-shell-transition-timing-function);
+}
+
+.pattern {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 66%;
+  aspect-ratio: 1024 / 843;
+  background: #fff;
+  opacity: 0.9;
+  pointer-events: none;
+  mask: url('../assets/triangle-pattern.svg') right bottom / contain no-repeat;
+}
+
+/* On phones the page scrolls under the header, so there it needs its own background. */
+.header {
+  background: #c5242d;
+}
+
+.topBar {
+  height: 100%;
+  padding: 0 12px;
+  color: #fff;
+}
+
+.content {
+  position: relative;
+  margin: 0 12px 12px;
+  padding: 16px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.7);
+}
+
+/* From tablets up the page itself never scrolls: the block covers 80% of the background and its lists scroll. */
+@media (min-width: 48em) {
+  .main {
+    height: 100dvh;
+    padding-block-end: 4.89dvh;
+  }
+
+  .header {
+    background: transparent;
+  }
+
+  .topBar {
+    width: 92.54%;
+    margin-inline: auto;
+    padding: 0;
+  }
+
+  .content {
+    width: 92.54%;
+    height: 100%;
+    margin: 0 auto;
+    padding: 24px 28px;
+    border-radius: 24px;
+    overflow-y: auto;
+  }
+
+  .sidebar[data-collapsed] {
+    .sidebarTitle,
+    .itemBody {
+      display: none;
+    }
+
+    .sidebarHead {
+      justify-content: center;
+      padding: 0;
+    }
+
+    .item {
+      justify-content: center;
+
+      [data-position='left'] {
+        margin-inline-end: 0;
+      }
+    }
+  }
+}

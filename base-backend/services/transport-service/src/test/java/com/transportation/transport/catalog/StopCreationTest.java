@@ -41,16 +41,17 @@ class StopCreationTest {
 
     final String suffix = UUID.randomUUID().toString().substring(0, 6);
 
-    ResultActions create(String bearer, String name, String province) throws Exception {
+    ResultActions create(String bearer, String name, String ward, String province) throws Exception {
         return mvc.perform(post("/api/stops").header("Authorization", bearer).contentType(APPLICATION_JSON)
-                .content("{\"name\":\"%s\",\"province\":\"%s\",\"address\":\"Quốc lộ 1A\"}".formatted(name, province)));
+                .content("{\"name\":\"%s\",\"ward\":\"%s\",\"province\":\"%s\",\"address\":\"Quốc lộ 1A\"}"
+                        .formatted(name, ward, province)));
     }
 
     @Test
     void providerCreatesStop() throws Exception {
         ProviderFixtures.Fixture p = ProviderFixtures.approvedProvider(jdbc);
         String name = "Bến xe Đồng Văn " + suffix;
-        String body = create(p.bearer(), name, "Hà Nam")
+        String body = create(p.bearer(), name, "P. Đồng Văn", "Hà Nam")
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.name").value(name))
                 .andExpect(jsonPath("$.province").value("Hà Nam"))
@@ -65,9 +66,9 @@ class StopCreationTest {
     @Test
     void duplicateNameInSameProvinceIsRejected() throws Exception {
         ProviderFixtures.Fixture p = ProviderFixtures.approvedProvider(jdbc);
-        String first = create(p.bearer(), "Bến xe Phủ Lý " + suffix, "Hà Nam")
+        String first = create(p.bearer(), "Bến xe Phủ Lý " + suffix, "P. Đồng Văn", "Hà Nam")
                 .andReturn().getResponse().getContentAsString();
-        create(p.bearer(), "BEN XE PHU LY " + suffix, "Hà Nam")
+        create(p.bearer(), "BEN XE PHU LY " + suffix, "P. Đồng Văn", "Hà Nam")
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("STOP_ALREADY_EXISTS"))
                 .andExpect(jsonPath("$.stopId").value(JsonPath.<String>read(first, "$.stopId")));
@@ -76,10 +77,10 @@ class StopCreationTest {
     @Test
     void provinceWrittenWithoutAccentsOrInOtherCaseIsTheSameProvince() throws Exception {
         ProviderFixtures.Fixture p = ProviderFixtures.approvedProvider(jdbc);
-        String first = create(p.bearer(), "Bến xe Kiện Khê " + suffix, "Hà Nam")
+        String first = create(p.bearer(), "Bến xe Kiện Khê " + suffix, "P. Đồng Văn", "Hà Nam")
                 .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
         for (String province : new String[] {"ha nam", "HÀ NAM", " Hà  Nam "}) {
-            create(p.bearer(), "Ben xe Kien Khe " + suffix, province)
+            create(p.bearer(), "Ben xe Kien Khe " + suffix, "P. Đồng Văn", province)
                     .andExpect(status().isConflict())
                     .andExpect(jsonPath("$.code").value("STOP_ALREADY_EXISTS"))
                     .andExpect(jsonPath("$.stopId").value(JsonPath.<String>read(first, "$.stopId")));
@@ -89,21 +90,70 @@ class StopCreationTest {
     @Test
     void sameNameInAnotherProvinceIsAllowed() throws Exception {
         ProviderFixtures.Fixture p = ProviderFixtures.approvedProvider(jdbc);
-        create(p.bearer(), "Bến xe Trung tâm " + suffix, "Hà Nam").andExpect(status().isCreated());
-        create(p.bearer(), "Bến xe Trung tâm " + suffix, "Nam Định").andExpect(status().isCreated());
+        create(p.bearer(), "Bến xe Trung tâm " + suffix, "P. Đồng Văn", "Hà Nam").andExpect(status().isCreated());
+        create(p.bearer(), "Bến xe Trung tâm " + suffix, "P. Đồng Văn", "Nam Định").andExpect(status().isCreated());
     }
 
     @Test
     void invalidInputReturns422() throws Exception {
         ProviderFixtures.Fixture p = ProviderFixtures.approvedProvider(jdbc);
-        create(p.bearer(), "", "x".repeat(101))
+        create(p.bearer(), "", "P. Đồng Văn", "x".repeat(101))
                 .andExpect(status().isUnprocessableContent())
                 .andExpect(jsonPath("$.errors[*].field", Matchers.containsInAnyOrder("name", "province")));
     }
 
     @Test
     void customerCannotCreateStop() throws Exception {
-        create(TestTokens.bearer(UUID.randomUUID(), "customer"), "Bến xe X " + suffix, "Hà Nam")
+        create(TestTokens.bearer(UUID.randomUUID(), "customer"), "Bến xe X " + suffix, "P. Đồng Văn", "Hà Nam")
                 .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void wardIsStoredAndReturned() throws Exception {
+        ProviderFixtures.Fixture p = ProviderFixtures.approvedProvider(jdbc);
+        create(p.bearer(), "Bến xe Duy Tiên " + suffix, " P. Đồng Văn ", "Hà Nam")
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.ward").value("P. Đồng Văn"));
+        mvc.perform(get("/api/stops/suggestions").param("query", "duy tien " + suffix))
+                .andExpect(jsonPath("$[0].ward").value("P. Đồng Văn"))
+                .andExpect(jsonPath("$[0].province").value("Hà Nam"));
+    }
+
+    @Test
+    void sameNameInAnotherWardIsAllowed() throws Exception {
+        ProviderFixtures.Fixture p = ProviderFixtures.approvedProvider(jdbc);
+        create(p.bearer(), "Ngã tư Chợ " + suffix, "P. Phủ Lý", "Hà Nam").andExpect(status().isCreated());
+        create(p.bearer(), "Ngã tư Chợ " + suffix, "P. Đồng Văn", "Hà Nam").andExpect(status().isCreated());
+    }
+
+    @Test
+    void sameWardWrittenDifferentlyIsRejected() throws Exception {
+        ProviderFixtures.Fixture p = ProviderFixtures.approvedProvider(jdbc);
+        String first = create(p.bearer(), "Bến xe Lê Chân " + suffix, "P. Phủ Lý", "Hà Nam")
+                .andReturn().getResponse().getContentAsString();
+        create(p.bearer(), "Bến xe Lê Chân " + suffix, "Phường phủ lý", "Hà Nam")
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("STOP_ALREADY_EXISTS"))
+                .andExpect(jsonPath("$.stopId").value(JsonPath.<String>read(first, "$.stopId")));
+    }
+
+    @Test
+    void oldStopWithoutWardStillBlocksItsName() throws Exception {
+        ProviderFixtures.Fixture p = ProviderFixtures.approvedProvider(jdbc);
+        UUID old = UUID.randomUUID();
+        String name = "Bến xe Cũ " + suffix;
+        jdbc.update("insert into stop (id, name, name_normalized, province, created_at, updated_at)"
+                + " values (?, ?, ?, 'Hà Nam', now(), now())", old, name, TextNormalizer.normalize(name));
+        create(p.bearer(), name, "P. Phủ Lý", "Hà Nam")
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.stopId").value(old.toString()));
+    }
+
+    @Test
+    void wardIsRequired() throws Exception {
+        ProviderFixtures.Fixture p = ProviderFixtures.approvedProvider(jdbc);
+        create(p.bearer(), "Bến xe Y " + suffix, "", "Hà Nam")
+                .andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.errors[*].field", Matchers.contains("ward")));
     }
 }

@@ -78,9 +78,9 @@ export function TripComparison({ trips, onRemove, onClear }: Props) {
 
   return (
     <>
-      <Card withBorder shadow="md" p="xs" className={classes.bar}>
+      <Card shadow="md" px="md" py="xs" radius={12} className={classes.bar}>
         <Group justify="space-between">
-          <Text size="sm" aria-live="polite">
+          <Text size="sm" fw={600} aria-live="polite">
             Đã chọn {trips.length} chuyến
           </Text>
           <Group gap="xs">

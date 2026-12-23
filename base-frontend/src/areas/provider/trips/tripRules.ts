@@ -12,6 +12,12 @@ export const addDays = (isoDate: string, days: number) =>
 export const daysBetween = (start: string, end: string) =>
   Math.round((toUtc(end) - toUtc(start)) / DAY)
 
+export const START_AFTER_END = 'Ngày bắt đầu không được sau ngày kết thúc.'
+
+/** False while either date is still empty. */
+export const startsAfterEnd = (start: string, end: string) =>
+  !!start && !!end && daysBetween(start, end) < 0
+
 /** The days a weekly schedule runs, both ends included; mirrors transport-service ScheduleDates. */
 export function scheduleDates(start: string, end: string, isoDays: number[]): string[] {
   if (!start || !end) return []

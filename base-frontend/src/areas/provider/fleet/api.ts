@@ -107,6 +107,24 @@ export function useFleetActions() {
       },
       [refresh],
     ),
+    createCustomSeatLayout: useCallback(
+      async (input: {
+        name: string
+        rows: number
+        cols: number
+        seatCount: number
+        defaultSeatClassId: string
+        seats: { seatCode: string; row: number; col: number }[]
+      }) => {
+        const saved = await apiFetch<SeatLayout>(`${ME}/seat-layouts/custom`, {
+          method: 'POST',
+          body: input,
+        })
+        refresh('seat-layouts')
+        return saved
+      },
+      [refresh],
+    ),
     assignSeats: useCallback(
       async (layoutId: string, assignments: { seatCode: string; seatClassId: string }[]) => {
         const saved = await apiFetch<SeatLayout>(
@@ -118,6 +136,17 @@ export function useFleetActions() {
         return saved
       },
       [queryClient, refresh],
+    ),
+    renameSeat: useCallback(
+      async (layoutId: string, seatCode: string, newSeatCode: string) => {
+        const saved = await apiFetch<SeatLayout>(
+          `${ME}/seat-layouts/${encodeURIComponent(layoutId)}/seat-name`,
+          { method: 'PUT', body: { seatCode, newSeatCode } },
+        )
+        queryClient.setQueryData(['provider', 'seat-layout', layoutId], saved)
+        return saved
+      },
+      [queryClient],
     ),
     saveVehicle: useCallback(
       async (id: string | null, input: VehicleInput) => {

@@ -10,3 +10,11 @@
     bottom: var(--mantine-spacing-md);
   }
 }
+
+/* The list above it scrolls on its own. */
+@media (min-width: 62em) {
+  .bar {
+    position: static;
+    flex: none;
+  }
+}

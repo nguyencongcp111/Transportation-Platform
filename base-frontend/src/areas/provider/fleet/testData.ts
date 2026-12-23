@@ -79,6 +79,9 @@ export const layoutSummary = {
   layoutId: LAYOUT_ID,
   name: 'Giường nằm mini',
   seatCount: 4,
+  decks: 2,
+  rows: 1,
+  cols: 2,
   seatClassNames: ['Thường', 'VIP'],
 }
 

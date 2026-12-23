@@ -1,0 +1,23 @@
+.list {
+  gap: 0;
+  padding: 3px;
+  border-radius: 10px;
+  background: var(--tp-panel-head);
+}
+
+.tab {
+  flex: 1;
+  height: 32px;
+  color: var(--mantine-color-dimmed);
+
+  &[data-active] {
+    border: 1px solid var(--mantine-color-default-border);
+    background: var(--mantine-color-white);
+    color: var(--mantine-color-brand-8);
+    font-weight: 600;
+  }
+
+  &[data-active]:hover {
+    background: var(--mantine-color-white);
+  }
+}

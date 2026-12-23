@@ -33,7 +33,7 @@ async function pick({ user, fetchMock }: Rendered, label: string, typed: string,
       )
       const rendered = screen
         .getAllByRole('option', { hidden: true })
-        .some((o) => o.textContent === name)
+        .some((o) => o.textContent?.startsWith(name))
       if (!sent || !rendered) throw new Error(`suggestion ${name} for "${typed}" not ready`)
     },
     { timeout: 3000 },
@@ -86,4 +86,22 @@ it('bắt buộc chọn điểm đi và điểm đến', async () => {
   await user.click(await screen.findByRole('button', { name: 'Tìm chuyến' }))
   expect(await screen.findByText('Vui lòng chọn điểm đi.')).toBeInTheDocument()
   expect(screen.getByText('Vui lòng chọn điểm đến.')).toBeInTheDocument()
+})
+
+it('hai điểm cùng tên phân biệt bằng phường/xã', async () => {
+  const centre = { name: 'Bến xe Trung tâm', province: 'Hà Nam' }
+  const { user } = renderRoute('/', {
+    extra: (url) =>
+      url.includes('/stops/suggestions')
+        ? json([
+            { ...centre, stopId: STOP_A.stopId, ward: 'P. Phủ Lý' },
+            { ...centre, stopId: STOP_B.stopId, ward: 'P. Đồng Văn' },
+          ])
+        : undefined,
+  })
+  await user.type(await screen.findByRole('combobox', { name: 'Điểm đi' }), 'trung')
+  expect(await screen.findByText('P. Phủ Lý, Hà Nam')).toBeInTheDocument()
+  expect(screen.getByText('P. Đồng Văn, Hà Nam')).toBeInTheDocument()
+  await user.keyboard('{ArrowDown}{ArrowDown}{Enter}')
+  expect(screen.getByRole('combobox', { name: 'Điểm đi' })).toHaveValue('Bến xe Trung tâm')
 })

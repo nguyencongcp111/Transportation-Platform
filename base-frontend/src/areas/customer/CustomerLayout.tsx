@@ -1,6 +1,6 @@
-import { Anchor, Container, Group } from '@mantine/core'
+import { Container, Group } from '@mantine/core'
 import { IconHome, IconUserCircle } from '@tabler/icons-react'
-import { Link, NavLink, Outlet } from 'react-router'
+import { Link, NavLink, Outlet, useLocation, useMatch } from 'react-router'
 import { AreaSwitcher } from '@/shared/ui'
 import classes from './CustomerLayout.module.css'
 
@@ -11,35 +11,55 @@ const navItems = [
 
 // Consumer experience: mobile-first, header + bottom nav on phones, no sidebar.
 export function CustomerLayout() {
+  const { pathname } = useLocation()
+  const isSearch = useMatch('/search') !== null
+  // Results and trip details belong to the search that starts on the home page.
+  const isActive = (to: string) =>
+    pathname === to || (to === '/' && (isSearch || pathname.startsWith('/trips/')))
+
   return (
     <>
+      <div className={classes.backdrop} aria-hidden />
       <header className={classes.header}>
-        <Container size="md" w="100%">
-          <Group justify="space-between">
-            <Link to="/" className={classes.brand}>
-              Transportation Platform
-            </Link>
-            <Group gap="sm">
-              <nav className={classes.desktopNav} aria-label="Điều hướng chính">
-                {navItems.map((item) => (
-                  <Anchor key={item.to} component={NavLink} to={item.to} end>
-                    {item.label}
-                  </Anchor>
-                ))}
-              </nav>
-              <AreaSwitcher />
-            </Group>
-          </Group>
-        </Container>
+        <Link to="/" className={classes.brand}>
+          Transportation Platform
+        </Link>
+        <Group gap="lg" wrap="nowrap">
+          <AreaSwitcher />
+          <nav className={classes.desktopNav} aria-label="Điều hướng chính">
+            {navItems.map(({ label, to }) => (
+              <NavLink
+                key={to}
+                to={to}
+                end
+                className={classes.navItem}
+                data-active={isActive(to) || undefined}
+              >
+                {label}
+              </NavLink>
+            ))}
+          </nav>
+        </Group>
       </header>
 
-      <Container size="md" component="main" className={classes.main}>
+      <Container
+        size="md"
+        component="main"
+        className={classes.main}
+        data-full={isSearch || undefined}
+      >
         <Outlet />
       </Container>
 
       <nav className={classes.bottomNav} aria-label="Điều hướng dưới">
         {navItems.map(({ label, to, icon: Icon }) => (
-          <NavLink key={to} to={to} end className={classes.bottomNavItem}>
+          <NavLink
+            key={to}
+            to={to}
+            end
+            className={classes.bottomNavItem}
+            data-active={isActive(to) || undefined}
+          >
             <Icon size={22} stroke={1.6} />
             {label}
           </NavLink>

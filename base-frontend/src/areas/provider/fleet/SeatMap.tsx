@@ -1,7 +1,7 @@
-import { Badge, Button, Group, SimpleGrid, Stack, Text } from '@mantine/core'
+import { Badge, Button, Group, Stack, Text } from '@mantine/core'
 import type { Seat } from './types'
 
-const PALETTE = ['blue', 'teal', 'grape', 'orange', 'pink', 'lime', 'cyan', 'red']
+const PALETTE = ['brand', 'blue', 'teal', 'grape', 'orange', 'cyan', 'lime', 'indigo']
 
 /** Stable colour per seat class name, for the seat buttons and the legend. */
 function seatClassColors(seats: Seat[]): Record<string, string> {
@@ -35,17 +35,27 @@ export function SeatMap({
           </Badge>
         ))}
       </Group>
-      <Group align="flex-start" gap="xl">
+      <Group align="flex-start" gap={48}>
         {decks.map((deck) => {
           const onDeck = seats.filter((s) => s.deck === deck)
           const cols = Math.max(...onDeck.map((s) => s.colNo))
           const rows = Math.max(...onDeck.map((s) => s.rowNo))
+          // Every seat is as wide as the longest name on the deck needs.
+          const width = Math.max(64, Math.max(...onDeck.map((s) => s.seatCode.length)) * 9 + 22)
           const at = (row: number, col: number) =>
             onDeck.find((s) => s.rowNo === row && s.colNo === col)
           return (
             <Stack key={deck} gap="xs">
-              <Text fw={600}>Tầng {deck}</Text>
-              <SimpleGrid cols={cols} spacing={6} verticalSpacing={6}>
+              <Text size="sm" fw={600}>
+                Tầng {deck}
+              </Text>
+              <div
+                style={{
+                  display: 'grid',
+                  gap: 8,
+                  gridTemplateColumns: `repeat(${cols}, ${width}px)`,
+                }}
+              >
                 {Array.from({ length: rows * cols }, (_, i) => {
                   const seat = at(Math.floor(i / cols) + 1, (i % cols) + 1)
                   if (!seat) return <span key={i} />
@@ -53,8 +63,9 @@ export function SeatMap({
                   return (
                     <Button
                       key={seat.seatCode}
-                      size="xs"
-                      w={64}
+                      h={40}
+                      px="xs"
+                      fz={13}
                       color={colors[seat.seatClassName]}
                       variant={isSelected ? 'filled' : 'light'}
                       aria-pressed={isSelected}
@@ -66,7 +77,7 @@ export function SeatMap({
                     </Button>
                   )
                 })}
-              </SimpleGrid>
+              </div>
             </Stack>
           )
         })}
