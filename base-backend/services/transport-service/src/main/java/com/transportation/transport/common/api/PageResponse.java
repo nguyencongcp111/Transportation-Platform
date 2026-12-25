@@ -17,7 +17,7 @@ public record PageResponse<T>(List<T> content, int page, int size, long totalEle
     public static <T> PageResponse<T> of(List<T> all, int page, int size) {
         int total = all.size();
         int totalPages = (int) Math.ceil(total / (double) size);
-        int from = Math.min(page * size, total);
+        int from = (int) Math.min((long) page * size, total);
         int to = Math.min(from + size, total);
         return new PageResponse<>(all.subList(from, to), page, size, total, totalPages, page == 0,
                 page >= totalPages - 1);

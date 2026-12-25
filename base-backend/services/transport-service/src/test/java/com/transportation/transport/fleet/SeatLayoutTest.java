@@ -142,4 +142,14 @@ class SeatLayoutTest {
                 .andReturn().getResponse().getContentAsString();
         org.assertj.core.api.Assertions.assertThat(JsonPath.<java.util.List<Object>>read(body, "$")).isEmpty();
     }
+
+    @Test
+    void deckWithoutASeatClassIsRejected() throws Exception {
+        mvc.perform(post("/api/providers/me/seat-layouts").header("Authorization", provider.bearer())
+                        .contentType(APPLICATION_JSON).content("""
+                                {"name":"X","templateCode":"SLEEPER_36","defaultSeatClassId":"%s",
+                                 "deckSeatClassIds":{"2":null}}""".formatted(standard)))
+                .andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"));
+    }
 }

@@ -9,5 +9,5 @@ import java.util.UUID;
 
 /** Plan C10: every seat gets {@code defaultSeatClassId}, except decks listed in {@code deckSeatClassIds}. */
 public record CreateSeatLayoutRequest(@NotBlank @Size(max = 100) String name, @NotNull SeatLayoutTemplate templateCode,
-        @NotNull UUID defaultSeatClassId, Map<Integer, UUID> deckSeatClassIds) {
+        @NotNull UUID defaultSeatClassId, Map<Integer, @NotNull UUID> deckSeatClassIds) {
 }

@@ -143,4 +143,10 @@ class TripScheduleTest {
                 .andExpect(jsonPath("$.errors[0].field").value("daysOfWeek"));
         assertThat(trips()).isZero();
     }
+
+    @Test
+    void datesOutsideTheCalendarAreRejected() throws Exception {
+        schedule("+300000-01-01", "+300000-01-07", "[1]").andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.errors[*].field", Matchers.containsInAnyOrder("startDate", "endDate")));
+    }
 }

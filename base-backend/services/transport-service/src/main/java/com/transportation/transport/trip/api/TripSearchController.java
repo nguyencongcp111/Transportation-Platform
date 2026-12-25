@@ -1,5 +1,6 @@
 package com.transportation.transport.trip.api;
 
+import com.transportation.transport.common.validation.SupportedDate;
 import com.transportation.transport.fleet.domain.VehicleCategory;
 import com.transportation.transport.trip.domain.TripFilter;
 import com.transportation.transport.trip.domain.TripSearchService;
@@ -30,7 +31,7 @@ public class TripSearchController {
     /** {@code date} and the departure window are Vietnam time (transport.search.zone). */
     @GetMapping("/api/trips/search")
     TripSearchResponse search(@RequestParam UUID originStopId, @RequestParam UUID destinationStopId,
-            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) @SupportedDate LocalDate date,
             @RequestParam(defaultValue = "1") @Min(1) @Max(5) int passengers,
             @RequestParam(defaultValue = "") @Size(max = 50) Set<UUID> providerId,
             @RequestParam(required = false) VehicleCategory category,
