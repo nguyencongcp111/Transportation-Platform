@@ -1,5 +1,9 @@
 import { Badge, Button, Group, Stack, Text } from '@mantine/core'
+import classes from './SeatMap.module.css'
 import type { Seat } from './types'
+
+/** Pixels between two seats. */
+const GAP = 8
 
 const PALETTE = ['brand', 'blue', 'teal', 'grape', 'orange', 'cyan', 'lime', 'indigo']
 
@@ -11,6 +15,7 @@ function seatClassColors(seats: Seat[]): Record<string, string> {
 
 /**
  * Seat grid per deck (rowNo × colNo), each seat a toggle button labelled with its code and class.
+ * One deck stands in the middle; more decks share the width in equal parts, each in the middle of its own.
  * Sprint 2 reuses it for the customer's seat map.
  */
 export function SeatMap({
@@ -26,6 +31,9 @@ export function SeatMap({
 }) {
   const colors = seatClassColors(seats)
   const decks = [...new Set(seats.map((s) => s.deck))].sort((a, b) => a - b)
+  // One seat width for every deck, as wide as the longest name needs, so the decks match.
+  const seatWidth = Math.max(64, Math.max(...seats.map((s) => s.seatCode.length)) * 9 + 22)
+  const widestDeck = Math.max(...seats.map((s) => s.colNo)) * (seatWidth + GAP) - GAP
   return (
     <Stack>
       <Group gap="xs">
@@ -35,26 +43,21 @@ export function SeatMap({
           </Badge>
         ))}
       </Group>
-      <Group align="flex-start" gap={48}>
+      <div className={classes.decks}>
         {decks.map((deck) => {
           const onDeck = seats.filter((s) => s.deck === deck)
           const cols = Math.max(...onDeck.map((s) => s.colNo))
           const rows = Math.max(...onDeck.map((s) => s.rowNo))
-          // Every seat is as wide as the longest name on the deck needs.
-          const width = Math.max(64, Math.max(...onDeck.map((s) => s.seatCode.length)) * 9 + 22)
           const at = (row: number, col: number) =>
             onDeck.find((s) => s.rowNo === row && s.colNo === col)
           return (
-            <Stack key={deck} gap="xs">
-              <Text size="sm" fw={600}>
+            <div key={deck} className={classes.deck} style={{ flexBasis: widestDeck }}>
+              <Text size="sm" fw={600} ta="center" mb="xs">
                 Tầng {deck}
               </Text>
               <div
-                style={{
-                  display: 'grid',
-                  gap: 8,
-                  gridTemplateColumns: `repeat(${cols}, ${width}px)`,
-                }}
+                className={classes.seats}
+                style={{ gap: GAP, gridTemplateColumns: `repeat(${cols}, ${seatWidth}px)` }}
               >
                 {Array.from({ length: rows * cols }, (_, i) => {
                   const seat = at(Math.floor(i / cols) + 1, (i % cols) + 1)
@@ -78,10 +81,10 @@ export function SeatMap({
                   )
                 })}
               </div>
-            </Stack>
+            </div>
           )
         })}
-      </Group>
+      </div>
     </Stack>
   )
 }
