@@ -84,6 +84,7 @@ it('đăng xuất rồi tài xế khác đăng nhập không thấy hồ sơ c�
     },
   })
   expect(await screen.findByText('30A-123.45')).toBeInTheDocument()
+  await user.click(await screen.findByRole('button', { name: 'Tài khoản' }))
   await user.click(screen.getByRole('button', { name: 'Đăng xuất' }))
   await user.type(await screen.findByLabelText(/^Email/), 'b@mail.com')
   await user.type(screen.getByLabelText(/^Mật khẩu/), 'Secret123')

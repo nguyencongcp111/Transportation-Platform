@@ -43,7 +43,8 @@ it('dashboard sai vai trò → về khu vực của mình', async () => {
 
 it('đăng xuất về login', async () => {
   const { user } = renderRoute('/provider', { signedInAs: 'provider' })
-  await user.click(await screen.findByRole('button', { name: 'Đăng xuất' }))
+  await user.click(await screen.findByRole('button', { name: 'Tài khoản' }))
+  await user.click(screen.getByRole('button', { name: 'Đăng xuất' }))
   expect(await screen.findByRole('heading', { name: 'Đăng nhập' })).toBeInTheDocument()
 })
 

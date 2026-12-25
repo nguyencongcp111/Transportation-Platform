@@ -1,13 +1,10 @@
 import { Container, Group } from '@mantine/core'
-import { IconHome, IconUserCircle } from '@tabler/icons-react'
+import { IconHome } from '@tabler/icons-react'
 import { Link, NavLink, Outlet, useLocation, useMatch } from 'react-router'
-import { AreaSwitcher } from '@/shared/ui'
+import { AccountMenu, AreaSwitcher } from '@/shared/ui'
 import classes from './CustomerLayout.module.css'
 
-const navItems = [
-  { label: 'Trang chủ', to: '/', icon: IconHome },
-  { label: 'Tài khoản', to: '/account', icon: IconUserCircle },
-]
+const navItems = [{ label: 'Trang chủ', to: '/', icon: IconHome }]
 
 // Consumer experience: mobile-first, header + bottom nav on phones, no sidebar.
 export function CustomerLayout() {
@@ -38,6 +35,7 @@ export function CustomerLayout() {
                 {label}
               </NavLink>
             ))}
+            <AccountMenu active={pathname === '/account'} />
           </nav>
         </Group>
       </header>
@@ -64,6 +62,7 @@ export function CustomerLayout() {
             {label}
           </NavLink>
         ))}
+        <AccountMenu variant="tab" active={pathname === '/account'} />
       </nav>
     </>
   )
