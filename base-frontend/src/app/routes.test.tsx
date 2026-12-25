@@ -35,9 +35,10 @@ it('dashboard chưa đăng nhập → login', async () => {
   expect(await screen.findByRole('heading', { name: 'Đăng nhập' })).toBeInTheDocument()
 })
 
-it('dashboard sai vai trò → 403', async () => {
-  renderRoute('/admin', { signedInAs: 'provider' })
-  expect(await screen.findByText('Không có quyền truy cập')).toBeInTheDocument()
+it('dashboard sai vai trò → về khu vực của mình', async () => {
+  renderRoute('/admin/users', { signedInAs: 'provider' })
+  expect(await screen.findByRole('heading', { name: 'Tổng quan' })).toBeInTheDocument()
+  expect(within(screen.getByRole('banner')).getByText('Nhà cung cấp')).toBeInTheDocument()
 })
 
 it('đăng xuất về login', async () => {
@@ -60,7 +61,7 @@ it('/driver cho tài xế', async () => {
   )
 })
 
-it('/driver sai vai trò → 403', async () => {
+it('khách vào /driver → về trang chủ', async () => {
   renderRoute('/driver', { signedInAs: 'customer' })
-  expect(await screen.findByText('Không có quyền truy cập')).toBeInTheDocument()
+  expect(await screen.findByRole('heading', { name: 'Tìm chuyến xe' })).toBeInTheDocument()
 })

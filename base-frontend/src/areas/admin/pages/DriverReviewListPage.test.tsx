@@ -32,7 +32,7 @@ it('đổi sang Bị từ chối gọi lại với status=REJECTED', async () =>
   )
 })
 
-it('customer vào /admin/drivers bị chặn', async () => {
+it('customer vào /admin/drivers thì về trang chủ', async () => {
   renderRoute('/admin/drivers', { signedInAs: 'customer', extra: listing })
-  expect(await screen.findByText('Không có quyền truy cập')).toBeInTheDocument()
+  expect(await screen.findByRole('heading', { name: 'Tìm chuyến xe' })).toBeInTheDocument()
 })

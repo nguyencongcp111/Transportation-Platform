@@ -18,7 +18,7 @@ export const roleHomePath: Record<Role, string> = {
   supporter: '/support',
 }
 
-/** Where a user with several roles lands after signing in. */
+/** Where a user lands after signing in or opening an area their roles do not allow. */
 const ROLE_PRIORITY: readonly Role[] = ['admin', 'supporter', 'provider', 'driver', 'customer']
 
 export type AuthUser = {

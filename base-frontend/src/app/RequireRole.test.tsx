@@ -17,6 +17,10 @@ function LoginProbe() {
 
 const testRoutes: RouteObject[] = [
   { path: '/login', element: <LoginProbe /> },
+  { path: '/', element: <p>Trang khách</p> },
+  { path: '/admin', element: <p>Trang admin</p> },
+  { path: '/support', element: <p>Trang hỗ trợ</p> },
+  { path: '/driver', element: <p>Trang tài xế</p> },
   {
     path: '/secret',
     element: <RequireRole allow={['provider']} />,
@@ -46,7 +50,13 @@ it('có ít nhất một vai trò được phép → nội dung', async () => {
   expect(await screen.findByText('Bí mật')).toBeInTheDocument()
 })
 
-it('không có vai trò được phép → 403', async () => {
-  renderGuard(['customer'])
-  expect(await screen.findByText('Không có quyền truy cập')).toBeInTheDocument()
+it.each<[Role[], string]>([
+  [['customer'], 'Trang khách'],
+  [['customer', 'driver'], 'Trang tài xế'],
+  [['customer', 'supporter'], 'Trang hỗ trợ'],
+  [['customer', 'driver', 'admin'], 'Trang admin'],
+])('không có vai trò được phép (%s) → %s', async (roles, home) => {
+  renderGuard(roles)
+  expect(await screen.findByText(home)).toBeInTheDocument()
+  expect(screen.queryByText('Bí mật')).not.toBeInTheDocument()
 })

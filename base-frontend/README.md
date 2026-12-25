@@ -112,7 +112,8 @@ src/
 - Refresh token xoay vòng mỗi lần dùng, nên mọi lần làm mới đi qua `refreshSession` (`shared/auth/session.ts`):
   một request cho mỗi tab (single-flight) và khoá Web Locks `tp-auth-refresh` giữa các tab, để hai tab mở cùng
   lúc không dùng lại cùng một token (backend sẽ coi là bị đánh cắp và thu hồi mọi phiên).
-- `AuthUser.roles` là mảng; `RequireRole` cho vào nếu có ít nhất một vai trò được phép. Người có nhiều vai trò
+- `AuthUser.roles` là mảng; `RequireRole` cho vào nếu có ít nhất một vai trò được phép, nếu không thì chuyển
+  về trang chủ của vai trò ưu tiên ở trên. Người có nhiều vai trò
   chuyển khu vực bằng menu trên header (`AreaSwitcher`). `RequireRole` chỉ điều hướng giao diện: backend luôn
   tự kiểm tra quyền.
 - Test dùng backend giả `stubAuthServer` (`src/test/authServer.ts`) và `renderRoute(path, { signedInAs })`
