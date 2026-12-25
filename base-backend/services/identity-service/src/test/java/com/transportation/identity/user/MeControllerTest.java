@@ -16,9 +16,11 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.test.web.servlet.ResultActions;
 
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -28,6 +30,9 @@ class MeControllerTest {
 
     @Autowired
     MockMvc mvc;
+
+    @Autowired
+    JdbcTemplate jdbc;
 
     record Account(String email, String accessToken, String refreshCookie) {
     }
@@ -133,5 +138,24 @@ class MeControllerTest {
                 .andExpect(status().isUnprocessableContent())
                 .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"))
                 .andExpect(jsonPath("$.errors[0].field").value("newPassword"));
+    }
+
+    ResultActions changePassword(Account account) throws Exception {
+        return mvc.perform(post("/api/users/me/password").header("Authorization", bearer(account))
+                .contentType(APPLICATION_JSON)
+                .content("{\"currentPassword\":\"Secret123\",\"newPassword\":\"NewSecret456\"}"));
+    }
+
+    /** Otherwise each change would hand a locked account a new access token, forever. */
+    @Test
+    void lockedAccountCannotChangePassword() throws Exception {
+        Account a = register();
+        jdbc.update("update users set status = 'LOCKED' where email = ?", a.email());
+        changePassword(a).andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("ACCOUNT_LOCKED"))
+                .andExpect(jsonPath("$.accessToken").doesNotExist());
+
+        jdbc.update("update users set status = 'ACTIVE' where email = ?", a.email());
+        changePassword(a).andExpect(status().isOk()); // the old password was kept while locked
     }
 }
