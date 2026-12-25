@@ -4,10 +4,13 @@ import com.transportation.transport.common.web.RequestIdFilter;
 import com.transportation.transport.inventory.infra.BookingUnavailableException;
 import com.transportation.transport.trip.TripErrorCodes;
 import java.net.URI;
+import java.sql.SQLException;
 import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.slf4j.MDC;
+import org.springframework.core.NestedExceptionUtils;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
@@ -66,6 +69,17 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         HttpStatus status = HttpStatus.UNAUTHORIZED;
         return respond(ex, problem(status, "Authentication is required."), new HttpHeaders(), status,
                 "UNAUTHORIZED", request);
+    }
+
+    /** SQLSTATE class 22: a value no column can hold, e.g. text with a NUL character. Anything else is a bug here. */
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    ResponseEntity<Object> handleDataIntegrity(DataIntegrityViolationException ex, WebRequest request) {
+        if (NestedExceptionUtils.getMostSpecificCause(ex) instanceof SQLException sql && sql.getSQLState() != null
+                && sql.getSQLState().startsWith("22")) {
+            return respond(ex, problem(HttpStatus.BAD_REQUEST, "The request contains a value that cannot be stored."),
+                    new HttpHeaders(), HttpStatus.BAD_REQUEST, ErrorCodes.MALFORMED_REQUEST, request);
+        }
+        return handleUnexpected(ex, request);
     }
 
     @ExceptionHandler(Exception.class)
