@@ -22,6 +22,8 @@ import org.hamcrest.Matchers;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.RepeatedTest;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -236,5 +238,31 @@ class TripManagementTest {
                 () -> update(second, p.bearer, p.tripJson("2026-12-22", "09:00"))));
         assertThat(statuses).containsExactlyInAnyOrder(200, 409);
         list(p.bearer, "2026-12-22", "2026-12-22").andExpect(jsonPath("$.totalElements").value(1));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"+300000-01-01", "+999999999-12-31"})
+    void listDatesOutsideTheCalendarAreRejected(String date) throws Exception {
+        listWith("from", date).andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.errors[0].field").value("from"));
+        listWith("to", date).andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.errors[0].field").value("to"));
+    }
+
+    /** The date filter sends the year while it is still being typed. */
+    @ParameterizedTest
+    @ValueSource(strings = {"0202-12-20", "9999-12-31"})
+    void listAcceptsAnyFourDigitYear(String from) throws Exception {
+        listWith("from", from).andExpect(status().isOk()).andExpect(jsonPath("$.totalElements").value(0));
+    }
+
+    ResultActions listWith(String name, String date) throws Exception {
+        return mvc.perform(get(TRIPS).param(name, date).header("Authorization", p.bearer));
+    }
+
+    @Test
+    void departureDateOutsideTheCalendarIsRejected() throws Exception {
+        create(p.tripJson("+300000-01-01", "08:00")).andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.errors[0].field").value("departureDate"));
     }
 }

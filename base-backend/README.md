@@ -254,7 +254,7 @@ trực tiếp, kèm header `X-Internal-Token`.
 | Nơi phát sinh | Status | `code` |
 | --- | --- | --- |
 | Service: validation (`@Valid`) | 422 | `VALIDATION_ERROR` |
-| Service: JSON hỏng | 400 | `MALFORMED_REQUEST` |
+| Service: JSON hỏng, hoặc giá trị database không lưu được (vd. ký tự NUL) | 400 | `MALFORMED_REQUEST` |
 | Service: không có resource | 404 | `NOT_FOUND` |
 | Service: sai HTTP method | 405 | `METHOD_NOT_ALLOWED` |
 | Service: lỗi nghiệp vụ `ApiException` | do nghiệp vụ chọn (vd. 409) | do nghiệp vụ chọn (vd. `EMAIL_ALREADY_EXISTS`) |

@@ -1,0 +1,17 @@
+.decks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px 32px;
+}
+
+/* Every deck starts from the same width and grows by the same amount, so the parts are equal. */
+.deck {
+  flex-grow: 1;
+}
+
+/* Auto margins, not centering: a deck wider than the screen then still scrolls from its first column. */
+.seats {
+  display: grid;
+  width: max-content;
+  margin-inline: auto;
+}

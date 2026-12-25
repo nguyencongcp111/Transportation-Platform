@@ -2,7 +2,8 @@ const DAY = 86_400_000
 
 const toUtc = (isoDate: string) => {
   const [year, month, day] = isoDate.split('-').map(Number)
-  return Date.UTC(year, month - 1, day)
+  // Date.UTC would read the years 0–99 as 1900–1999.
+  return new Date(0).setUTCFullYear(year, month - 1, day)
 }
 
 /** yyyy-MM-dd plus days, independent of the browser's time zone. */

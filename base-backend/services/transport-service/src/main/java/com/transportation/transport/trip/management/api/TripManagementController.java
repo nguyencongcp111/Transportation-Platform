@@ -1,6 +1,7 @@
 package com.transportation.transport.trip.management.api;
 
 import com.transportation.transport.common.api.PageResponse;
+import com.transportation.transport.common.validation.SupportedDate;
 import com.transportation.transport.provideraccess.ProviderAccess;
 import com.transportation.transport.trip.domain.TripStatus;
 import com.transportation.transport.trip.management.domain.TripManagementService;
@@ -41,8 +42,10 @@ public class TripManagementController {
 
     @GetMapping
     PageResponse<ManagedTripSummary> list(@AuthenticationPrincipal Jwt jwt,
-            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
-            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) @SupportedDate
+            LocalDate from,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) @SupportedDate
+            LocalDate to,
             @RequestParam(required = false) UUID routeId, @RequestParam(required = false) UUID vehicleId,
             @RequestParam(required = false) UUID scheduleId, @RequestParam(required = false) TripStatus status,
             @RequestParam(defaultValue = "0") @Min(0) int page,

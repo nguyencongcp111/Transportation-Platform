@@ -13,6 +13,8 @@ import java.time.Instant;
 import java.util.UUID;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.core.RowCallbackHandler;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -28,13 +30,15 @@ public class DriverProfileService {
     private final DriverRepository drivers;
     private final DriverVehicleRepository vehicles;
     private final TaxiVehicleTypeRepository types;
+    private final JdbcTemplate jdbc;
     private final Clock clock;
 
     public DriverProfileService(DriverRepository drivers, DriverVehicleRepository vehicles,
-            TaxiVehicleTypeRepository types, Clock clock) {
+            TaxiVehicleTypeRepository types, JdbcTemplate jdbc, Clock clock) {
         this.drivers = drivers;
         this.vehicles = vehicles;
         this.types = types;
+        this.jdbc = jdbc;
         this.clock = clock;
     }
 
@@ -55,6 +59,7 @@ public class DriverProfileService {
     /** Creates the profile, or resubmits it while PENDING or REJECTED; an APPROVED profile is locked. */
     @Transactional
     public Submission submit(UUID userId, SubmitDriverProfileRequest request) {
+        lockSubmissionsOf(userId);
         Instant now = clock.instant();
         TaxiVehicleType type = types.findByCodeAndActiveTrue(request.vehicle().vehicleTypeCode())
                 .orElseThrow(() -> new ApiException(HttpStatus.UNPROCESSABLE_CONTENT,
@@ -92,6 +97,12 @@ public class DriverProfileService {
             throw plateTaken();
         }
         return new Submission(new DriverProfile(saved, vehicle, type), created);
+    }
+
+    /** One submission per user at a time: a double click becomes a resubmission instead of a second insert. */
+    private void lockSubmissionsOf(UUID userId) {
+        jdbc.query("select pg_advisory_xact_lock(hashtextextended(?, 0))", (RowCallbackHandler) row -> { },
+                "driver-profile:" + userId);
     }
 
     static ApiException notFound() {

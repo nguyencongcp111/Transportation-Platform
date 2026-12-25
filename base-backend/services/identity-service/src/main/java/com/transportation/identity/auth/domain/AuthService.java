@@ -64,9 +64,7 @@ public class AuthService {
         if (!passwordEncoder.matches(password, user.getPasswordHash())) {
             throw invalidCredentials();
         }
-        if (!user.isActive()) {
-            throw new ApiException(HttpStatus.FORBIDDEN, AuthErrorCodes.ACCOUNT_LOCKED, "The account is locked.");
-        }
+        requireActive(user);
         return signIn(user);
     }
 
@@ -87,11 +85,15 @@ public class AuthService {
         refreshTokens.revoke(rawRefreshToken);
     }
 
-    /** Changes the password, revokes every refresh token and signs this device in again. */
+    /**
+     * Changes the password, revokes every refresh token and signs this device in again. A locked account is refused:
+     * its access token may still be valid, and signing in again would hand it a new one.
+     */
     @Transactional
     public Session changePassword(java.util.UUID userId, String currentPassword, String newPassword) {
         User user = users.findById(userId).orElseThrow(() -> new ApiException(HttpStatus.UNAUTHORIZED,
                 "UNAUTHORIZED", "Authentication is required."));
+        requireActive(user);
         if (!passwordEncoder.matches(currentPassword, user.getPasswordHash())) {
             throw new ApiException(HttpStatus.UNPROCESSABLE_CONTENT, AuthErrorCodes.INVALID_CURRENT_PASSWORD,
                     "The current password is incorrect.");
@@ -110,9 +112,7 @@ public class AuthService {
     public Session registerAsDriver(java.util.UUID userId) {
         User user = users.findById(userId).orElseThrow(() -> new ApiException(HttpStatus.UNAUTHORIZED,
                 "UNAUTHORIZED", "Authentication is required."));
-        if (!user.isActive()) {
-            throw new ApiException(HttpStatus.FORBIDDEN, AuthErrorCodes.ACCOUNT_LOCKED, "The account is locked.");
-        }
+        requireActive(user);
         if (user.grantRole(Role.DRIVER, clock.instant())) {
             users.save(user);
         }
@@ -121,6 +121,12 @@ public class AuthService {
 
     Session signIn(User user) {
         return new Session(user, accessTokens.issue(user), refreshTokens.issue(user.getId()));
+    }
+
+    private static void requireActive(User user) {
+        if (!user.isActive()) {
+            throw new ApiException(HttpStatus.FORBIDDEN, AuthErrorCodes.ACCOUNT_LOCKED, "The account is locked.");
+        }
     }
 
     private static ApiException emailTaken() {

@@ -9,6 +9,8 @@ import java.time.Instant;
 import java.util.UUID;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.core.RowCallbackHandler;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -23,11 +25,14 @@ public class ProviderApplicationService {
 
     private final ProviderRepository providers;
     private final ProviderStaffQueries staff;
+    private final JdbcTemplate jdbc;
     private final Clock clock;
 
-    public ProviderApplicationService(ProviderRepository providers, ProviderStaffQueries staff, Clock clock) {
+    public ProviderApplicationService(ProviderRepository providers, ProviderStaffQueries staff, JdbcTemplate jdbc,
+            Clock clock) {
         this.providers = providers;
         this.staff = staff;
+        this.jdbc = jdbc;
         this.clock = clock;
     }
 
@@ -40,6 +45,7 @@ public class ProviderApplicationService {
     /** Creates the application, or resubmits it while PENDING or REJECTED; a reviewed-and-accepted one is locked. */
     @Transactional
     public Submission submit(UUID userId, Provider.Details details) {
+        lockSubmissionsOf(userId);
         Instant now = clock.instant();
         String taxCode = details.taxCode().trim();
         Provider provider = providers.findByApplicantUserId(userId).orElse(null);
@@ -70,6 +76,12 @@ public class ProviderApplicationService {
         } catch (DataIntegrityViolationException concurrentSameTaxCode) {
             throw taxCodeTaken();
         }
+    }
+
+    /** One submission per user at a time: a double click becomes a resubmission instead of a second insert. */
+    private void lockSubmissionsOf(UUID userId) {
+        jdbc.query("select pg_advisory_xact_lock(hashtextextended(?, 0))", (RowCallbackHandler) row -> { },
+                "provider-application:" + userId);
     }
 
     private static ApiException locked() {

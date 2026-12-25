@@ -1,9 +1,8 @@
 // Client-side guard: it only decides which UI to show. It is NOT security;
 // the backend must always check permissions on every request.
 import { Navigate, Outlet, useLocation } from 'react-router'
-import { hasAnyRole, useAuth, type Role } from '@/shared/auth'
+import { hasAnyRole, primaryRole, roleHomePath, useAuth, type Role } from '@/shared/auth'
 import { FullPageLoader } from '@/shared/ui'
-import { ForbiddenPage } from './pages/ForbiddenPage'
 
 export function RequireRole({ allow }: { allow: Role[] }) {
   const { status, user } = useAuth()
@@ -13,7 +12,9 @@ export function RequireRole({ allow }: { allow: Role[] }) {
   if (!user) {
     return <Navigate replace to={`/login?redirectTo=${encodeURIComponent(pathname + search)}`} />
   }
-  if (!hasAnyRole(user, allow)) return <ForbiddenPage />
+  if (!hasAnyRole(user, allow)) {
+    return <Navigate replace to={roleHomePath[primaryRole(user.roles)]} />
+  }
 
   return <Outlet />
 }

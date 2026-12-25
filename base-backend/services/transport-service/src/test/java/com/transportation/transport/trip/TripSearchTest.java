@@ -210,4 +210,22 @@ class TripSearchTest {
                 .containsEntry("x-request-id", "trace-search-1")
                 .containsKey("x-internal-token");
     }
+
+    @ParameterizedTest
+    @CsvSource({"+300000-01-01", "+999999999-12-31"})
+    void dateOutsideTheCalendarIsRejected(String date) throws Exception {
+        searchOn(date).andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"))
+                .andExpect(jsonPath("$.errors[0].field").value("date"));
+    }
+
+    @Test
+    void lastCalendarDayFindsNothing() throws Exception {
+        searchOn("9999-12-31").andExpect(status().isOk()).andExpect(jsonPath("$.totalElements").value(0));
+    }
+
+    ResultActions searchOn(String date) throws Exception {
+        return mvc.perform(get("/api/trips/search").param("originStopId", catalog.stopA.toString())
+                .param("destinationStopId", catalog.stopC.toString()).param("date", date));
+    }
 }

@@ -2,7 +2,7 @@ import { Anchor, Button, Table } from '@mantine/core'
 import { IconUserCheck } from '@tabler/icons-react'
 import { useState } from 'react'
 import { Link } from 'react-router'
-import { useDriverReviews } from '@/areas/admin/taxi/api'
+import { useDriverReviews, useTaxiVehicleTypes } from '@/areas/admin/taxi/api'
 import { adminTaxiErrorMessage } from '@/areas/admin/taxi/adminTaxiErrors'
 import { STATUS_LABEL, type DriverStatus } from '@/areas/admin/taxi/types'
 import { StatusTabs } from '@/areas/admin/StatusTabs'
@@ -14,6 +14,7 @@ const STATUSES: DriverStatus[] = ['PENDING', 'APPROVED', 'REJECTED']
 export function DriverReviewListPage() {
   const [status, setStatus] = useState<DriverStatus>('PENDING')
   const query = useDriverReviews(status)
+  const types = useTaxiVehicleTypes()
   const rows = query.data?.pages.flatMap((p) => p.content) ?? []
 
   return (
@@ -69,7 +70,10 @@ export function DriverReviewListPage() {
               </Table.Td>
               <Table.Td>{row.phone}</Table.Td>
               <Table.Td>{row.plateNumber}</Table.Td>
-              <Table.Td>{row.vehicleTypeCode}</Table.Td>
+              <Table.Td>
+                {types.data?.find((t) => t.code === row.vehicleTypeCode)?.name ??
+                  row.vehicleTypeCode}
+              </Table.Td>
               <Table.Td>
                 {formatTime(row.submittedAt)} {formatDate(row.submittedAt)}
               </Table.Td>
