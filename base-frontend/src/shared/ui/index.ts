@@ -1,3 +1,4 @@
+export { AccountMenu } from './AccountMenu'
 export { AreaSwitcher } from './AreaSwitcher'
 export { DashboardShell } from './DashboardShell'
 export { DonutChart, type DonutSegment } from './DonutChart'

@@ -119,7 +119,8 @@ it('nhật ký hiện người thao tác và lý do', async () => {
   })
   expect(await screen.findByText('Gán vai trò Nhân viên hỗ trợ')).toBeInTheDocument()
   expect(screen.getByText('Lý do: Gian lận vé')).toBeInTheDocument()
-  expect(screen.getAllByText(/an@mail\.com/)).toHaveLength(2)
+  // The account popup in the header also holds the signed-in user's email.
+  expect(within(screen.getByRole('main')).getAllByText(/an@mail\.com/)).toHaveLength(2)
 })
 
 it('gỡ vai trò thì báo quyền cũ còn hiệu lực tối đa 15 phút', async () => {

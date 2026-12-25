@@ -1,19 +1,11 @@
-import { Button, Group, Text, Title } from '@mantine/core'
-import { Link, Outlet, useNavigate } from 'react-router'
-import { roleLabel, useAuth } from '@/shared/auth'
-import { AreaSwitcher } from '@/shared/ui'
+import { Button, Group, Title } from '@mantine/core'
+import { Link, Outlet } from 'react-router'
+import { roleLabel } from '@/shared/auth'
+import { AccountMenu, AreaSwitcher } from '@/shared/ui'
 import classes from './DriverLayout.module.css'
 
 // Mobile-first operational UI: full screen, no sidebar; availability lives on the driver home page.
 export function DriverLayout() {
-  const { user, logout } = useAuth()
-  const navigate = useNavigate()
-
-  async function handleSignOut() {
-    await logout()
-    navigate('/login')
-  }
-
   return (
     <div className={classes.root}>
       <header className={classes.topBar}>
@@ -22,12 +14,7 @@ export function DriverLayout() {
         </Title>
         <Group gap="sm" wrap="nowrap">
           <AreaSwitcher />
-          <Text size="sm" truncate>
-            {user?.fullName}
-          </Text>
-          <Button variant="default" size="xs" onClick={handleSignOut}>
-            Đăng xuất
-          </Button>
+          <AccountMenu />
         </Group>
       </header>
 

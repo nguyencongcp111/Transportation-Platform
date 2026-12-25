@@ -1,22 +1,12 @@
-import {
-  ActionIcon,
-  AppShell,
-  Burger,
-  Button,
-  Group,
-  NavLink,
-  Text,
-  Title,
-  Tooltip,
-} from '@mantine/core'
+import { ActionIcon, AppShell, Burger, Group, NavLink, Text, Title, Tooltip } from '@mantine/core'
 import { useDisclosure, useLocalStorage } from '@mantine/hooks'
 import {
   IconLayoutSidebarLeftCollapse,
   IconLayoutSidebarLeftExpand,
   type Icon,
 } from '@tabler/icons-react'
-import { Link, Outlet, useLocation, useNavigate } from 'react-router'
-import { useAuth } from '@/shared/auth'
+import { Link, Outlet, useLocation } from 'react-router'
+import { AccountMenu } from './AccountMenu'
 import { AreaSwitcher } from './AreaSwitcher'
 import classes from './DashboardShell.module.css'
 
@@ -35,14 +25,7 @@ export function DashboardShell({ title, homePath, navItems }: DashboardShellProp
     defaultValue: false,
     getInitialValueInEffect: false,
   })
-  const { user, logout } = useAuth()
   const { pathname } = useLocation()
-  const navigate = useNavigate()
-
-  async function handleSignOut() {
-    await logout()
-    navigate('/login')
-  }
 
   const ToggleIcon = collapsed ? IconLayoutSidebarLeftExpand : IconLayoutSidebarLeftCollapse
   const isActive = (to: string) => (to === homePath ? pathname === to : pathname.startsWith(to))
@@ -112,12 +95,7 @@ export function DashboardShell({ title, homePath, navItems }: DashboardShellProp
           </Group>
           <Group gap="md" wrap="nowrap" ml="auto">
             <AreaSwitcher onDark />
-            <Text size="sm" visibleFrom="xs">
-              {user?.fullName}
-            </Text>
-            <Button variant="default" size="xs" onClick={handleSignOut}>
-              Đăng xuất
-            </Button>
+            <AccountMenu variant="dark" compactOnPhone />
           </Group>
         </Group>
       </AppShell.Header>

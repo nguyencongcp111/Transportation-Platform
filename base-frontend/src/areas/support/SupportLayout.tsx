@@ -1,23 +1,16 @@
-import { AppShell, Burger, Button, Group, NavLink, Text, Title } from '@mantine/core'
+import { AppShell, Burger, Group, NavLink, Title } from '@mantine/core'
 import { useDisclosure } from '@mantine/hooks'
 import { IconLayoutDashboard } from '@tabler/icons-react'
-import { Link, Outlet, useLocation, useNavigate } from 'react-router'
-import { roleLabel, useAuth } from '@/shared/auth'
-import { AreaSwitcher } from '@/shared/ui'
+import { Link, Outlet, useLocation } from 'react-router'
+import { roleLabel } from '@/shared/auth'
+import { AccountMenu, AreaSwitcher } from '@/shared/ui'
 
 const navItems = [{ label: 'Tổng quan', to: '/support', icon: IconLayoutDashboard }]
 
 // Support operations: sidebar now, ticket queue | detail/chat split view later.
 export function SupportLayout() {
   const [opened, { toggle, close }] = useDisclosure()
-  const { user, logout } = useAuth()
   const { pathname } = useLocation()
-  const navigate = useNavigate()
-
-  async function handleSignOut() {
-    await logout()
-    navigate('/login')
-  }
 
   return (
     <AppShell
@@ -41,12 +34,7 @@ export function SupportLayout() {
           </Group>
           <Group gap="sm" wrap="nowrap">
             <AreaSwitcher />
-            <Text size="sm" visibleFrom="xs">
-              {user?.fullName}
-            </Text>
-            <Button variant="default" size="xs" onClick={handleSignOut}>
-              Đăng xuất
-            </Button>
+            <AccountMenu compactOnPhone />
           </Group>
         </Group>
       </AppShell.Header>

@@ -97,7 +97,8 @@
 
   .desktopNav {
     display: flex;
-    gap: 28px;
+    align-items: center;
+    gap: 18px;
   }
 
   .main {
