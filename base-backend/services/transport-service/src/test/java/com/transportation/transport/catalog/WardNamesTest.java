@@ -35,6 +35,14 @@ class WardNamesTest {
         assertThat(WardNames.key(ward)).isEqualTo(key);
     }
 
+    /** Wards are typed by hand, so a misplaced accent must not create a second stop. */
+    @ParameterizedTest
+    @CsvSource({"Phuờng Hoàng Mai,hoang mai", "Phưòng Hoàng Mai,hoang mai", "Thi trấn Sa Pa,sa pa",
+            "Đăc khu Phú Quốc,phu quoc", "PHƯƠNG LIỆT,phuong liet"})
+    void misspeltPrefixIsStillAPrefix(String ward, String key) {
+        assertThat(WardNames.key(ward)).isEqualTo(key);
+    }
+
     @Test
     void decomposedAccentsGiveTheSameKey() {
         assertThat(WardNames.key(Normalizer.normalize("Phường Hoàng Mai", Normalizer.Form.NFD))).isEqualTo("hoang mai");
