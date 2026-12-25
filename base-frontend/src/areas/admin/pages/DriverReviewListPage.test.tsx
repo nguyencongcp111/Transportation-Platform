@@ -1,6 +1,6 @@
 import { screen, waitFor } from '@testing-library/react'
 import { expect, it } from 'vitest'
-import { json, page, summary } from '@/areas/admin/taxi/testData'
+import { json, page, summary, vehicleTypes } from '@/areas/admin/taxi/testData'
 import { callsTo } from '@/test/authServer'
 import { renderRoute } from '@/test/render'
 
@@ -35,4 +35,19 @@ it('đổi sang Bị từ chối gọi lại với status=REJECTED', async () =>
 it('customer vào /admin/drivers thì về trang chủ', async () => {
   renderRoute('/admin/drivers', { signedInAs: 'customer', extra: listing })
   expect(await screen.findByRole('heading', { name: 'Tìm chuyến xe' })).toBeInTheDocument()
+})
+
+it('hiện tên loại xe thay cho mã', async () => {
+  renderRoute('/admin/drivers', {
+    signedInAs: 'admin',
+    extra: (url) => (url.endsWith('/taxi/vehicle-types') ? json(vehicleTypes) : listing(url)),
+  })
+  expect(await screen.findByText('Taxi 4 chỗ')).toBeInTheDocument()
+  expect(screen.queryByText('TAXI_4')).not.toBeInTheDocument()
+})
+
+it('không tải được loại xe thì vẫn hiện danh sách với mã', async () => {
+  renderRoute('/admin/drivers', { signedInAs: 'admin', extra: listing })
+  expect(await screen.findByText('Nguyễn Văn Tài')).toBeInTheDocument()
+  expect(screen.getByText('TAXI_4')).toBeInTheDocument()
 })
