@@ -24,3 +24,25 @@ export type TripSeatMap = {
   /** In layout order: deck, then row, then column. */
   seats: TripSeatView[]
 }
+
+export type HeldSeat = {
+  tripSeatId: string
+  seatCode: string
+  seatClassName: string
+  price: number
+}
+
+/** POST /api/holds and GET /api/holds/current: the signed-in customer's live hold on one trip. */
+export type SeatHoldResponse = {
+  holdId: string
+  tripId: string
+  expiresAt: string
+  /** Whole seconds left when the server answered. */
+  remainingSeconds: number
+  /** In layout order. */
+  seats: HeldSeat[]
+  subtotal: number
+}
+
+/** `deadline` is on the page's own `performance.now()` clock, so a wrong device clock does not matter. */
+export type SeatHold = SeatHoldResponse & { deadline: number }
