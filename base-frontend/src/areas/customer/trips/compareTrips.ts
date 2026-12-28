@@ -3,7 +3,7 @@ import type { TripSearchItem } from './types'
 export const MAX_COMPARE = 3
 
 /** Amenities of every seat class of the trip, each named once; the API joins them with commas. */
-export const amenitiesOf = (trip: TripSearchItem): string[] => [
+export const amenitiesOf = (trip: Pick<TripSearchItem, 'seatClasses'>): string[] => [
   ...new Set(
     trip.seatClasses
       .flatMap((c) => c.amenities?.split(',') ?? [])

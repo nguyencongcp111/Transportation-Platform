@@ -1,0 +1,40 @@
+.bar {
+  position: fixed;
+  inset-inline: 0;
+  /* Above the customer's bottom nav on phones. */
+  bottom: calc(64px + env(safe-area-inset-bottom));
+  z-index: 90;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 16px;
+  border-top: 1px solid #e3d3d5;
+  background: #fff;
+  box-shadow: 0 -4px 16px rgba(36, 20, 22, 0.08);
+}
+
+/* Many seats: the codes shorten with an ellipsis rather than push the button off screen. */
+.picked {
+  flex: 1;
+  min-width: 0;
+}
+
+.codes {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.side {
+  flex-shrink: 0;
+}
+
+@media (min-width: $mantine-breakpoint-sm) {
+  .bar {
+    gap: 16px;
+    bottom: 0;
+    min-height: 88px;
+    padding: 12px 68px;
+  }
+}

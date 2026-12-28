@@ -68,9 +68,9 @@ export function TripComparison({ trips, onRemove, onClear }: Props) {
           to={tripDetailUrl(t)}
           size="xs"
           variant="light"
-          aria-label={`Xem chi tiết ${t.providerName} ${formatTime(t.departureTime)}`}
+          aria-label={`Đặt vé ${t.providerName} ${formatTime(t.departureTime)}`}
         >
-          Xem chi tiết
+          Đặt vé
         </Button>
       ),
     },

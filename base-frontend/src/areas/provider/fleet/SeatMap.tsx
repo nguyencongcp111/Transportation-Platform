@@ -1,14 +1,6 @@
 import { Badge, Button, Group, Stack } from '@mantine/core'
-import { SeatDeckGrid } from '@/shared/ui'
+import { SeatDeckGrid, seatClassColors } from '@/shared/ui'
 import type { Seat } from './types'
-
-const PALETTE = ['brand', 'blue', 'teal', 'grape', 'orange', 'cyan', 'lime', 'indigo']
-
-/** Stable colour per seat class name, for the seat buttons and the legend. */
-function seatClassColors(seats: Seat[]): Record<string, string> {
-  const names = [...new Set(seats.map((s) => s.seatClassName))].sort()
-  return Object.fromEntries(names.map((name, i) => [name, PALETTE[i % PALETTE.length]]))
-}
 
 /** Seat grid per deck, each seat a toggle button labelled with its code and class. */
 export function SeatMap({

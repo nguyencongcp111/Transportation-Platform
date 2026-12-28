@@ -68,11 +68,17 @@ it('chưa rõ số ghế trống', async () => {
   expect(await screen.findByText('Chưa rõ số ghế trống')).toBeInTheDocument()
 })
 
-it('xem chi tiết mở trang chuyến', async () => {
+it('đặt vé mở trang đặt vé của chuyến', async () => {
   const { user, router } = renderRoute(URL, {
     extra: (url) => (url.includes('/trips/search') ? json(page([trip()])) : undefined),
   })
-  await user.click(await screen.findByRole('link', { name: /Xem chi tiết/ }))
+  const link = await screen.findByRole('link', { name: /Đặt vé/ })
+  expect(link).toHaveAttribute(
+    'href',
+    `/trips/11111111-1111-1111-1111-111111111111?origin=${STOP_A.stopId}&destination=${STOP_B.stopId}`,
+  )
+  expect(screen.queryByRole('link', { name: /Xem chi tiết/ })).not.toBeInTheDocument()
+  await user.click(link)
   // lazy route: the location is committed once the page module has loaded
   await waitFor(() =>
     expect(router.state.location.pathname).toBe('/trips/11111111-1111-1111-1111-111111111111'),
@@ -195,7 +201,7 @@ it('so sánh hai chuyến cạnh nhau', async () => {
   expect(dialog.getByRole('columnheader', { name: /Limousine Hà Thành/ })).toBeInTheDocument()
   expect(dialog.getByText('Rẻ nhất').closest('td')).toHaveTextContent('180.000')
   expect(dialog.getByText('Nhanh nhất').closest('td')).toHaveTextContent('2 giờ')
-  expect(dialog.getAllByRole('link', { name: /Xem chi tiết/ })).toHaveLength(2)
+  expect(dialog.getAllByRole('link', { name: /Đặt vé/ })).toHaveLength(2)
 })
 
 it('chỉ chọn tối đa ba chuyến', async () => {
@@ -247,14 +253,14 @@ it('vừa xoá bộ lọc thì chờ kết quả, không báo nhầm là ngày �
   expect(await screen.findByText('Limousine 9 chỗ')).toBeInTheDocument()
 })
 
-it('xem chi tiết từ bảng so sánh rồi quay lại vẫn còn các chuyến đã chọn', async () => {
+it('đặt vé từ bảng so sánh rồi quay lại vẫn còn các chuyến đã chọn', async () => {
   const { user, router } = renderRoute(URL, searchBackend([trip(), limousine]))
   await screen.findByText('Limousine 9 chỗ')
   await user.click(compareBox('Nhà xe Demo Bắc Nam 08:00'))
   await user.click(compareBox('Limousine Hà Thành 09:00'))
   await user.click(screen.getByRole('button', { name: 'So sánh' }))
   const dialog = within(await screen.findByRole('dialog', { name: 'So sánh chuyến' }))
-  await user.click(dialog.getByRole('link', { name: /Xem chi tiết Limousine/ }))
+  await user.click(dialog.getByRole('link', { name: /Đặt vé Limousine/ }))
   await waitFor(() => expect(router.state.location.pathname).toMatch(/^\/trips\//))
   await act(() => router.navigate(-1))
   expect(await screen.findByText('Đã chọn 2 chuyến')).toBeInTheDocument()

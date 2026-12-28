@@ -110,7 +110,7 @@
   }
 }
 
-/* The search results bring their own block, sized to the window. */
+/* The search results and the booking page bring their own block, sized to the window. */
 @media (min-width: $mantine-breakpoint-md) {
   .main[data-full] {
     max-width: none;

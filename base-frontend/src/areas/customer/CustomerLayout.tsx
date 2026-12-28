@@ -10,6 +10,8 @@ const navItems = [{ label: 'Trang chủ', to: '/', icon: IconHome }]
 export function CustomerLayout() {
   const { pathname } = useLocation()
   const isSearch = useMatch('/search') !== null
+  // The booking page brings its own wide block, like the results.
+  const isTrip = useMatch('/trips/:tripId') !== null
   // Results and trip details belong to the search that starts on the home page.
   const isActive = (to: string) =>
     pathname === to || (to === '/' && (isSearch || pathname.startsWith('/trips/')))
@@ -44,7 +46,7 @@ export function CustomerLayout() {
         size="md"
         component="main"
         className={classes.main}
-        data-full={isSearch || undefined}
+        data-full={isSearch || isTrip || undefined}
       >
         <Outlet />
       </Container>

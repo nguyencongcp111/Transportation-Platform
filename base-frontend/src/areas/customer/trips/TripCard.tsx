@@ -77,7 +77,7 @@ export function TripCard({ trip, compared, compareFull, onCompareChange }: Props
           variant="light"
           size="xs"
         >
-          Xem chi tiết
+          Đặt vé
         </Button>
       </div>
     </Card>
