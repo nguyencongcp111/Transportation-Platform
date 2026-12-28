@@ -1,0 +1,77 @@
+/*
+ * Opening: the panel rolls out (220 ms), then the content appears (160 ms).
+ * Closing: the content disappears (140 ms), then the panel rolls back (200 ms).
+ * The delays below keep that order. The grid row trick animates to the content's own height.
+ */
+.root {
+  position: relative;
+}
+
+.panel {
+  position: absolute;
+  z-index: 200;
+  display: grid;
+  grid-template-rows: 0fr;
+  /* As wide as its content; otherwise it shrinks to the width of the button. */
+  width: max-content;
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: 12px;
+  background: var(--mantine-color-body);
+  box-shadow: 0 8px 28px rgba(36, 20, 23, 0.18);
+  visibility: hidden;
+  transition:
+    grid-template-rows 200ms ease-in 140ms,
+    visibility 0s 340ms;
+}
+
+.root[data-side='below'] > .panel {
+  top: calc(100% + 8px);
+}
+
+/* Rolls up from the top edge of the button: the content stays pinned to the bottom while it grows. */
+.root[data-side='above'] > .panel {
+  bottom: calc(100% + 8px);
+  align-content: end;
+}
+
+.root[data-align='end'] > .panel {
+  right: 0;
+}
+
+.root[data-align='start'] > .panel {
+  left: 0;
+}
+
+.root[data-open] > .panel {
+  grid-template-rows: 1fr;
+  visibility: visible;
+  transition:
+    grid-template-rows 220ms ease-out,
+    visibility 0s;
+}
+
+.clip {
+  min-height: 0;
+  overflow: hidden;
+  border-radius: inherit;
+}
+
+.content {
+  padding: 12px;
+  opacity: 0;
+  transition: opacity 140ms ease-in;
+}
+
+.root[data-open] .content {
+  opacity: 1;
+  transition: opacity 160ms ease-out 220ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .panel,
+  .content,
+  .root[data-open] > .panel,
+  .root[data-open] .content {
+    transition: none;
+  }
+}

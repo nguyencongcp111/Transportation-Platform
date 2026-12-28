@@ -1,6 +1,6 @@
 import { Button, Loader, Text } from '@mantine/core'
 import { useEffect, useRef } from 'react'
-import { Link, useSearchParams } from 'react-router'
+import { Link, useLocation, useSearchParams } from 'react-router'
 import { getErrorMessage } from '@/shared/api/ApiError'
 import { EmptyState, ErrorFallback, PageHeader, Panel } from '@/shared/ui'
 import { useTripSearch } from '@/areas/customer/trips/api'
@@ -13,6 +13,8 @@ import {
   writeFilters,
   type TripFilterValues,
 } from '@/areas/customer/trips/tripFilters'
+import { DepartureDatePicker } from '@/areas/customer/trips/DepartureDatePicker'
+import { withDepartureDate } from '@/areas/customer/trips/searchParams'
 import { TripFilterPanel } from '@/areas/customer/trips/TripFilterPanel'
 import { useComparedTrips } from '@/areas/customer/trips/useComparedTrips'
 import classes from './SearchResultsPage.module.css'
@@ -26,8 +28,12 @@ export function SearchResultsPage() {
   return <SearchResults key={searchKey} searchKey={searchKey} />
 }
 
+/** Navigation state that gives the focus back to the date button on the new results. */
+const DATE_BUTTON = 'departure-date'
+
 function SearchResults({ searchKey }: { searchKey: string }) {
   const [params, setParams] = useSearchParams()
+  const location = useLocation()
   const search = {
     origin: params.get('origin') ?? '',
     destination: params.get('destination') ?? '',
@@ -64,12 +70,22 @@ function SearchResults({ searchKey }: { searchKey: string }) {
         mb={0}
       />
       <div className={classes.columns}>
-        <TripFilterPanel
-          values={filters}
-          facets={first?.facets}
-          onChange={changeFilters}
-          onClear={clearFilters}
-        />
+        <div className={classes.side}>
+          <TripFilterPanel
+            values={filters}
+            facets={first?.facets}
+            onChange={changeFilters}
+            onClear={clearFilters}
+          />
+          {/* Another day is another search: a new history entry, so Back returns to this one. */}
+          <DepartureDatePicker
+            value={search.date}
+            onChange={(date) =>
+              setParams(withDepartureDate(params, date), { state: { focus: DATE_BUTTON } })
+            }
+            autoFocus={(location.state as { focus?: string } | null)?.focus === DATE_BUTTON}
+          />
+        </div>
         <div className={classes.results}>
           {/* The empty answer to the previous filters says nothing about the new ones. */}
           {query.isPending || (query.isPlaceholderData && trips.length === 0) ? (

@@ -1,0 +1,52 @@
+.calendar {
+  width: 276px;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  row-gap: 2px;
+  justify-items: center;
+}
+
+.weekday {
+  padding-bottom: 4px;
+  color: var(--mantine-color-dimmed);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 24px;
+}
+
+.day {
+  width: 32px;
+  height: 32px;
+  margin: 2px 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--mantine-color-text);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+
+  /* Not on the chosen day: its white number would vanish on the pale hover colour. */
+  &:hover:not(:disabled, [aria-pressed='true']) {
+    background: var(--mantine-color-brand-0);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--mantine-color-brand-6);
+    outline-offset: 1px;
+  }
+
+  &:disabled {
+    color: var(--mantine-color-gray-4);
+    cursor: default;
+  }
+
+  &[aria-pressed='true'] {
+    background: var(--mantine-color-brand-6);
+    color: #fff;
+    font-weight: 700;
+  }
+}

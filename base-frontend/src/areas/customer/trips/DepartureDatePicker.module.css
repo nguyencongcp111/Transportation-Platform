@@ -1,0 +1,54 @@
+.root {
+  flex: none;
+}
+
+.button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: 10px;
+  background: var(--mantine-color-body);
+  color: var(--mantine-color-text);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background-color 160ms ease,
+    color 160ms ease;
+
+  &:hover {
+    background: var(--mantine-color-brand-0);
+  }
+}
+
+.root[data-open] .button {
+  border-color: transparent;
+  background: var(--mantine-color-brand-0);
+  color: var(--mantine-color-brand-light-color);
+}
+
+.label {
+  flex: 1;
+  text-align: left;
+}
+
+.chevron {
+  flex: none;
+  transition: transform 220ms ease;
+}
+
+.root[data-open] .chevron {
+  transform: rotate(180deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .button,
+  .chevron {
+    transition: none;
+  }
+}
