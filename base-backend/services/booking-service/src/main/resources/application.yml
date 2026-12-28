@@ -37,6 +37,10 @@ booking:
   sale-cutoff-before-departure: 30m
   # How long a customer keeps the seats before paying; shorten it locally to demo a hold that runs out.
   hold-duration: ${BOOKING_HOLD_DURATION:10m}
+  expiry-job:
+    # Tidies up holds past their deadline; they count as free before it runs.
+    enabled: true
+    interval: 30s
   # Seats one customer may pick for one booking (design §7.2, §13).
   max-passengers-per-booking: 5
 

@@ -5,5 +5,8 @@ spring:
     banner-mode: off
 
 booking:
+  expiry-job:
+    # Tests call HoldExpiryService themselves, with a fixed clock.
+    enabled: false
   internal:
     transport-token: test-internal-token
