@@ -1,4 +1,4 @@
-import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-query'
+import { hashKey, keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { apiFetch } from '@/shared/api/client'
 import { toApiParams, type TripFilterValues } from './tripFilters'
 import type { SearchPage, StopSuggestion, TripDetail, TripSearchParams } from './types'
@@ -16,6 +16,8 @@ export function useStopSuggestions(query: string, originStopId?: string) {
     },
     enabled,
     staleTime: 5 * 60_000,
+    // The field says it itself; no extra toast.
+    meta: { errorHandledByPage: true },
   })
 }
 
@@ -37,6 +39,8 @@ export function useTripSearch(params: TripSearchParams, filters: TripFilterValue
     initialPageParam: 0,
     // Changing a filter keeps the list and the filter options on screen until the answer arrives.
     placeholderData: keepPreviousData,
+    // Longer than a hold lasts: coming back from a trip finds the list, and the place in it.
+    gcTime: 30 * 60_000,
     getNextPageParam: (last) => (last.last ? undefined : last.page + 1),
     // The results page shows the error with a retry button; no extra toast.
     meta: { errorHandledByPage: true },
@@ -44,8 +48,13 @@ export function useTripSearch(params: TripSearchParams, filters: TripFilterValue
 }
 
 export function useTripDetail(tripId: string, origin: string, destination: string) {
+  const queryKey = ['trips', 'detail', tripId, origin, destination]
   return useQuery({
-    queryKey: ['trips', 'detail', tripId, origin, destination],
+    queryKey,
+    // The end of a session empties the cache. Keep this trip (public data) on screen while it reloads:
+    // going back to the loader would drop the booking step, and with it the call to sign in again.
+    placeholderData: (previous, query) =>
+      query && hashKey(query.queryKey) === hashKey(queryKey) ? previous : undefined,
     queryFn: () => {
       const query = new URLSearchParams({ originStopId: origin, destinationStopId: destination })
       return apiFetch<TripDetail>(`/trips/${encodeURIComponent(tripId)}?${query}`)

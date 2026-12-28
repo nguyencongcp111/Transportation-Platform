@@ -50,8 +50,8 @@ it('chọn hai ghế khác hạng ở hai tầng thì thấy tổng tiền', asy
   expect(seatButton('B01')).toHaveAttribute('aria-pressed', 'true')
   expect(summary().getByText('A01, B01')).toBeInTheDocument()
   expect(summary().getByText(/470\.000/)).toBeInTheDocument()
-  expect(screen.getByRole('tab', { name: /Tầng 1/ })).toHaveTextContent('1 đã chọn')
-  expect(screen.getByRole('tab', { name: /Tầng 2/ })).toHaveTextContent('1 đã chọn')
+  expect(screen.getByRole('tab', { name: /Tầng 1/ })).toHaveTextContent('1 ghế')
+  expect(screen.getByRole('tab', { name: /Tầng 2/ })).toHaveTextContent('1 ghế')
 })
 
 it('bấm nhanh nhiều ghế liền nhau đều được chọn', async () => {
@@ -134,6 +134,55 @@ it('xe một tầng không có tab', async () => {
   renderRoute(URL, backend(seatMap({ seats: seatMap().seats.filter((s) => s.deck === 1) })))
   expect(await screen.findByRole('button', { name: /^Ghế A01,/ })).toBeInTheDocument()
   expect(screen.queryByRole('tab')).not.toBeInTheDocument()
+})
+
+it('mỗi trạng thái có dấu hiệu ngoài màu', async () => {
+  const { user } = renderRoute(
+    URL,
+    backend(withStatus(withStatus(seatMap(), 'HELD', 'A02'), 'SOLD', 'A03')),
+  )
+  await user.click(await screen.findByRole('button', { name: /^Ghế A01,/ }))
+  const iconOf = (code: string) =>
+    seatButton(code).querySelector('[data-icon]')?.getAttribute('data-icon')
+  expect(iconOf('A01')).toBe('check')
+  expect(iconOf('A02')).toBe('clock')
+  expect(iconOf('A03')).toBe('x')
+  expect(iconOf('A04')).toBeUndefined()
+  expect(['A01', 'A02', 'A03', 'A04'].map((code) => seatButton(code).dataset.state)).toEqual([
+    'picked',
+    'held',
+    'sold',
+    'free',
+  ])
+})
+
+it('tầng một hạng ghi hạng và giá trên tab', async () => {
+  renderRoute(URL, backend(seatMap()))
+  expect(await screen.findByRole('tab', { name: /Tầng 1/ })).toHaveTextContent(
+    /Giường nằm tầng dưới · 250\.000/,
+  )
+  expect(seatButton('A01')).toHaveTextContent(/^A01$/)
+})
+
+it('tầng nhiều hạng ghi giá dưới mã ghế', async () => {
+  const seats = seatMap().seats.map((s) =>
+    s.seatCode === 'A04' ? { ...s, seatClassName: 'Giường đôi', price: 400000 } : s,
+  )
+  renderRoute(URL, backend(seatMap({ seats })))
+  expect(await screen.findByRole('tab', { name: /Tầng 1/ })).not.toHaveTextContent('250.000')
+  expect(seatButton('A01')).toHaveTextContent(/A01\s*250\.000/)
+  expect(seatButton('A04')).toHaveTextContent(/A04\s*400\.000/)
+})
+
+it('chuyến ngừng bán mới có chú thích Ngừng bán', async () => {
+  const { unmount } = renderRoute(URL, backend(seatMap()))
+  await screen.findByText('Trống')
+  expect(screen.queryByText('Ngừng bán')).not.toBeInTheDocument()
+  unmount()
+  renderRoute(URL, backend(seatMap({ onSale: false, inventoryStatus: 'SALE_CLOSED' })))
+  const legend = within(await screen.findByRole('list', { name: 'Chú thích' }))
+  expect(legend.getByText('Ngừng bán')).toBeInTheDocument()
+  expect(seatButton('A01')).toHaveAttribute('data-state', 'closed')
 })
 
 it('chuyến chưa có kho ghế', async () => {

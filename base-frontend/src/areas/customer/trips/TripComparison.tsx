@@ -1,58 +1,168 @@
-import { Badge, Button, Card, CloseButton, Group, Modal, Stack, Table, Text } from '@mantine/core'
-import { useDisclosure } from '@mantine/hooks'
-import type { ReactNode } from 'react'
+import { Button, Modal } from '@mantine/core'
+import { useDisclosure, useReducedMotion } from '@mantine/hooks'
+import type { CSSProperties, ReactNode } from 'react'
 import { Link } from 'react-router'
 import { formatDuration, formatTime, formatVnd } from '@/shared/lib/format'
+import { usePhone } from '@/shared/lib/usePhone'
 import { amenitiesOf, highlights } from './compareTrips'
 import classes from './TripComparison.module.css'
-import { tripDetailUrl } from './tripLinks'
+import { FROM_RESULTS, tripDetailUrl } from './tripLinks'
 import type { TripSearchItem } from './types'
 
 type Props = {
   trips: TripSearchItem[]
+  passengers: number | null
   onRemove: (tripId: string) => void
   onClear: () => void
 }
 
+type Row = { label: string; cell: (trip: TripSearchItem) => ReactNode }
+
+const nameOf = (trip: TripSearchItem) => `${trip.providerName} ${formatTime(trip.departureTime)}`
+
 /** Bar with the chosen trips and a dialog showing them side by side. */
-export function TripComparison({ trips, onRemove, onClear }: Props) {
+export function TripComparison({ trips, passengers, onRemove, onClear }: Props) {
   const [opened, { open, close }] = useDisclosure()
+  const phone = usePhone()
+  const reducedMotion = useReducedMotion()
   if (trips.length === 0) return null
   function remove(tripId: string) {
     if (trips.length <= 2) close() // one trip is not a comparison
     onRemove(tripId)
   }
-  const { cheapest, fastest } = highlights(trips)
+  const rows = rowsOf(trips)
 
-  const rows: { label: string; cell: (trip: TripSearchItem) => ReactNode }[] = [
-    { label: 'Loại xe', cell: (t) => t.vehicleTypeName },
+  return (
+    <>
+      <div className={classes.bar}>
+        <p className={classes.count} aria-live="polite">
+          Đã chọn {trips.length} chuyến
+        </p>
+        <p className={classes.names}>
+          {trips.length < 2 ? 'Chọn thêm 1 chuyến nữa để so sánh.' : trips.map(nameOf).join(', ')}
+        </p>
+        <div className={classes.actions}>
+          <Button variant="subtle" onClick={onClear}>
+            Bỏ chọn
+          </Button>
+          <Button disabled={trips.length < 2} onClick={open}>
+            So sánh
+          </Button>
+        </div>
+      </div>
+      <Modal
+        opened={opened}
+        onClose={close}
+        title="So sánh chuyến"
+        size={920}
+        fullScreen={phone}
+        transitionProps={reducedMotion ? { transition: 'fade' } : undefined}
+        classNames={{ header: classes.header, title: classes.title, body: classes.body }}
+        closeButtonProps={{ 'aria-label': 'Đóng', size: 44, iconSize: 22 }}
+      >
+        <div className={classes.scroller}>
+          <table
+            className={classes.table}
+            style={{ '--compared': trips.length } as CSSProperties}
+            data-pair={trips.length === 2 || undefined}
+          >
+            <thead>
+              <tr>
+                {!phone && <td className={classes.labelColumn} />}
+                {trips.map((t) => (
+                  <th key={t.tripId} scope="col" className={classes.trip}>
+                    {t.providerName}
+                    <button
+                      type="button"
+                      className={classes.remove}
+                      aria-label={`Bỏ ${nameOf(t)}`}
+                      onClick={() => remove(t.tripId)}
+                    >
+                      Bỏ
+                    </button>
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            {rows.map(({ label, cell }) => (
+              <tbody key={label}>
+                {/* On a phone the label stands above its row, and stays put when the columns are swiped. */}
+                {phone && (
+                  <tr className={classes.labelRow}>
+                    <th scope="rowgroup" colSpan={trips.length}>
+                      <span className={classes.stay}>{label}</span>
+                    </th>
+                  </tr>
+                )}
+                <tr>
+                  {!phone && <th scope="row">{label}</th>}
+                  {trips.map((t) => (
+                    <td key={t.tripId}>{cell(t)}</td>
+                  ))}
+                </tr>
+              </tbody>
+            ))}
+            <tbody>
+              <tr>
+                {!phone && <td />}
+                {trips.map((t) => (
+                  <td key={t.tripId}>
+                    <Button
+                      component={Link}
+                      to={tripDetailUrl(t, passengers)}
+                      state={FROM_RESULTS}
+                      aria-label={`Đặt vé ${nameOf(t)}`}
+                    >
+                      Đặt vé
+                    </Button>
+                  </td>
+                ))}
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </Modal>
+    </>
+  )
+}
+
+function rowsOf(trips: TripSearchItem[]): Row[] {
+  const { cheapest, fastest } = highlights(trips)
+  return [
     {
-      label: 'Giờ đi → giờ đến',
-      cell: (t) => `${formatTime(t.departureTime)} → ${formatTime(t.arrivalTime)}`,
+      label: 'Giờ đi, giờ đến',
+      cell: (t) => (
+        <strong>
+          {formatTime(t.departureTime)} – {formatTime(t.arrivalTime)}
+        </strong>
+      ),
     },
     {
       label: 'Thời gian đi',
       cell: (t) => (
-        <Highlighted text={formatDuration(t.durationMinutes)}>
-          {fastest.includes(t.tripId) && 'Nhanh nhất'}
-        </Highlighted>
+        <>
+          {formatDuration(t.durationMinutes)}
+          {fastest.includes(t.tripId) && <span className={classes.best}>Nhanh nhất</span>}
+        </>
       ),
     },
     {
       label: 'Giá từ',
       cell: (t) => (
-        <Highlighted text={formatVnd(t.priceFrom)}>
-          {cheapest.includes(t.tripId) && 'Rẻ nhất'}
-        </Highlighted>
+        <>
+          <strong>{formatVnd(t.priceFrom)}</strong>
+          {cheapest.includes(t.tripId) && <span className={classes.best}>Rẻ nhất</span>}
+        </>
       ),
     },
+    { label: 'Loại xe', cell: (t) => t.vehicleTypeName },
     {
       label: 'Hạng ghế',
       cell: (t) =>
         t.seatClasses.map((c) => (
-          <Text key={c.seatClassId} size="sm">
-            {c.name}: {formatVnd(c.price)}
-          </Text>
+          <div key={c.seatClassId}>
+            {c.name} {formatVnd(c.price)}
+          </div>
         )),
     },
     { label: 'Tiện ích', cell: (t) => amenitiesOf(t).join(', ') || '—' },
@@ -60,85 +170,5 @@ export function TripComparison({ trips, onRemove, onClear }: Props) {
       label: 'Ghế trống',
       cell: (t) => (t.availabilityKnown ? (t.availableSeats ?? 0) : 'Chưa rõ'),
     },
-    {
-      label: '',
-      cell: (t) => (
-        <Button
-          component={Link}
-          to={tripDetailUrl(t)}
-          size="xs"
-          variant="light"
-          aria-label={`Đặt vé ${t.providerName} ${formatTime(t.departureTime)}`}
-        >
-          Đặt vé
-        </Button>
-      ),
-    },
   ]
-
-  return (
-    <>
-      <Card shadow="md" px="md" py="xs" radius={12} className={classes.bar}>
-        <Group justify="space-between">
-          <Text size="sm" fw={600} aria-live="polite">
-            Đã chọn {trips.length} chuyến
-          </Text>
-          <Group gap="xs">
-            <Button size="xs" variant="subtle" onClick={onClear}>
-              Bỏ chọn
-            </Button>
-            <Button size="xs" disabled={trips.length < 2} onClick={open}>
-              So sánh
-            </Button>
-          </Group>
-        </Group>
-      </Card>
-      <Modal opened={opened} onClose={close} title="So sánh chuyến" size="xl">
-        <Table.ScrollContainer minWidth={140 + 180 * trips.length}>
-          <Table>
-            <Table.Thead>
-              <Table.Tr>
-                <Table.Th>Nhà xe</Table.Th>
-                {trips.map((t) => (
-                  <Table.Th key={t.tripId}>
-                    <Group gap="xs" wrap="nowrap" justify="space-between">
-                      {t.providerName}
-                      <CloseButton
-                        size="sm"
-                        aria-label={`Bỏ ${t.providerName} ${formatTime(t.departureTime)}`}
-                        onClick={() => remove(t.tripId)}
-                      />
-                    </Group>
-                  </Table.Th>
-                ))}
-              </Table.Tr>
-            </Table.Thead>
-            <Table.Tbody>
-              {rows.map(({ label, cell }) => (
-                <Table.Tr key={label}>
-                  <Table.Th scope="row">{label}</Table.Th>
-                  {trips.map((t) => (
-                    <Table.Td key={t.tripId}>{cell(t)}</Table.Td>
-                  ))}
-                </Table.Tr>
-              ))}
-            </Table.Tbody>
-          </Table>
-        </Table.ScrollContainer>
-      </Modal>
-    </>
-  )
-}
-
-function Highlighted({ text, children }: { text: string; children: ReactNode }) {
-  return (
-    <Stack gap={4} align="flex-start">
-      {text}
-      {children && (
-        <Badge size="sm" color="green" variant="light">
-          {children}
-        </Badge>
-      )}
-    </Stack>
-  )
 }

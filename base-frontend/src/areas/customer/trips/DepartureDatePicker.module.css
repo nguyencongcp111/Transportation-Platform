@@ -6,35 +6,36 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  width: 100%;
-  height: 40px;
-  padding: 0 14px;
-  border: 1px solid var(--mantine-color-default-border);
+  height: 44px;
+  margin-left: -8px;
+  padding: 0 8px;
+  border: 0;
   border-radius: 10px;
-  background: var(--mantine-color-body);
-  color: var(--mantine-color-text);
+  background: transparent;
+  color: var(--tp-c-text);
   font: inherit;
-  font-size: 14px;
-  font-weight: 600;
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
   cursor: pointer;
-  transition:
-    background-color 160ms ease,
-    color 160ms ease;
+  transition: background-color 160ms ease;
 
   &:hover {
-    background: var(--mantine-color-brand-0);
+    background: var(--tp-c-brand-pale);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--tp-c-brand);
   }
 }
 
 .root[data-open] .button {
-  border-color: transparent;
-  background: var(--mantine-color-brand-0);
-  color: var(--mantine-color-brand-light-color);
+  background: var(--tp-c-brand-pale);
 }
 
-.label {
-  flex: 1;
-  text-align: left;
+.icon {
+  flex: none;
+  color: var(--tp-c-brand);
 }
 
 .chevron {

@@ -9,6 +9,7 @@ import {
   type CSSVariablesResolver,
   type MantineColorsTuple,
 } from '@mantine/core'
+import { customerColorVariables } from './customerColors'
 import segmentedControl from './SegmentedControl.module.css'
 
 // The shared Design System lives here: tokens and component defaults.
@@ -46,7 +47,9 @@ export const theme = createTheme({
       },
     }),
     InputWrapper: InputWrapper.extend({
-      styles: { label: { fontSize: 13, fontWeight: 600, marginBottom: 4 } },
+      styles: {
+        label: { fontSize: 'var(--tp-label-size, 13px)', fontWeight: 600, marginBottom: 4 },
+      },
     }),
     PasswordInput: PasswordInput.extend({
       defaultProps: { visibilityToggleButtonProps: { 'aria-label': 'Hiện hoặc ẩn mật khẩu' } },
@@ -62,7 +65,7 @@ export const theme = createTheme({
 
 /** Secondary text and borders must stay readable on the translucent white panels over the red background. */
 export const cssVariablesResolver: CSSVariablesResolver = () => ({
-  variables: {},
+  variables: customerColorVariables,
   light: {
     '--mantine-color-dimmed': '#5E4A4D',
     '--mantine-color-default-border': '#E3D3D5',

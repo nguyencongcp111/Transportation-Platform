@@ -1,34 +1,48 @@
-/* White above the middle of the first row of triangles, then silver; behind every customer page. */
-.backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  background: linear-gradient(#fff 56.2%, #f4f4f6 68%, #e2e3e6 82%, #cfd1d5 100%);
+.layout {
+  --tp-page-width: 1200px;
+  --tp-gutter: 16px;
 
-  &::after {
-    position: absolute;
-    inset: 50% 0 0;
-    background: url('./assets/triangle-pattern-wide.png') center / cover;
-    content: '';
-  }
+  /* Height of the bottom navigation, for what is pinned above it. */
+  --tp-nav-height: calc(64px + env(safe-area-inset-bottom));
+
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+  background: var(--tp-c-white);
+  color: var(--tp-c-text);
+}
+
+.layout[data-phone-nav='hidden'] {
+  --tp-nav-height: 0px;
 }
 
 .header {
   position: sticky;
   top: 0;
   z-index: 100;
+  border-bottom: 1px solid var(--tp-c-line);
+  background: var(--tp-c-white);
+}
+
+.headerInner {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+  width: 100%;
+  max-width: calc(var(--tp-page-width) + 2 * var(--tp-gutter));
   height: 56px;
-  padding-inline: 16px;
-  background: rgba(255, 255, 255, 0.92);
+  margin-inline: auto;
+  padding-inline: var(--tp-gutter);
 }
 
 .brand {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--tp-c-brand);
+  font-size: 16px;
   font-weight: 700;
-  color: var(--mantine-color-brand-6);
   text-decoration: none;
 }
 
@@ -37,58 +51,93 @@
 }
 
 .main {
-  padding-top: var(--mantine-spacing-lg);
-  /* Leave room for the mobile bottom nav and the iPhone home indicator. */
-  padding-bottom: calc(64px + env(safe-area-inset-bottom) + var(--mantine-spacing-lg));
+  flex: 1;
+  width: 100%;
+  max-width: calc(var(--tp-page-width) + 2 * var(--tp-gutter));
+  margin-inline: auto;
+  padding: 24px var(--tp-gutter) calc(var(--tp-nav-height) + 24px);
+}
+
+/* The search page draws edge to edge and lines its own content up. */
+.main[data-bleed] {
+  display: flex;
+  flex-direction: column;
+  max-width: none;
+  padding: 0 0 var(--tp-nav-height);
 }
 
 .bottomNav {
+  /* The account tab, drawn by a shared component, takes the size of the links beside it. */
+  --mantine-font-size-xs: 13px;
+
   position: fixed;
   inset-inline: 0;
   bottom: 0;
   z-index: 100;
   display: flex;
-  height: calc(64px + env(safe-area-inset-bottom));
+  height: var(--tp-nav-height);
   padding-bottom: env(safe-area-inset-bottom);
-  border-top: 1px solid var(--mantine-color-default-border);
-  background: var(--mantine-color-body);
+  border-top: 1px solid var(--tp-c-line);
+  background: var(--tp-c-white);
 }
 
 .bottomNavItem {
-  flex: 1;
   display: flex;
+  flex: 1;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 2px;
-  font-size: var(--mantine-font-size-xs);
-  color: var(--mantine-color-dimmed);
+  color: var(--tp-c-muted);
+  font-size: 13px;
   text-decoration: none;
 }
 
 .navItem {
-  font-size: 15px;
+  display: flex;
+  align-items: center;
+  min-height: 44px;
   color: inherit;
+  font-size: 15px;
+  font-weight: 600;
   text-decoration: none;
 
   &:hover {
     text-decoration: underline;
+    text-underline-offset: 4px;
   }
 }
 
 .navItem[data-active],
 .bottomNavItem[data-active] {
-  color: var(--mantine-color-brand-6);
+  color: var(--tp-c-brand);
 }
 
-.navItem[data-active] {
-  font-weight: 600;
+@media (max-width: 47.9375em) {
+  .layout[data-phone-header='hidden'] {
+    .header {
+      display: none;
+    }
+
+    .main {
+      padding-top: 0;
+    }
+  }
+
+  .layout[data-phone-nav='hidden'] .bottomNav {
+    display: none;
+  }
 }
 
 @media (min-width: $mantine-breakpoint-sm) {
-  .header {
+  .layout,
+  .layout[data-phone-nav='hidden'] {
+    --tp-gutter: 24px;
+    --tp-nav-height: 0px;
+  }
+
+  .headerInner {
     height: 72px;
-    padding-inline: 40px;
   }
 
   .brand {
@@ -98,22 +147,15 @@
   .desktopNav {
     display: flex;
     align-items: center;
-    gap: 18px;
-  }
+    gap: 24px;
 
-  .main {
-    padding-bottom: var(--mantine-spacing-xl);
+    button {
+      height: 44px;
+      font-size: 15px;
+    }
   }
 
   .bottomNav {
     display: none;
-  }
-}
-
-/* The search results and the booking page bring their own block, sized to the window. */
-@media (min-width: $mantine-breakpoint-md) {
-  .main[data-full] {
-    max-width: none;
-    padding: 16px 0 0;
   }
 }

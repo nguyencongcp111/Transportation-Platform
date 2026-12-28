@@ -1,5 +1,12 @@
 import { expect, it } from 'vitest'
-import { formatDate, formatDuration, formatTime, formatVnd, todayInVietnam } from './format'
+import {
+  formatDate,
+  formatDuration,
+  formatShortDuration,
+  formatTime,
+  formatVnd,
+  todayInVietnam,
+} from './format'
 
 it('định dạng tiền VND', () => {
   expect(formatVnd(150000)).toMatch(/150\.000\s₫/)
@@ -18,6 +25,13 @@ it('thời lượng', () => {
   expect(formatDuration(135)).toBe('2 giờ 15 phút')
   expect(formatDuration(120)).toBe('2 giờ')
   expect(formatDuration(45)).toBe('45 phút')
+})
+
+it('thời lượng viết ngắn', () => {
+  expect(formatShortDuration(170)).toBe('2g50')
+  expect(formatShortDuration(125)).toBe('2g05')
+  expect(formatShortDuration(120)).toBe('2g')
+  expect(formatShortDuration(45)).toBe('45p')
 })
 
 it('hôm nay theo giờ Việt Nam', () => {

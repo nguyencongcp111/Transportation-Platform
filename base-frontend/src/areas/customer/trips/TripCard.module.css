@@ -1,18 +1,39 @@
 .card {
   display: grid;
   grid-template-areas:
-    'info seats'
-    'details details'
-    'time time'
-    'compare compare'
-    'price action';
-  grid-template-columns: 1fr auto;
-  gap: 8px 12px;
+    'times times times'
+    'info info info'
+    'price compare action';
+  grid-template-columns: 1fr auto auto;
+  gap: 8px 16px;
   align-items: center;
+  padding: 14px 16px;
+  border: 1px solid var(--tp-c-line);
+  border-radius: 14px;
+  background: var(--tp-c-white);
+}
+
+.times {
+  display: flex;
+  grid-area: times;
+  align-items: center;
+  gap: 8px;
 }
 
 .time {
-  grid-area: time;
+  font-size: 22px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 28px;
+}
+
+.line {
+  flex: 1;
+}
+
+.shortDuration {
+  color: var(--tp-c-muted);
+  font-size: 14px;
 }
 
 .info {
@@ -20,70 +41,189 @@
   min-width: 0;
 }
 
-.details {
-  grid-area: details;
-  min-width: 0;
-}
-
-/* A dot between two classes on one line; at the start of a line it falls outside and is cut off. */
-.fares {
+.provider {
   display: flex;
   flex-wrap: wrap;
-  column-gap: 20px;
-  overflow: hidden;
-
-  > * {
-    position: relative;
-
-    &::before {
-      position: absolute;
-      left: -12px;
-      content: '·';
-    }
-  }
+  align-items: center;
+  gap: 4px 8px;
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 24px;
+  overflow-wrap: anywhere;
 }
 
-.seats {
-  grid-area: seats;
-  align-self: start;
-  justify-self: end;
+.badge {
+  padding: 0 8px;
+  border-radius: 6px;
+  background: var(--tp-c-amber-pale);
+  color: var(--tp-c-amber);
+  font-size: 14px;
+  font-weight: 600;
 }
 
-.price {
-  grid-area: price;
+.small,
+.duration {
+  margin: 0;
+  color: var(--tp-c-muted);
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 22px;
 }
 
 .compare {
   grid-area: compare;
 }
 
+/* The box and its label, 44px tall. */
+.compareBody {
+  align-items: center;
+}
+
+.compareLabel {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 15px;
+}
+
+.price {
+  grid-area: price;
+  min-width: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.priceFrom {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 24px;
+  white-space: nowrap;
+}
+
+.seats {
+  margin: 0;
+  font-size: 14px;
+  line-height: 22px;
+}
+
 .action {
   grid-area: action;
 }
 
-/* The list is the container: beside the filters it is narrower than the window suggests. */
-@container (min-width: 44em) {
+@media (max-width: 24em) {
   .card {
-    grid-template-areas:
-      'time info seats'
-      'time details price'
-      'compare details action';
-    grid-template-columns: 280px 1fr auto;
-    gap: 2px 14px;
+    column-gap: 10px;
   }
 
-  .time,
+  .action {
+    padding-inline: 14px;
+  }
+}
+
+@media (min-width: $mantine-breakpoint-sm) {
+  .card {
+    grid-template-areas:
+      'times info price'
+      'times info price'
+      'times compare action';
+    grid-template-columns: 250px minmax(0, 1fr) auto;
+    grid-template-rows: auto 1fr auto;
+    gap: 0 24px;
+    padding: 20px 24px;
+  }
+
+  .times {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    gap: 6px 12px;
+  }
+
+  .time {
+    font-size: 26px;
+    line-height: 32px;
+  }
+
+  .line {
+    min-width: 0;
+  }
+
+  /* The arrival side lines up with the arrival time. */
+  .times > :nth-child(6) {
+    text-align: right;
+  }
+
+  .duration {
+    text-align: center;
+    white-space: nowrap;
+    color: var(--tp-c-text);
+  }
+
   .info,
-  .details {
+  .price {
     align-self: start;
   }
 
-  .price,
-  .action {
-    justify-self: end;
+  .compare {
+    align-self: end;
+    justify-self: start;
+    margin-bottom: -8px;
+  }
+
+  .price {
+    text-align: right;
+  }
+
+  .priceFrom {
+    font-size: 20px;
+    line-height: 28px;
+  }
+
+  .seats {
+    font-weight: 600;
   }
 
   .action {
-    margin-top: 6px;
+    justify-self: end;
+    margin-top: 8px;
+  }
+}
+
+@media (min-width: $mantine-breakpoint-md) {
+  .card {
+    grid-template-columns: 300px minmax(0, 1fr) auto;
+  }
+}
+
+@media (min-width: $mantine-breakpoint-lg) {
+  .card {
+    grid-template-areas:
+      'times info price action'
+      'times compare price action';
+    grid-template-columns: 360px minmax(0, 1fr) auto auto;
+    grid-template-rows: 1fr auto;
+    column-gap: 32px;
+  }
+
+  .price {
+    align-self: center;
+  }
+
+  .action {
+    margin-top: 0;
+  }
+}
+
+.skeletonTimes {
+  display: flex;
+  grid-area: times;
+  align-items: center;
+  gap: 12px;
+  min-height: 28px;
+}
+
+@media (min-width: $mantine-breakpoint-sm) {
+  .price > :global(.mantine-Skeleton-root) {
+    margin-left: auto;
   }
 }

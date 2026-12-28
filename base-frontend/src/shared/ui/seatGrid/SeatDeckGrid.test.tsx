@@ -49,3 +49,21 @@ it('ẩn tiêu đề tầng khi trang tự chia tab', () => {
   renderGrid([{ code: 'A01', deck: 1, rowNo: 1, colNo: 1 }], false)
   expect(screen.queryByText('Tầng 1')).not.toBeInTheDocument()
 })
+
+it('khoảng cách giữa các ghế mặc định là 8, đổi được từng chiều', () => {
+  const seats = [{ code: 'A01', deck: 1, rowNo: 1, colNo: 1 }]
+  const { unmount } = renderGrid(seats)
+  const grid = () => screen.getByRole('button', { name: 'A01' }).parentElement!
+  expect(grid()).toHaveStyle({ rowGap: '8px', columnGap: '8px' })
+  unmount()
+  renderWithProviders(
+    <SeatDeckGrid
+      seats={seats}
+      seatWidth={64}
+      gap={{ column: 28, row: 10 }}
+      seatKey={(s) => s.code}
+      renderSeat={(s) => <button>{s.code}</button>}
+    />,
+  )
+  expect(grid()).toHaveStyle({ rowGap: '10px', columnGap: '28px' })
+})

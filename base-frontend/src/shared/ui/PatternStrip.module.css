@@ -1,0 +1,16 @@
+.strip {
+  position: relative;
+  height: 180px;
+  overflow: hidden;
+  opacity: 0.2;
+  pointer-events: none;
+  mask: linear-gradient(transparent, #000 70%);
+
+  &::after {
+    position: absolute;
+    inset: 0;
+    background: var(--tp-c-brand);
+    content: '';
+    mask: url('../assets/triangle-pattern.svg') center bottom / auto 100% repeat-x;
+  }
+}

@@ -14,6 +14,8 @@ type AccountMenuProps = {
   compactOnPhone?: boolean
   /** The account page is the current page. */
   active?: boolean
+  /** Why to sign in, for a visitor who has not. */
+  guestHint?: string
 }
 
 /** The "Tài khoản" button and its popup; RollingPopup runs the motion and the closing rules. */
@@ -21,6 +23,7 @@ export function AccountMenu({
   variant = 'light',
   compactOnPhone = false,
   active = false,
+  guestHint,
 }: AccountMenuProps) {
   const [open, setOpen] = useState(false)
 
@@ -50,12 +53,18 @@ export function AccountMenu({
         </button>
       )}
     >
-      <AccountMenuContent onNavigate={() => setOpen(false)} />
+      <AccountMenuContent guestHint={guestHint} onNavigate={() => setOpen(false)} />
     </RollingPopup>
   )
 }
 
-function AccountMenuContent({ onNavigate }: { onNavigate: () => void }) {
+function AccountMenuContent({
+  guestHint,
+  onNavigate,
+}: {
+  guestHint?: string
+  onNavigate: () => void
+}) {
   const { status, user, logout } = useAuth()
   const navigate = useNavigate()
   const [signingOut, setSigningOut] = useState(false)
@@ -71,6 +80,7 @@ function AccountMenuContent({ onNavigate }: { onNavigate: () => void }) {
   if (!user) {
     return (
       <div className={classes.guest}>
+        {guestHint && <Text fz={14}>{guestHint}</Text>}
         <Button component={Link} to="/login" fullWidth onClick={onNavigate}>
           Đăng nhập
         </Button>

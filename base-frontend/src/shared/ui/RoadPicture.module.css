@@ -1,0 +1,33 @@
+.strip {
+  position: relative;
+  flex: none;
+  height: 200px;
+  overflow: hidden;
+  background: var(--tp-c-held);
+
+  img {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 155%;
+    max-width: none;
+    height: auto;
+    transform: translate(-47%, -73%);
+  }
+}
+
+@media (min-width: $mantine-breakpoint-sm) {
+  .strip {
+    height: min(450px, 50vh);
+
+    img {
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: 50% 88%;
+      transform: none;
+    }
+  }
+}

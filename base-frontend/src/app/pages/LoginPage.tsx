@@ -1,24 +1,41 @@
-import { Alert, Anchor, Button, PasswordInput, Stack, Text, TextInput, Title } from '@mantine/core'
-import { useState, type FormEvent } from 'react'
+import { Alert, Button, PasswordInput, Stack, TextInput } from '@mantine/core'
+import { useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import { safeRedirect } from '@/app/safeRedirect'
 import { authErrorMessage, primaryRole, roleHomePath, useAuth } from '@/shared/auth'
+import { usePageTitle } from '@/shared/lib/usePageTitle'
 import { AuthLayout } from './AuthLayout'
+import classes from './AuthLayout.module.css'
+import { emailError } from './authFormRules'
+import { pendingSeatCodes } from './pendingSeats'
 
 export function LoginPage() {
+  usePageTitle('Đăng nhập')
   const { login } = useAuth()
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [missing, setMissing] = useState<{ email?: string; password?: string }>({})
+  const emailInput = useRef<HTMLInputElement>(null)
+  const passwordInput = useRef<HTMLInputElement>(null)
   const [error, setError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
   const redirectTo = searchParams.get('redirectTo')
+  const seats = pendingSeatCodes(redirectTo)
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault()
-    setSubmitting(true)
     setError(null)
+    // Only what is empty: whether the address is right is for the server to say.
+    const next = {
+      email: email.trim() ? undefined : (emailError(email) ?? undefined),
+      password: password ? undefined : 'Vui lòng nhập mật khẩu.',
+    }
+    setMissing(next)
+    if (next.email) return emailInput.current?.focus()
+    if (next.password) return passwordInput.current?.focus()
+    setSubmitting(true)
     try {
       const user = await login(email, password)
       navigate(safeRedirect(redirectTo, roleHomePath[primaryRole(user.roles)]), { replace: true })
@@ -30,14 +47,16 @@ export function LoginPage() {
   }
 
   return (
-    <AuthLayout>
+    <AuthLayout
+      title="Đăng nhập"
+      intro={seats.length ? `Đăng nhập để giữ ghế ${seats.join(', ')}.` : 'Đăng nhập để tiếp tục.'}
+    >
       <form onSubmit={handleSubmit} noValidate>
         <Stack>
-          <Title order={1} fz={30}>
-            Đăng nhập
-          </Title>
           {error && <Alert color="red">{error}</Alert>}
           <TextInput
+            ref={emailInput}
+            error={missing.email}
             label="Email"
             type="email"
             autoComplete="email"
@@ -47,6 +66,8 @@ export function LoginPage() {
             onChange={(e) => setEmail(e.currentTarget.value)}
           />
           <PasswordInput
+            ref={passwordInput}
+            error={missing.password}
             label="Mật khẩu"
             autoComplete="current-password"
             required
@@ -57,19 +78,16 @@ export function LoginPage() {
           <Button type="submit" loading={submitting}>
             Đăng nhập
           </Button>
-          <Text size="sm" ta="center">
+          <p className={classes.switch}>
             Chưa có tài khoản?{' '}
-            <Anchor
-              fw={600}
-
-              component={Link}
+            <Link
               to={
                 redirectTo ? `/register?redirectTo=${encodeURIComponent(redirectTo)}` : '/register'
               }
             >
               Đăng ký
-            </Anchor>
-          </Text>
+            </Link>
+          </p>
         </Stack>
       </form>
     </AuthLayout>

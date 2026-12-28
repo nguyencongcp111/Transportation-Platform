@@ -1,56 +1,278 @@
+.map {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
 .tabs {
-  --tab-border-color: #e3d3d5;
+  --tab-border-color: var(--tp-c-line);
+
+  flex-wrap: nowrap;
 }
 
-.scroll {
-  max-width: 100%;
-  padding-bottom: 4px;
-  overflow-x: auto;
+.tab {
+  min-height: 48px;
+  padding: 0 12px;
+  color: var(--tp-c-text);
+
+  &:first-child {
+    padding-left: 0;
+  }
+
+  &:hover {
+    background: transparent;
+    border-color: var(--tp-c-control);
+  }
+
+  /* Its line is `.underline`, which slides from tab to tab. */
+  &[data-active] {
+    border-color: transparent;
+    color: var(--tp-c-brand-dark);
+  }
 }
 
-.seat {
+.underline {
+  border-bottom: 2px solid var(--tp-c-brand);
+  pointer-events: none;
+  transition-timing-function: var(--tp-ease-in-out);
+}
+
+.tabLabel {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 8px;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 22px;
+  text-align: left;
+}
+
+.tabFare {
   font-size: 14px;
+  font-weight: 500;
+}
+
+.tabCount {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--tp-c-brand-pale);
+  color: var(--tp-c-brand-dark);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.onlyFare,
+.fares,
+.front {
+  margin: 0;
+  font-size: 15px;
+}
+
+.onlyFare {
   font-weight: 600;
 }
 
-/* Held and sold seats are black and white (U2); beats Mantine's own disabled colours. */
-.held:disabled,
-.held[data-disabled] {
-  background: var(--mantine-color-gray-2);
-  color: var(--mantine-color-gray-5);
+.fares {
+  margin-bottom: 12px;
+  color: var(--tp-c-muted);
+  font-size: 14px;
+  text-align: center;
 }
 
-.sold:disabled,
-.sold[data-disabled] {
-  background: var(--mantine-color-dark-5);
-  color: var(--mantine-color-gray-4);
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin: 0;
+  padding: 0;
+  font-size: 14px;
+  list-style: none;
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
 }
 
-/* Free seats of a trip that stopped selling keep their class colour, faded. */
-.closed:disabled,
-.closed[data-disabled] {
-  background: var(--button-bg);
-  color: var(--button-color);
-  opacity: 0.4;
+.tabs + .legend {
+  margin-block: 12px;
+}
+
+.deck {
+  display: flex;
+  flex-direction: column;
+}
+
+.front {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  margin-bottom: 8px;
+  color: var(--tp-c-muted);
+  font-size: 14px;
+}
+
+.scroll {
+  /* Room for the focus ring of the seats at the edge. */
+  margin: -4px;
+  padding: 4px;
+  overflow-x: auto;
+
+  &:focus-visible {
+    outline: 2px solid var(--tp-c-brand);
+    outline-offset: 2px;
+  }
+}
+
+.seat,
+.swatch {
+  border: 1.5px solid var(--tp-c-brand);
+  background: var(--tp-c-white);
+  color: var(--tp-c-brand-dark);
+
+  &[data-state='picked'] {
+    background: var(--tp-c-brand);
+    color: var(--tp-c-white);
+  }
+
+  &[data-state='held'] {
+    border: 1.5px dashed var(--tp-c-control);
+    background: var(--tp-c-held);
+    color: var(--tp-c-held-text);
+  }
+
+  &[data-state='sold'] {
+    border-color: var(--tp-c-sold);
+    background: var(--tp-c-sold);
+    color: var(--tp-c-white);
+  }
+
+  &[data-state='closed'] {
+    border-color: var(--tp-c-line);
+    color: var(--tp-c-closed-text);
+  }
+}
+
+.seat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 44px;
+  padding: 0;
+  border-radius: 10px;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 18px;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition:
+    background-color 120ms ease,
+    border-color 120ms ease,
+    color 120ms ease,
+    transform 100ms var(--tp-ease-out);
+
+  &:active:not(:disabled) {
+    transform: scale(0.97);
+  }
+
+  /* Only right after a tap: neither on arriving at the page nor when a deck comes back into view. */
+  &[data-tapped] [data-icon='check'] {
+    transition:
+      opacity 140ms var(--tp-ease-out),
+      transform 140ms var(--tp-ease-out);
+
+    @starting-style {
+      opacity: 0;
+      transform: scale(0.8);
+    }
+  }
+
+  &:disabled {
+    cursor: default;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--tp-c-brand);
+    outline-offset: 2px;
+  }
+
+  &[data-state='free']:hover:not(:disabled) {
+    background: var(--tp-c-brand-pale);
+  }
+
+  &[data-state='closed'] .code {
+    text-decoration: line-through;
+  }
+}
+
+.code {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.seatPrice {
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 16px;
 }
 
 .swatch {
-  flex-shrink: 0;
-  width: 16px;
-  height: 16px;
-  border: 1px solid transparent;
-  border-radius: 4px;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 26px;
+  height: 22px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 700;
+
+  svg {
+    width: 14px;
+    height: 14px;
+  }
+
+  &[data-state='closed'] {
+    text-decoration: line-through;
+  }
 }
 
-.swatchPicked {
-  background: var(--mantine-color-brand-6);
+@media (min-width: $mantine-breakpoint-sm) {
+  .seat {
+    height: 48px;
+  }
+
+  .tab {
+    padding-inline: 16px;
+  }
+
+  .legend {
+    gap: 8px 20px;
+  }
+
+  .tabs + .legend {
+    margin-block: 16px;
+  }
 }
 
-.swatchHeld {
-  border-color: var(--mantine-color-gray-4);
-  background: var(--mantine-color-gray-2);
-}
+/* Colours and the fade of the sign stay; nothing moves or changes size. */
+@media (prefers-reduced-motion: reduce) {
+  .underline {
+    transition: none;
+  }
 
-.swatchSold {
-  background: var(--mantine-color-dark-5);
+  .seat:active:not(:disabled) {
+    transform: none;
+  }
+
+  .seat[data-tapped] [data-icon='check'] {
+    @starting-style {
+      transform: none;
+    }
+  }
 }

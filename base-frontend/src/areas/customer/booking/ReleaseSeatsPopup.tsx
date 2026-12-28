@@ -63,7 +63,11 @@ function SeatList({ seats, busy, onRelease }: Props) {
               key={seat.tripSeatId}
               value={seat.tripSeatId}
               label={`${seat.seatCode} · ${formatVnd(seat.price)}`}
-              classNames={{ root: classes.seat }}
+              classNames={{
+                root: classes.seat,
+                body: classes.seatBody,
+                labelWrapper: classes.seatLabel,
+              }}
             />
           ))}
         </Stack>
@@ -71,7 +75,7 @@ function SeatList({ seats, busy, onRelease }: Props) {
       <Button disabled={busy || !chosen.length} onClick={() => onRelease(chosen)}>
         Bỏ {chosen.length} ghế đã chọn
       </Button>
-      <Button variant="light" disabled={busy} onClick={() => onRelease(null)}>
+      <Button variant="default" disabled={busy} onClick={() => onRelease(null)}>
         Bỏ toàn bộ
       </Button>
     </Stack>

@@ -6,9 +6,11 @@ import { RollingPopup } from './RollingPopup'
 
 function Harness({
   side,
+  align,
   closeFromInside = false,
 }: {
   side?: 'below' | 'above' | 'auto'
+  align?: 'start' | 'end' | 'auto'
   closeFromInside?: boolean
 }) {
   const [open, setOpen] = useState(false)
@@ -18,6 +20,7 @@ function Harness({
         open={open}
         onOpenChange={setOpen}
         side={side}
+        align={align}
         trigger={(props) => (
           <button type="button" {...props}>
             Mở
@@ -89,15 +92,15 @@ it('bấm ra ngoài thì đóng', async () => {
   expect(trigger()).toHaveAttribute('aria-expanded', 'false')
 })
 
-function placeTrigger(top: number) {
+function placeTrigger(top: number, left = 0) {
   vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue({
     top,
     bottom: top + 40,
-    left: 0,
-    right: 300,
+    left,
+    right: left + 300,
     width: 300,
     height: 40,
-    x: 0,
+    x: left,
     y: top,
     toJSON: () => ({}),
   } as DOMRect)
@@ -116,4 +119,21 @@ it('side auto: còn chỗ bên dưới thì mở xuống', async () => {
   const { user } = renderWithProviders(<Harness side="auto" />)
   await user.click(trigger())
   expect(root()).toHaveAttribute('data-side', 'below')
+})
+
+it('align auto: trước lần mở đầu, bảng ẩn không làm trang rộng thêm', () => {
+  renderWithProviders(<Harness align="auto" />)
+  // Hanging to the left of its button it can never add a sideways scroll.
+  expect(root()).toHaveAttribute('data-align', 'end')
+})
+
+it.each([
+  [100, 'start'],
+  [900, 'end'],
+])('align auto: nút cách mép trái %i thì canh theo %s', async (left, align) => {
+  placeTrigger(100, left)
+  vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(320)
+  const { user } = renderWithProviders(<Harness align="auto" />)
+  await user.click(trigger())
+  expect(root()).toHaveAttribute('data-align', align)
 })

@@ -1,15 +1,5 @@
-import {
-  Alert,
-  Button,
-  Card,
-  Group,
-  PasswordInput,
-  Stack,
-  Text,
-  TextInput,
-  Title,
-} from '@mantine/core'
-import { useState, type FormEvent } from 'react'
+import { Button, PasswordInput, TextInput } from '@mantine/core'
+import { useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router'
 import {
   authApi,
@@ -19,24 +9,27 @@ import {
   useAuth,
   type AuthUser,
 } from '@/shared/auth'
-import { PageHeader } from '@/shared/ui'
+import { usePageTitle } from '@/shared/lib/usePageTitle'
+import { Message } from '@/areas/customer/message/Message'
+import classes from './accountPages.module.css'
 
 const PHONE = /^0\d{9,10}$/
 
 export function CustomerAccountPage() {
+  usePageTitle('Tài khoản')
   const { user, logout } = useAuth()
   const navigate = useNavigate()
 
   if (!user) {
     return (
-      <>
-        <PageHeader title="Tài khoản" />
-        <Card>
+      <div className={classes.page}>
+        <h1 className={classes.title}>Tài khoản</h1>
+        <div>
           <Button component={Link} to="/login?redirectTo=%2Faccount">
             Đăng nhập
           </Button>
-        </Card>
-      </>
+        </div>
+      </div>
     )
   }
 
@@ -46,22 +39,25 @@ export function CustomerAccountPage() {
   }
 
   return (
-    <>
-      <PageHeader
-        title="Tài khoản"
-        actions={
-          <Button variant="light" onClick={handleLogout}>
-            Đăng xuất
-          </Button>
-        }
-      />
-      <Stack>
+    <div className={classes.page}>
+      <div className={classes.head}>
+        <h1 className={classes.title}>Tài khoản</h1>
+        <Button variant="default" onClick={handleLogout}>
+          Đăng xuất
+        </Button>
+      </div>
+      <div className={classes.forms}>
         <ProfileCard key={user.id} user={user} />
-        <DriverCard user={user} />
-        <ProviderCard user={user} />
         <PasswordCard />
-      </Stack>
-    </>
+      </div>
+      <section aria-labelledby="partners">
+        <h2 id="partners" className={classes.sectionTitle}>
+          Hợp tác với chúng tôi
+        </h2>
+        <DriverRow user={user} />
+        <ProviderRow user={user} />
+      </section>
+    </div>
   )
 }
 
@@ -98,38 +94,30 @@ function ProfileCard({ user }: { user: AuthUser }) {
   }
 
   return (
-    <Card>
-      <form onSubmit={handleSubmit} noValidate>
-        <Stack>
-          <Title order={2} size="h4">
-            Hồ sơ
-          </Title>
-          <Text size="sm" c="dimmed">
-            {user.email}
-          </Text>
-          {result && <Alert color={result.ok ? 'green' : 'red'}>{result.message}</Alert>}
-          <TextInput
-            label="Họ và tên"
-            value={fullName}
-            error={errors.fullName}
-            onChange={(e) => setFullName(e.currentTarget.value)}
-          />
-          <TextInput
-            label="Số điện thoại"
-            type="tel"
-            autoComplete="tel"
-            value={phone}
-            error={errors.phone}
-            onChange={(e) => setPhone(e.currentTarget.value)}
-          />
-          <Group justify="flex-end">
-            <Button type="submit" loading={saving}>
-              Lưu thay đổi
-            </Button>
-          </Group>
-        </Stack>
+    <div className={classes.card}>
+      <form onSubmit={handleSubmit} noValidate className={classes.fields}>
+        <h2 className={classes.sectionTitle}>Hồ sơ</h2>
+        <p className={classes.email}>{user.email}</p>
+        {result && <Message tone={result.ok ? 'success' : 'error'}>{result.message}</Message>}
+        <TextInput
+          label="Họ và tên"
+          value={fullName}
+          error={errors.fullName}
+          onChange={(e) => setFullName(e.currentTarget.value)}
+        />
+        <TextInput
+          label="Số điện thoại"
+          type="tel"
+          autoComplete="tel"
+          value={phone}
+          error={errors.phone}
+          onChange={(e) => setPhone(e.currentTarget.value)}
+        />
+        <Button type="submit" variant="filled" loading={saving} className={classes.submit}>
+          Lưu thay đổi
+        </Button>
       </form>
-    </Card>
+    </div>
   )
 }
 
@@ -172,47 +160,70 @@ function PasswordCard() {
     setValues((v) => ({ ...v, [field]: value }))
 
   return (
-    <Card>
-      <form onSubmit={handleSubmit} noValidate>
-        <Stack>
-          <Title order={2} size="h4">
-            Đổi mật khẩu
-          </Title>
-          {result && <Alert color={result.ok ? 'green' : 'red'}>{result.message}</Alert>}
-          <PasswordInput
-            label="Mật khẩu hiện tại"
-            autoComplete="current-password"
-            value={values.current}
-            error={errors.current}
-            onChange={(e) => set('current')(e.currentTarget.value)}
-          />
-          <PasswordInput
-            label="Mật khẩu mới"
-            autoComplete="new-password"
-            value={values.next}
-            error={errors.next}
-            onChange={(e) => set('next')(e.currentTarget.value)}
-          />
-          <PasswordInput
-            label="Nhập lại mật khẩu mới"
-            autoComplete="new-password"
-            value={values.confirm}
-            error={errors.confirm}
-            onChange={(e) => set('confirm')(e.currentTarget.value)}
-          />
-          <Group justify="flex-end">
-            <Button type="submit" loading={saving}>
-              Đổi mật khẩu
-            </Button>
-          </Group>
-        </Stack>
+    <div className={classes.card}>
+      <form onSubmit={handleSubmit} noValidate className={classes.fields}>
+        <h2 className={classes.sectionTitle}>Đổi mật khẩu</h2>
+        {result && <Message tone={result.ok ? 'success' : 'error'}>{result.message}</Message>}
+        <PasswordInput
+          label="Mật khẩu hiện tại"
+          autoComplete="current-password"
+          value={values.current}
+          error={errors.current}
+          onChange={(e) => set('current')(e.currentTarget.value)}
+        />
+        <PasswordInput
+          label="Mật khẩu mới"
+          autoComplete="new-password"
+          value={values.next}
+          error={errors.next}
+          onChange={(e) => set('next')(e.currentTarget.value)}
+        />
+        <PasswordInput
+          label="Nhập lại mật khẩu mới"
+          autoComplete="new-password"
+          value={values.confirm}
+          error={errors.confirm}
+          onChange={(e) => set('confirm')(e.currentTarget.value)}
+        />
+        <Button type="submit" variant="default" loading={saving} className={classes.submit}>
+          Đổi mật khẩu
+        </Button>
       </form>
-    </Card>
+    </div>
+  )
+}
+
+/** One way to work with the platform: what it is, and the button that starts it or opens its area. */
+function PartnerRow({
+  title,
+  description,
+  error,
+  children,
+}: {
+  title: string
+  /** Not needed once the user has that role. */
+  description?: string
+  error?: string | null
+  children: ReactNode
+}) {
+  return (
+    <div className={classes.partner}>
+      <div className={classes.partnerText}>
+        <h3>{title}</h3>
+        {description && <p>{description}</p>}
+      </div>
+      {children}
+      {error && (
+        <div className={classes.partnerError}>
+          <Message tone="error">{error}</Message>
+        </div>
+      )}
+    </div>
   )
 }
 
 /** Taxi drivers register here; the driver area then takes the profile and vehicle (ADR-003 §5.1). */
-function DriverCard({ user }: { user: AuthUser }) {
+function DriverRow({ user }: { user: AuthUser }) {
   const { applySession } = useAuth()
   const navigate = useNavigate()
   const [error, setError] = useState<string | null>(null)
@@ -231,63 +242,47 @@ function DriverCard({ user }: { user: AuthUser }) {
     }
   }
 
+  if (user.roles.includes('driver')) {
+    return (
+      <PartnerRow title="Tài xế">
+        <Button component={Link} to="/driver" variant="default">
+          Vào khu vực Tài xế
+        </Button>
+      </PartnerRow>
+    )
+  }
   return (
-    <Card>
-      <Stack gap="xs">
-        <Title order={3} size="h4">
-          Tài xế
-        </Title>
-        {user.roles.includes('driver') ? (
-          <Group>
-            <Button component={Link} to="/driver" variant="light">
-              Vào khu vực Tài xế
-            </Button>
-          </Group>
-        ) : (
-          <>
-            <Text size="sm" c="dimmed">
-              Chạy taxi cùng nền tảng: đăng ký, nộp hồ sơ và xe để được duyệt.
-            </Text>
-            {error && <Alert color="red">{error}</Alert>}
-            <Group>
-              <Button onClick={() => void register()} loading={saving}>
-                Đăng ký làm tài xế
-              </Button>
-            </Group>
-          </>
-        )}
-      </Stack>
-    </Card>
+    <PartnerRow
+      title="Tài xế"
+      description="Chạy taxi cùng nền tảng: đăng ký, nộp hồ sơ và xe để được duyệt."
+      error={error}
+    >
+      <Button variant="default" onClick={() => void register()} loading={saving}>
+        Đăng ký làm tài xế
+      </Button>
+    </PartnerRow>
   )
 }
 
 /** Coach operators apply here; an administrator approves before they can sell trips (task 15). */
-function ProviderCard({ user }: { user: AuthUser }) {
+function ProviderRow({ user }: { user: AuthUser }) {
+  if (user.roles.includes('provider')) {
+    return (
+      <PartnerRow title="Nhà xe">
+        <Button component={Link} to="/provider" variant="default">
+          Vào khu vực Nhà xe
+        </Button>
+      </PartnerRow>
+    )
+  }
   return (
-    <Card>
-      <Stack gap="xs">
-        <Title order={3} size="h4">
-          Nhà xe
-        </Title>
-        {user.roles.includes('provider') ? (
-          <Group>
-            <Button component={Link} to="/provider" variant="light">
-              Vào khu vực Nhà xe
-            </Button>
-          </Group>
-        ) : (
-          <>
-            <Text size="sm" c="dimmed">
-              Bán vé xe khách, limousine trên nền tảng: gửi hồ sơ nhà xe để được duyệt.
-            </Text>
-            <Group>
-              <Button component={Link} to="/provider-application">
-                Đăng ký nhà xe
-              </Button>
-            </Group>
-          </>
-        )}
-      </Stack>
-    </Card>
+    <PartnerRow
+      title="Nhà xe"
+      description="Bán vé xe khách, limousine trên nền tảng: gửi hồ sơ nhà xe để được duyệt."
+    >
+      <Button component={Link} to="/provider-application" variant="default">
+        Đăng ký nhà xe
+      </Button>
+    </PartnerRow>
   )
 }
