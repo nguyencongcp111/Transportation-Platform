@@ -2,6 +2,7 @@ import { act, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { authResponse, fakeUser, problem } from '@/test/authServer'
 import { renderRoute } from '@/test/render'
+import { asPhone } from '@/test/viewport'
 import {
   facetsOf,
   json,
@@ -22,7 +23,7 @@ it('hiển thị kết quả từ tham số URL theo giờ Việt Nam', async ()
   expect(screen.getByText('08:00')).toBeInTheDocument()
   expect(screen.getByText('10:30')).toBeInTheDocument()
   expect(screen.getByText('Còn 12 ghế')).toBeInTheDocument()
-  expect(screen.getByText(/Giá từ 180\.000/)).toBeInTheDocument()
+  expect(screen.getByText(/^từ 180\.000/)).toBeInTheDocument()
   const searchUrl = String(
     fetchMock.mock.calls.find(([u]) => String(u).includes('/trips/search'))?.[0],
   )
@@ -202,8 +203,8 @@ const compareBox = (name: string) => screen.getByRole('checkbox', { name: `So s�
 it('thẻ chuyến hiện hạng ghế, giá và tiện ích limousine', async () => {
   renderRoute(URL, searchBackend([limousine]))
   expect(await screen.findByText('Limousine 9 chỗ')).toBeInTheDocument()
-  expect(screen.getByText(/Ghế limousine: 320\.000/)).toBeInTheDocument()
-  expect(screen.getByText('Tiện ích: Sạc USB, nước uống')).toBeInTheDocument()
+  expect(screen.getByText(/^Ghế limousine 320\.000/)).toBeInTheDocument()
+  expect(screen.getByText('Sạc USB, nước uống')).toBeInTheDocument()
 })
 
 it('so sánh hai chuyến cạnh nhau', async () => {
@@ -331,19 +332,82 @@ it('bộ lọc và danh sách là hai vùng riêng', async () => {
   expect(within(filters).getByRole('button', { name: /^Sắp xếp/ })).toBeInTheDocument()
   const list = screen.getByRole('region', { name: 'Danh sách chuyến' })
   expect(within(list).getByText('Nhà xe Demo Bắc Nam')).toBeInTheDocument()
-  // Only this part scrolls, so the keyboard must be able to reach it.
-  expect(list).toHaveAttribute('tabindex', '0')
   expect(within(list).queryByRole('button', { name: /^Sắp xếp/ })).not.toBeInTheDocument()
 })
 
-it('đổi bộ lọc thì danh sách về đầu', async () => {
-  const { searches, extra } = searchBackend()
-  const { user } = renderRoute(URL, { extra })
-  await screen.findByText('Nhà xe Demo Bắc Nam')
-  screen.getByRole('region', { name: 'Danh sách chuyến' }).scrollTop = 300
-  await choose(user, 'Sắp xếp', 'Giá thấp nhất')
-  await waitFor(() => expect(searches.at(-1)?.get('sort')).toBe('PRICE_ASC'))
-  expect(screen.getByRole('region', { name: 'Danh sách chuyến' }).scrollTop).toBe(0)
+describe('cuộn trang', () => {
+  const scrollTo = vi.fn()
+  beforeEach(() => {
+    scrollTo.mockClear()
+    vi.stubGlobal('scrollTo', scrollTo)
+    vi.stubGlobal('scrollY', 0)
+  })
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it('đổi bộ lọc thì trang về đầu', async () => {
+    const { user } = renderRoute(URL, searchBackend())
+    await screen.findByText('Nhà xe Demo Bắc Nam')
+    scrollTo.mockClear()
+    await choose(user, 'Sắp xếp', 'Giá thấp nhất')
+    await waitFor(() => expect(scrollTo).toHaveBeenLastCalledWith(0, 0))
+  })
+
+  it('mở chuyến rồi Back thì về đúng chỗ đang xem', async () => {
+    const { user, router } = renderRoute(URL, searchBackend())
+    const link = await screen.findByRole('link', { name: /Đặt vé/ })
+    vi.stubGlobal('scrollY', 900)
+    await user.click(link)
+    await waitFor(() => expect(router.state.location.pathname).toMatch(/^\/trips\//))
+    await waitFor(() => expect(scrollTo).toHaveBeenLastCalledWith(0, 0))
+    vi.stubGlobal('scrollY', 0)
+    await act(() => router.navigate(-1))
+    await screen.findByText('Nhà xe Demo Bắc Nam')
+    await waitFor(() => expect(scrollTo).toHaveBeenLastCalledWith(0, 900))
+  })
+})
+
+it('nút Đặt vé là nút chính', async () => {
+  renderRoute(URL, searchBackend())
+  expect(await screen.findByRole('link', { name: /Đặt vé/ })).toHaveAttribute(
+    'data-variant',
+    'filled',
+  )
+})
+
+it('đang tải thì hiện 3 khung xám', async () => {
+  renderRoute(URL, {
+    extra: (url) => (url.includes('/trips/search') ? new Promise<Response>(() => {}) : undefined),
+  })
+  const loading = await screen.findByRole('status', { name: 'Đang tìm chuyến' })
+  expect(within(loading).getAllByTestId('trip-skeleton')).toHaveLength(3)
+})
+
+it('mỗi trang một h1, trạng thái trống và lỗi là h2', async () => {
+  vi.spyOn(console, 'error').mockImplementation(() => {})
+  const { router } = renderRoute(URL, {
+    extra: (url) => {
+      if (!url.includes('/trips/search')) return undefined
+      return url.includes('2026-12-18') ? problem(422, 'VALIDATION_ERROR') : json(page([]))
+    },
+  })
+  expect(
+    await screen.findByRole('heading', { level: 2, name: 'Không có chuyến phù hợp' }),
+  ).toBeInTheDocument()
+  expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
+  await act(() => router.navigate(URL.replace('2026-12-17', '2026-12-18')))
+  expect(
+    await screen.findByRole('heading', { level: 2, name: 'Chưa tải được danh sách chuyến' }),
+  ).toBeInTheDocument()
+  expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
+})
+
+it('điện thoại ghi thời lượng ngắn, vẫn đọc đủ', async () => {
+  asPhone()
+  renderRoute(URL, searchBackend())
+  expect(await screen.findByText('2g30')).toHaveAttribute('aria-hidden', 'true')
+  expect(screen.getByText('2 giờ 30 phút')).toBeInTheDocument()
 })
 
 it('ngày không có chuyến nào hoặc lỗi tải thì không bày viên lọc', async () => {

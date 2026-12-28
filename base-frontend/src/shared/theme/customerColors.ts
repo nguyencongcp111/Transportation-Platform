@@ -18,6 +18,12 @@ export const customerColors = {
   heldText: '#544B4C',
   sold: '#544B4C',
   closedText: '#75666A',
+  /** Something to notice: a limousine, seats that were lost, time running out. */
+  amber: '#7A4B00',
+  amberPale: '#FFF1D6',
+  /** Something good: the cheapest or fastest trip. */
+  green: '#1B6B33',
+  greenPale: '#E3F5E7',
   white: '#FFFFFF',
 } as const
 

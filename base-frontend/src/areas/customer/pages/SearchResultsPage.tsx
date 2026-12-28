@@ -1,14 +1,15 @@
-import { Button, Loader } from '@mantine/core'
+import { Button } from '@mantine/core'
 import { useEffect, useRef } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router'
 import { getErrorMessage } from '@/shared/api/ApiError'
 import { usePageTitle } from '@/shared/lib/usePageTitle'
-import { EmptyState, ErrorFallback, Panel } from '@/shared/ui'
+import { EmptyState, ErrorFallback } from '@/shared/ui'
 import { useTripSearch } from '@/areas/customer/trips/api'
 import { FilterBar } from '@/areas/customer/trips/filters/FilterBar'
 import { MAX_COMPARE } from '@/areas/customer/trips/compareTrips'
 import { rememberSearch } from '@/areas/customer/trips/lastSearch'
 import { TripCard } from '@/areas/customer/trips/TripCard'
+import { TripCardSkeleton } from '@/areas/customer/trips/TripCardSkeleton'
 import { TripComparison } from '@/areas/customer/trips/TripComparison'
 import {
   DEFAULT_FILTERS,
@@ -68,7 +69,7 @@ function SearchResults({ searchKey }: { searchKey: string }) {
   const clearFilters = () => changeFilters({ ...DEFAULT_FILTERS, sort: filters.sort })
 
   return (
-    <div className={classes.block}>
+    <div className={classes.page}>
       <RouteBar
         params={params}
         // Another day is another search: a new history entry, so Back returns to this one.
@@ -88,86 +89,79 @@ function SearchResults({ searchKey }: { searchKey: string }) {
           onClear={clearFilters}
         />
       )}
-      <div className={classes.results}>
-        {/* The empty answer to the previous filters says nothing about the new ones. */}
-        {query.isPending || (query.isPlaceholderData && trips.length === 0) ? (
-          <Panel center>
-            <Loader aria-label="Đang tìm chuyến" />
-          </Panel>
-        ) : query.isError ? (
-          <Panel center>
-            <ErrorFallback
-              message={getErrorMessage(query.error)}
-              onRetry={() => void query.refetch()}
-            />
-          </Panel>
-        ) : trips.length === 0 && query.data.pages[0].facets.totalTrips ? (
-          <Panel center>
-            <EmptyState
-              title="Không có chuyến khớp bộ lọc"
-              description={`Ngày này có ${query.data.pages[0].facets.totalTrips} chuyến khác.`}
-              action={
-                <Button variant="light" onClick={clearFilters}>
-                  Xoá bộ lọc
-                </Button>
-              }
-            />
-          </Panel>
-        ) : trips.length === 0 ? (
-          <Panel center>
-            <EmptyState
-              title="Không có chuyến phù hợp"
-              description="Thử chọn ngày khác hoặc điểm đi, điểm đến khác."
-              action={
-                <Button component={Link} to={`/?${params}`} variant="light">
-                  Đổi điều kiện tìm
-                </Button>
-              }
-            />
-          </Panel>
-        ) : (
-          <>
-            <section
-              // Other filters start again at the top.
-              key={writeFilters(new URLSearchParams(), filters).toString()}
-              className={classes.list}
-              aria-label="Danh sách chuyến"
-              aria-busy={query.isPlaceholderData}
-              tabIndex={0}
-            >
-              {trips.map((trip) => (
-                <TripCard
-                  key={trip.tripId}
-                  trip={trip}
-                  passengers={passengers}
-                  compared={compared.some((t) => t.tripId === trip.tripId)}
-                  compareFull={compared.length >= MAX_COMPARE}
-                  onCompareChange={(on) =>
-                    on ? setCompared((current) => [...current, trip]) : removeCompared(trip.tripId)
-                  }
-                />
-              ))}
-              {query.hasNextPage && !query.isPlaceholderData && (
-                <Button
-                  variant="default"
-                  flex="none"
-                  loading={query.isFetchingNextPage}
-                  onClick={() => void query.fetchNextPage()}
-                >
-                  Xem thêm
-                </Button>
-              )}
-            </section>
-          </>
-        )}
-        <TripComparison
-          // The current results are newer than the moment a trip was chosen.
-          trips={compared.map((c) => trips.find((t) => t.tripId === c.tripId) ?? c)}
-          passengers={passengers}
-          onRemove={removeCompared}
-          onClear={() => setCompared([])}
+      {/* The empty answer to the previous filters says nothing about the new ones. */}
+      {query.isPending || (query.isPlaceholderData && trips.length === 0) ? (
+        <div className={classes.list} role="status" aria-label="Đang tìm chuyến">
+          <TripCardSkeleton />
+          <TripCardSkeleton />
+          <TripCardSkeleton />
+        </div>
+      ) : query.isError ? (
+        <ErrorFallback
+          title="Chưa tải được danh sách chuyến"
+          titleOrder={2}
+          message={getErrorMessage(query.error)}
+          onRetry={() => void query.refetch()}
         />
-      </div>
+      ) : trips.length === 0 && query.data.pages[0].facets.totalTrips ? (
+        <EmptyState
+          title="Không có chuyến khớp bộ lọc"
+          titleOrder={2}
+          description={`Ngày này có ${query.data.pages[0].facets.totalTrips} chuyến khác.`}
+          action={
+            <Button variant="default" onClick={clearFilters}>
+              Xoá bộ lọc
+            </Button>
+          }
+        />
+      ) : trips.length === 0 ? (
+        <EmptyState
+          title="Không có chuyến phù hợp"
+          titleOrder={2}
+          description="Thử chọn ngày khác hoặc điểm đi, điểm đến khác."
+          action={
+            <Button component={Link} to={`/?${params}`} variant="default">
+              Đổi điều kiện tìm
+            </Button>
+          }
+        />
+      ) : (
+        <section
+          className={classes.list}
+          aria-label="Danh sách chuyến"
+          aria-busy={query.isPlaceholderData}
+        >
+          {trips.map((trip) => (
+            <TripCard
+              key={trip.tripId}
+              trip={trip}
+              passengers={passengers}
+              compared={compared.some((t) => t.tripId === trip.tripId)}
+              compareFull={compared.length >= MAX_COMPARE}
+              onCompareChange={(on) =>
+                on ? setCompared((current) => [...current, trip]) : removeCompared(trip.tripId)
+              }
+            />
+          ))}
+          {query.hasNextPage && !query.isPlaceholderData && (
+            <Button
+              variant="default"
+              className={classes.more}
+              loading={query.isFetchingNextPage}
+              onClick={() => void query.fetchNextPage()}
+            >
+              Xem thêm
+            </Button>
+          )}
+        </section>
+      )}
+      <TripComparison
+        // The current results are newer than the moment a trip was chosen.
+        trips={compared.map((c) => trips.find((t) => t.tripId === c.tripId) ?? c)}
+        passengers={passengers}
+        onRemove={removeCompared}
+        onClear={() => setCompared([])}
+      />
     </div>
   )
 }

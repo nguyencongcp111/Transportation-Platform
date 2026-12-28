@@ -25,6 +25,8 @@ it.each<[CustomerColor, CustomerColor, number]>([
   ['heldText', 'held', 4.5],
   ['white', 'sold', 4.5],
   ['closedText', 'white', 4.5],
+  ['amber', 'amberPale', 4.5],
+  ['green', 'greenPale', 4.5],
   ['control', 'white', 3],
   ['control', 'held', 3],
   ['brand', 'white', 3],

@@ -68,7 +68,11 @@ export function FilterBar({ values, facets, total, loading, onChange, onClear }:
         </>
       )}
       <p className={classes.total} aria-live="polite">
-        {loading ? 'Đang tìm…' : total !== undefined && `${total} chuyến`}
+        {loading
+          ? phone
+            ? 'Đang tìm…'
+            : 'Đang tìm chuyến…'
+          : total !== undefined && `${total} chuyến`}
       </p>
     </section>
   )
@@ -125,15 +129,20 @@ function Pills({ values, facets, onChange }: Pick<Props, 'values' | 'facets' | '
           </div>
         )}
       </FilterPill>
-      {(providers.length > 0 || chosen > 0) && (
+      {/* There from the start: appearing with the answer, it would push the row around. */}
+      {(!facets || providers.length > 0 || chosen > 0) && (
         <FilterPill name={chosen > 0 ? `Nhà xe (${chosen})` : 'Nhà xe'} active={chosen > 0}>
-          {() => (
-            <ProviderOptions
-              providers={providers}
-              value={values.providers}
-              onChange={(next) => onChange({ providers: next })}
-            />
-          )}
+          {() =>
+            facets ? (
+              <ProviderOptions
+                providers={providers}
+                value={values.providers}
+                onChange={(next) => onChange({ providers: next })}
+              />
+            ) : (
+              <p className={classes.waiting}>Đang tìm nhà xe…</p>
+            )
+          }
         </FilterPill>
       )}
     </>

@@ -87,6 +87,11 @@
   font-variant-numeric: tabular-nums;
 }
 
+.waiting {
+  margin: 0;
+  font-size: 15px;
+}
+
 .price {
   width: 320px;
 }
