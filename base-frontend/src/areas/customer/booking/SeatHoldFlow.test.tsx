@@ -190,6 +190,22 @@ describe('giữ chỗ', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 
+  it('đang gửi yêu cầu giữ thì khoá ghế', async () => {
+    const server = bookingServer()
+    let answer: (response: Response) => void = () => {}
+    server.onHold = () => new Promise<Response>((resolve) => (answer = resolve))
+    const { user } = renderRoute(URL, { ...server, signedInAs: 'customer' })
+    await seatsReady()
+    await user.click(seatButton('A01'))
+    await user.click(button('Tiếp tục'))
+    expect(seatButton('A02')).toBeDisabled()
+    expect(seatButton('A02')).toHaveAttribute('data-state', 'free')
+    server.hold = holdResponse(['A01'])
+    await act(async () => answer(json(live(server.hold!), 201)))
+    await screen.findByRole('timer')
+    expect(seatButton('A02')).toBeEnabled()
+  })
+
   it('câu trả lời cũ "chưa giữ ghế nào" tới muộn không xoá lượt giữ mới', async () => {
     const server = bookingServer()
     const { user } = renderRoute(URL, { ...server, signedInAs: 'customer' })

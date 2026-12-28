@@ -171,6 +171,7 @@ export function TripSeatSection({ tripId }: { tripId: string }) {
         selected={selected}
         onToggle={(seat) => dispatch({ type: 'toggle', seat, max: map.maxSeatsPerBooking })}
         disabled={!map.onSale}
+        locked={holding.isPending}
         notice={
           query.isError || message ? (
             <Stack gap="xs">

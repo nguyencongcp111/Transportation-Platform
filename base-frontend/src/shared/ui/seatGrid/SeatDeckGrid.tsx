@@ -3,7 +3,7 @@ import { Fragment, type ReactNode } from 'react'
 import classes from './SeatDeckGrid.module.css'
 
 /** Pixels between two seats. */
-const GAP = 8
+const GAP = { column: 8, row: 8 }
 
 type Positioned = { deck: number; rowNo: number; colNo: number }
 
@@ -15,19 +15,21 @@ type Positioned = { deck: number; rowNo: number; colNo: number }
 export function SeatDeckGrid<T extends Positioned>({
   seats,
   seatWidth,
+  gap = GAP,
   seatKey,
   renderSeat,
   showDeckTitle = true,
 }: {
   seats: readonly T[]
   seatWidth: number
+  gap?: { column: number; row: number }
   seatKey: (seat: T) => string
   renderSeat: (seat: T) => ReactNode
   /** Off when the page already names the deck, e.g. one tab per deck. */
   showDeckTitle?: boolean
 }) {
   const decks = [...new Set(seats.map((s) => s.deck))].sort((a, b) => a - b)
-  const widestDeck = Math.max(...seats.map((s) => s.colNo)) * (seatWidth + GAP) - GAP
+  const widestDeck = Math.max(...seats.map((s) => s.colNo)) * (seatWidth + gap.column) - gap.column
   return (
     <div className={classes.decks}>
       {decks.map((deck) => {
@@ -45,7 +47,11 @@ export function SeatDeckGrid<T extends Positioned>({
             )}
             <div
               className={classes.seats}
-              style={{ gap: GAP, gridTemplateColumns: `repeat(${cols}, ${seatWidth}px)` }}
+              style={{
+                rowGap: gap.row,
+                columnGap: gap.column,
+                gridTemplateColumns: `repeat(${cols}, ${seatWidth}px)`,
+              }}
             >
               {Array.from({ length: rows * cols }, (_, i) => {
                 const seat = at(Math.floor(i / cols) + 1, (i % cols) + 1)
