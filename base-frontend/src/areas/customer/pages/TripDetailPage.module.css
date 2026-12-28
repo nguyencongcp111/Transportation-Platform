@@ -28,7 +28,8 @@
 
 /* Height of the fixed selection bar, plus a little air. */
 .barSpace {
-  height: 104px;
+  /* The bar takes two lines on phones while seats are held. */
+  height: 160px;
 }
 
 @media (min-width: $mantine-breakpoint-sm) {

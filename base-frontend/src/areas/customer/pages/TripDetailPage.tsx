@@ -64,7 +64,7 @@ export function TripDetailPage() {
         </div>
         <div className={classes.columns}>
           <div className={`${classes.panel} ${classes.seats}`}>
-            <TripSeatSection tripId={trip.tripId} />
+            <TripSeatSection key={trip.tripId} tripId={trip.tripId} />
           </div>
           <TripSummary trip={trip} />
         </div>

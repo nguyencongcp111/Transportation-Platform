@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useCallback } from 'react'
 import { apiFetch } from '@/shared/api/client'
 import { receiveHold } from './holds'
 import type { SeatHold, SeatHoldResponse, TripSeatMap } from './types'
@@ -47,13 +48,16 @@ export function useCurrentHold(tripId: string, enabled: boolean) {
 /** Writes a newer truth about the hold; an older "current hold" answer still on its way is dropped. */
 function useStoreHold(tripId: string) {
   const client = useQueryClient()
-  return async (answer: SeatHoldResponse | null) => {
-    await client.cancelQueries({ queryKey: currentHoldKey(tripId) })
-    client.setQueryData<SeatHold | null>(currentHoldKey(tripId), (previous) =>
-      answer ? receiveHold(answer, previous ?? null, performance.now(), Date.now()) : null,
-    )
-    void client.invalidateQueries({ queryKey: seatMapKey(tripId) })
-  }
+  return useCallback(
+    async (answer: SeatHoldResponse | null) => {
+      await client.cancelQueries({ queryKey: currentHoldKey(tripId) })
+      client.setQueryData<SeatHold | null>(currentHoldKey(tripId), (previous) =>
+        answer ? receiveHold(answer, previous ?? null, performance.now(), Date.now()) : null,
+      )
+      void client.invalidateQueries({ queryKey: seatMapKey(tripId) })
+    },
+    [client, tripId],
+  )
 }
 
 /** After a failed change the server decides what is true: ask for both again. */
@@ -99,5 +103,5 @@ export function useReleaseSeats(tripId: string) {
 /** Forgets a hold whose time ran out and shows its seats as the server has them now. */
 export function useForgetHold(tripId: string) {
   const store = useStoreHold(tripId)
-  return () => store(null)
+  return useCallback(() => store(null), [store])
 }
