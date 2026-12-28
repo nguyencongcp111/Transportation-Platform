@@ -25,6 +25,11 @@ spring:
       enabled: true
 
 booking:
+  security:
+    jwt:
+      # identity-service publishes its RS256 public keys here (design §12.1).
+      jwk-set-uri: ${IDENTITY_JWKS_URI:http://localhost:8081/api/auth/jwks}
+      issuer: transportation-platform-identity
   internal:
     # Shared secret transport-service sends in X-Internal-Token. No default: required at startup.
     transport-token: ${TRANSPORT_INTERNAL_TOKEN:}
