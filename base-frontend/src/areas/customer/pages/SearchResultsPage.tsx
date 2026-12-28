@@ -5,6 +5,7 @@ import { getErrorMessage } from '@/shared/api/ApiError'
 import { EmptyState, ErrorFallback, PageHeader, Panel } from '@/shared/ui'
 import { useTripSearch } from '@/areas/customer/trips/api'
 import { MAX_COMPARE } from '@/areas/customer/trips/compareTrips'
+import { rememberSearch } from '@/areas/customer/trips/lastSearch'
 import { TripCard } from '@/areas/customer/trips/TripCard'
 import { TripComparison } from '@/areas/customer/trips/TripComparison'
 import {
@@ -34,6 +35,7 @@ const DATE_BUTTON = 'departure-date'
 function SearchResults({ searchKey }: { searchKey: string }) {
   const [params, setParams] = useSearchParams()
   const location = useLocation()
+  useEffect(() => rememberSearch(location.search), [location.search])
   const search = {
     origin: params.get('origin') ?? '',
     destination: params.get('destination') ?? '',

@@ -6,7 +6,7 @@ import { useAuth } from '@/shared/auth'
 import { EmptyState, ErrorFallback } from '@/shared/ui'
 import { useCurrentHold, useForgetHold, useHoldSeats, useReleaseSeats, useTripSeatMap } from './api'
 import { CustomerSeatMap } from './CustomerSeatMap'
-import { unavailableFrom, withMyHold } from './holds'
+import { holdErrorMessage, unavailableFrom, withMyHold } from './holds'
 import {
   clearPendingSelection,
   readPendingSelection,
@@ -56,11 +56,18 @@ export function TripSeatSection({ tripId }: { tripId: string }) {
     if (expired) void forgetHold()
   }, [expired, forgetHold])
 
-  // The map says HELD without saying by whom. While it is not known yet what this customer holds (signing in,
-  // first load, a change under way), a new map must not make their own seats look taken by someone else.
+  if (status === 'anonymous' && seen.hold) {
+    setSeen({ map: seen.map, hold: null })
+    dispatch({ type: 'signedOut' })
+  }
+
+  // The map says HELD without saying by whom, and it comes separately from the hold. Only judge the picks
+  // when both answers are in and nothing is changing; otherwise the customer's own seats could look taken
+  // by someone else. Until then the last map stays on screen.
   const holdKnown =
     status !== 'loading' &&
-    (!isCustomer || !current.isPending) &&
+    !query.isFetching &&
+    !current.isFetching &&
     !holding.isPending &&
     !releasing.isPending
   // Each new answer from the server is checked against the selection while rendering, not in an effect.
@@ -111,7 +118,6 @@ export function TripSeatSection({ tripId }: { tripId: string }) {
     holding.mutate(selected, {
       onSuccess: () => dispatch({ type: 'dismiss' }),
       onError: (error) => {
-        if (error instanceof ApiError && error.status === 401) return signIn()
         const taken = unavailableFrom(error).map(({ tripSeatId, seatCode }) => ({
           tripSeatId,
           seatCode:
@@ -121,10 +127,7 @@ export function TripSeatSection({ tripId }: { tripId: string }) {
         else
           dispatch({
             type: 'failed',
-            text:
-              error instanceof ApiError && error.code === 'TRIP_NOT_ON_SALE'
-                ? 'Chưa giữ được chỗ. Chuyến đã ngừng bán vé.'
-                : `Chưa giữ được chỗ. ${getErrorMessage(error)}`,
+            text: `Chưa giữ được chỗ. ${holdErrorMessage(error)}`,
           })
       },
     })
@@ -136,9 +139,9 @@ export function TripSeatSection({ tripId }: { tripId: string }) {
       {
         onSuccess: () => dispatch({ type: 'released', tripSeatIds }),
         onError: (error) => {
-          // The hold ended meanwhile: its reload says what is left.
-          if (error instanceof ApiError && [404, 409].includes(error.status)) return
-          dispatch({ type: 'failed', text: `Chưa bỏ được ghế. ${getErrorMessage(error)}` })
+          // The hold ended or lost these seats meanwhile (another tab): its reload shows what is left.
+          if (error instanceof ApiError && [404, 409, 422].includes(error.status)) return
+          dispatch({ type: 'failed', text: `Chưa bỏ được ghế. ${holdErrorMessage(error)}` })
         },
       },
     )
@@ -154,7 +157,7 @@ export function TripSeatSection({ tripId }: { tripId: string }) {
       Chuyến đã ngừng bán vé.{hold && ' Các ghế bạn đang giữ vẫn còn hiệu lực.'}
     </Alert>
   ) : notice ? (
-    <SeatNotice notice={notice} onClose={() => dispatch({ type: 'dismiss' })} />
+    <SeatNotice notice={notice} onClose={() => dispatch({ type: 'dismiss' })} onSignIn={signIn} />
   ) : null
 
   return (

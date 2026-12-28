@@ -109,7 +109,8 @@ các biến vào `.env` rồi chạy `docker compose up -d` (tạo lại contain
 | `TRANSPORT_SERVICE_URL` | api-gateway | `http://localhost:8082` | Địa chỉ transport-service |
 | `BOOKING_SERVICE_URL` | api-gateway, transport-service | `http://localhost:8083` | Địa chỉ booking-service |
 | `RIDE_SERVICE_URL` | api-gateway | `http://localhost:8084` | Địa chỉ ride-service |
-| `IDENTITY_JWKS_URI` | ride-service, transport-service | `http://localhost:8081/api/auth/jwks` | Nơi lấy khoá công khai để kiểm tra access token |
+| `IDENTITY_JWKS_URI` | ride-service, transport-service, booking-service | `http://localhost:8081/api/auth/jwks` | Nơi lấy khoá công khai để kiểm tra access token |
+| `BOOKING_HOLD_DURATION` | booking-service | `10m` | Thời gian giữ chỗ tạm thời. Đặt `1m` ở local để demo giữ chỗ hết hạn |
 
 Sinh khoá RS256 cho môi trường không phải `local` (đưa nội dung file vào `IDENTITY_JWT_PRIVATE_KEY`, không commit):
 

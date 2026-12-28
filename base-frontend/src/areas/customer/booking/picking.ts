@@ -6,6 +6,7 @@ export type Notice =
   | { kind: 'lost'; codes: string[] }
   | { kind: 'limit'; max: number }
   | { kind: 'expired' }
+  | { kind: 'signedOut' }
   | { kind: 'error'; text: string }
 
 export type Picking = { selected: string[]; notice: Notice | null }
@@ -19,6 +20,8 @@ export type PickingAction =
   /** The customer gave seats back; null: all of them. */
   | { type: 'released'; tripSeatIds: string[] | null }
   | { type: 'expired' }
+  /** The session ended during a hold. The seats are still held, but this page cannot tell whose they are. */
+  | { type: 'signedOut' }
   | { type: 'failed'; text: string }
   | { type: 'dismiss' }
 
@@ -46,7 +49,10 @@ export function picking(state: Picking, action: PickingAction): Picking {
         selected: next.selected,
         notice: next.lost.length
           ? { kind: 'lost', codes: next.lost.map((s) => s.seatCode) }
-          : state.notice,
+          : // A hold turned up after all (its answer was lost, or another tab made it): older bad news is wrong.
+            action.firstSeen
+            ? null
+            : state.notice,
       }
     }
     case 'taken': {
@@ -65,6 +71,8 @@ export function picking(state: Picking, action: PickingAction): Picking {
     }
     case 'expired':
       return { selected: [], notice: { kind: 'expired' } }
+    case 'signedOut':
+      return { selected: [], notice: { kind: 'signedOut' } }
     case 'failed':
       return { ...state, notice: { kind: 'error', text: action.text } }
     case 'dismiss':

@@ -55,7 +55,7 @@ export function SeatSelectionBar({ seats, selected, secondsLeft, next, release }
           <strong>{formatCountdown(secondsLeft)}</strong>
         </div>
       )}
-      <Group gap={{ base: 8, sm: 'md' }} wrap="nowrap" className={classes.side}>
+      <Group gap="md" wrap="nowrap" className={classes.side}>
         <Stack gap={0} align="flex-end" className={classes.total}>
           <Text size="sm" c="dimmed">
             Tổng tiền

@@ -3,6 +3,7 @@ import { act, renderHook, waitFor } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { authResponse, callsTo, fakeUser, problem, stubAuthServer } from '@/test/authServer'
+import { apiFetch } from '@/shared/api/client'
 import { AuthProvider } from './AuthProvider'
 import { getAccessToken } from './tokenStore'
 import { useAuth } from './useAuth'
@@ -59,6 +60,26 @@ it('đăng nhập lưu token trong bộ nhớ', async () => {
   expect(getAccessToken()).toBe('access-9')
   expect(sessionStorage.length).toBe(0)
   expect(localStorage.getItem('access-9')).toBeNull()
+})
+
+it.each([
+  [503, 'authenticated'],
+  [401, 'anonymous'],
+])('đang dùng mà làm mới phiên trả %i → %s', async (refreshStatus, expected) => {
+  let signedIn = true
+  stubAuthServer({
+    user: fakeUser(),
+    extra: (url) => {
+      if (url.endsWith('/private')) return problem(401, 'UNAUTHORIZED')
+      if (url.endsWith('/auth/refresh') && !signedIn) return problem(refreshStatus, 'X')
+      return undefined
+    },
+  })
+  const { result } = renderHook(() => useAuth(), { wrapper: Providers })
+  await waitFor(() => expect(result.current.status).toBe('authenticated'))
+  signedIn = false
+  await act(() => expect(apiFetch('/private')).rejects.toMatchObject({ status: 401 }))
+  expect(result.current.status).toBe(expected)
 })
 
 it('đăng xuất xoá phiên cục bộ kể cả khi mạng lỗi', async () => {

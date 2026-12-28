@@ -2,9 +2,9 @@ import { focusManager } from '@tanstack/react-query'
 import { act, screen, waitFor, within } from '@testing-library/react'
 import { notifications } from '@mantine/notifications'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { problem } from '@/test/authServer'
+import { authResponse, fakeUser, problem } from '@/test/authServer'
 import { renderRoute } from '@/test/render'
-import { detail, json, STOP_A, STOP_B } from '@/areas/customer/trips/testData'
+import { detail, json, page, STOP_A, STOP_B, trip } from '@/areas/customer/trips/testData'
 import { readPendingSelection, savePendingSelection } from './pendingSelection'
 import { holdResponse, seatMap, withStatus } from './testData'
 import type { SeatHoldResponse } from './types'
@@ -29,10 +29,15 @@ function bookingServer(start: { hold?: SeatHoldResponse; onSale?: boolean } = {}
     calls: [] as { method: string; url: string; body?: unknown }[],
     onHold: null as (() => Response | Promise<Response>) | null,
     onCurrent: null as (() => Response | Promise<Response>) | null,
+    onSeats: null as (() => Promise<void>) | null,
+    onRefresh: null as (() => Response) | null,
     called: (method: string, part: string) =>
       server.calls.filter((c) => c.method === method && c.url.includes(part)),
-    extra: (url: string, init: RequestInit) => {
+    extra: async (url: string, init: RequestInit) => {
       const method = init.method ?? 'GET'
+      if (url.endsWith('/auth/refresh')) return server.onRefresh?.()
+      if (url.endsWith('/auth/login')) return json(authResponse(fakeUser(['customer'])))
+      if (url.includes('/trips/search')) return json(page([trip()]))
       if (url.includes('/holds')) {
         const body = init.body
           ? (JSON.parse(String(init.body)) as { tripSeatIds: string[] })
@@ -65,6 +70,7 @@ function bookingServer(start: { hold?: SeatHoldResponse; onSale?: boolean } = {}
         return server.hold ? json(live(server.hold)) : noContent()
       }
       if (url.endsWith('/seats')) {
+        await server.onSeats?.()
         const mine = server.hold?.seats.map((s) => s.seatCode) ?? []
         return json(
           withStatus(seatMap({ onSale: server.onSale }), 'HELD', ...mine, ...server.others),
@@ -347,4 +353,129 @@ describe('bỏ ghế', () => {
     expect(screen.queryByRole('button', { name: 'Bỏ ghế' })).not.toBeInTheDocument()
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
+})
+
+/** A gate the test opens itself: whatever waits for it answers only then. */
+function gate() {
+  let open: () => void = () => {}
+  const opened = new Promise<void>((resolve) => (open = resolve))
+  return { opened, open }
+}
+const letThrough = (g: { open: () => void }) => {
+  g.open()
+  return settle()
+}
+
+describe('sơ đồ và lượt giữ trả lời không cùng lúc', () => {
+  it.each(['sơ đồ', 'lượt giữ'])(
+    'giữ được nhưng mất câu trả lời, %s về trước: không báo nhầm, vẫn thấy lượt giữ',
+    async (first) => {
+      const server = bookingServer()
+      const seats = gate()
+      const current = gate()
+      server.onHold = () => {
+        server.hold = holdResponse(['A01'])
+        server.onSeats = () => seats.opened
+        server.onCurrent = () => current.opened.then(() => json(live(server.hold!)))
+        return problem(500, 'INTERNAL_ERROR')
+      }
+      const { user } = renderRoute(URL, { ...server, signedInAs: 'customer' })
+      await seatsReady()
+      await user.click(seatButton('A01'))
+      await user.click(button('Tiếp tục'))
+      await settle()
+      await letThrough(first === 'sơ đồ' ? seats : current)
+      expect(screen.queryByText(/vừa có người giữ/)).not.toBeInTheDocument()
+      await letThrough(first === 'sơ đồ' ? current : seats)
+      expect(await screen.findByRole('timer')).toBeInTheDocument()
+      expect(picked('A01')).toBe(true)
+      await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument())
+    },
+  )
+
+  it('ghế vừa giữ ở tab khác không bị báo là người khác giữ', async () => {
+    const server = bookingServer()
+    const { user } = renderRoute(URL, { ...server, signedInAs: 'customer' })
+    await seatsReady()
+    await user.click(seatButton('A01'))
+    const current = gate()
+    server.hold = holdResponse(['A01'])
+    server.onCurrent = () => current.opened.then(() => json(live(server.hold!)))
+    await comeBackToTheTab()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    await letThrough(current)
+    expect(await screen.findByRole('timer')).toBeInTheDocument()
+    expect(picked('A01')).toBe(true)
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it('ghế vừa bỏ ở tab khác không bị báo là người khác giữ', async () => {
+    const server = bookingServer({ hold: holdResponse(['A01', 'A02']) })
+    renderRoute(URL, { ...server, signedInAs: 'customer' })
+    await screen.findByRole('timer')
+    const seats = gate()
+    server.hold = holdResponse(['A02'])
+    server.onSeats = () => seats.opened
+    await comeBackToTheTab()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    await letThrough(seats)
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    expect(seatButton('A01')).toBeEnabled()
+  })
+})
+
+describe('phiên đăng nhập', () => {
+  it('hết phiên lúc đang giữ thì mời đăng nhập lại, không báo người khác giữ', async () => {
+    const server = bookingServer({ hold: holdResponse(['A01']) })
+    const { user, router } = renderRoute(URL, { ...server, signedInAs: 'customer' })
+    await screen.findByRole('timer')
+    server.onCurrent = () => problem(401, 'UNAUTHORIZED')
+    server.onRefresh = () => problem(401, 'INVALID_REFRESH_TOKEN')
+    await comeBackToTheTab()
+    expect(await screen.findByRole('alert')).toHaveTextContent('Đăng nhập lại để tiếp tục')
+    expect(screen.queryByText(/vừa có người giữ/)).not.toBeInTheDocument()
+    await user.click(button('Đăng nhập lại'))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/login'))
+    expect(new URLSearchParams(router.state.location.search).get('redirectTo')).toBe(URL)
+  })
+
+  it('identity tạm lỗi thì vẫn đăng nhập và vẫn thấy lượt giữ', async () => {
+    const server = bookingServer({ hold: holdResponse(['A01']) })
+    renderRoute(URL, { ...server, signedInAs: 'customer' })
+    await screen.findByRole('timer')
+    server.onCurrent = () => problem(401, 'UNAUTHORIZED')
+    server.onRefresh = () => problem(503, 'SERVICE_UNAVAILABLE')
+    await comeBackToTheTab()
+    expect(clock()).toBeInTheDocument()
+    expect(picked('A01')).toBe(true)
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it('đăng nhập giữa chừng rồi bấm Kết quả tìm chuyến vẫn về kết quả', async () => {
+    const results = `/search?origin=${STOP_A.stopId}&destination=${STOP_B.stopId}&date=2099-12-17&passengers=2&sort=PRICE_ASC`
+    const { user, router } = renderRoute(results, bookingServer())
+    await user.click(await screen.findByRole('link', { name: /Đặt vé/ }))
+    await user.click(await seatsReady())
+    await user.click(button('Tiếp tục'))
+    await user.type(await screen.findByLabelText('Email'), 'a@mail.com')
+    await user.type(screen.getByLabelText('Mật khẩu'), 'Secret123')
+    await user.click(button('Đăng nhập'))
+    await seatsReady()
+    await user.click(screen.getByRole('link', { name: '← Kết quả tìm chuyến' }))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/search'))
+    expect(router.state.location.search).toBe(results.slice('/search'.length))
+  })
+})
+
+it('lỗi từ server không hiện chữ tiếng Anh', async () => {
+  const server = bookingServer()
+  server.onHold = () =>
+    problem(422, 'VALIDATION_ERROR', { detail: 'Choose at least one seat, each only once.' })
+  const { user } = renderRoute(URL, { ...server, signedInAs: 'customer' })
+  await seatsReady()
+  await user.click(seatButton('A01'))
+  await user.click(button('Tiếp tục'))
+  const alert = await screen.findByRole('alert')
+  expect(alert).toHaveTextContent(/^Chưa giữ được chỗ/)
+  expect(alert).not.toHaveTextContent('Choose')
 })

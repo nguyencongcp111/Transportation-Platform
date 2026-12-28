@@ -1,5 +1,5 @@
 import { Anchor, Button, Center, Divider, Group, Loader, Stack, Text, Title } from '@mantine/core'
-import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router'
+import { Link, useParams, useSearchParams } from 'react-router'
 import { ApiError, getErrorMessage } from '@/shared/api/ApiError'
 import { formatDate, formatDuration, formatTime, formatVnd } from '@/shared/lib/format'
 import { EmptyState, ErrorFallback } from '@/shared/ui'
@@ -7,6 +7,7 @@ import { BookingSteps } from '@/areas/customer/booking/BookingSteps'
 import { TripSeatSection } from '@/areas/customer/booking/TripSeatSection'
 import { useTripDetail } from '@/areas/customer/trips/api'
 import { amenitiesOf } from '@/areas/customer/trips/compareTrips'
+import { lastSearchUrl } from '@/areas/customer/trips/lastSearch'
 import type { TripDetail } from '@/areas/customer/trips/types'
 import classes from './TripDetailPage.module.css'
 
@@ -15,10 +16,6 @@ export function TripDetailPage() {
   const { tripId = '' } = useParams()
   const [params] = useSearchParams()
   const query = useTripDetail(tripId, params.get('origin') ?? '', params.get('destination') ?? '')
-  const navigate = useNavigate()
-  const location = useLocation()
-  // Back to the results the customer came from; a link opened directly goes home instead.
-  const back = () => (location.key === 'default' ? navigate('/') : navigate(-1))
 
   if (query.isPending) {
     return (
@@ -49,7 +46,7 @@ export function TripDetailPage() {
       <div className={classes.block}>
         <div className={classes.head}>
           <Stack gap={2}>
-            <Anchor component="button" type="button" size="sm" fw={600} ta="left" onClick={back}>
+            <Anchor component={Link} to={lastSearchUrl()} size="sm" fw={600}>
               ← Kết quả tìm chuyến
             </Anchor>
             <Title order={1} size="h2">
