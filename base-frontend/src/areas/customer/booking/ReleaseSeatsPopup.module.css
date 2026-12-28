@@ -64,6 +64,12 @@
   .panel {
     margin-right: 16px;
   }
+
+  .button {
+    gap: 4px;
+    padding: 0 10px;
+    font-size: 14px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

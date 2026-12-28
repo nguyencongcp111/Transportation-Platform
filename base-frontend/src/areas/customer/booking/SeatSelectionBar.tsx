@@ -55,7 +55,7 @@ export function SeatSelectionBar({ seats, selected, secondsLeft, next, release }
           <strong>{formatCountdown(secondsLeft)}</strong>
         </div>
       )}
-      <Group gap="md" wrap="nowrap" className={classes.side}>
+      <Group gap={{ base: 8, sm: 'md' }} wrap="nowrap" className={classes.side}>
         <Stack gap={0} align="flex-end" className={classes.total}>
           <Text size="sm" c="dimmed">
             Tổng tiền
@@ -67,7 +67,8 @@ export function SeatSelectionBar({ seats, selected, secondsLeft, next, release }
         {release}
         <Button
           size="md"
-          px={{ base: 'sm', sm: 'lg' }}
+          px={{ base: 10, sm: 'lg' }}
+          fz={{ base: 14, sm: 'md' }}
           disabled={next.disabled}
           loading={next.loading}
           onClick={next.onClick}

@@ -84,4 +84,10 @@
     min-height: 88px;
     padding: 12px 68px;
   }
+
+  /* As wide as the seats on the left, so the clock between them stays in the middle. */
+  .bar[data-holding] .side {
+    flex: 1 0 auto;
+    justify-content: flex-end;
+  }
 }
