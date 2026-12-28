@@ -1,7 +1,12 @@
+.short {
+  flex: none;
+  font-size: 14px;
+}
+
 .steps {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 12px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -10,17 +15,17 @@
 .step {
   display: flex;
   align-items: center;
-  gap: 6px;
-  color: var(--mantine-color-gray-5);
-  font-size: 13px;
+  gap: 8px;
+  color: var(--tp-c-muted);
+  font-size: 15px;
   white-space: nowrap;
 
   /* The line that joins a step to the one before it. */
   &:not(:first-child)::before {
-    width: 12px;
-    height: 2px;
-    margin-right: 2px;
-    background: #e3d3d5;
+    width: 28px;
+    height: 1px;
+    margin-right: 4px;
+    background: var(--tp-c-control);
     content: '';
   }
 }
@@ -30,40 +35,24 @@
   place-items: center;
   width: 28px;
   height: 28px;
-  border: 1px solid #e3d3d5;
+  border: 1px solid var(--tp-c-control);
   border-radius: 50%;
-  background: #fff;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 700;
 }
 
 .step[aria-current='step'] {
-  color: var(--mantine-color-text);
-  font-weight: 600;
+  color: var(--tp-c-text);
+  font-weight: 700;
 
   .dot {
-    border-color: var(--mantine-color-brand-6);
-    background: var(--mantine-color-brand-6);
-    color: #fff;
-  }
-}
-
-@media (min-width: $mantine-breakpoint-sm) {
-  .steps {
-    gap: 10px;
-  }
-
-  .step {
-    gap: 8px;
-    font-size: 14px;
-  }
-
-  .step:not(:first-child)::before {
-    width: 40px;
+    border-color: var(--tp-c-brand);
+    background: var(--tp-c-brand);
+    color: var(--tp-c-white);
   }
 }
 
 .step[data-done] .dot {
-  border-color: var(--mantine-color-brand-6);
-  color: var(--mantine-color-brand-6);
+  border-color: var(--tp-c-brand);
+  color: var(--tp-c-brand);
 }

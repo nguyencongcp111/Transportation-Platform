@@ -1,74 +1,167 @@
 .bar {
   position: fixed;
   inset-inline: 0;
+
   /* The booking page has no bottom navigation. */
   bottom: 0;
   z-index: 90;
-  display: flex;
+  border-top: 1px solid var(--tp-c-line);
+  background: var(--tp-c-white);
+  box-shadow: 0 -4px 16px rgb(36 20 22 / 10%);
+}
+
+/* Phones: the hold, then seats and total, then the buttons. */
+.inner {
+  display: grid;
+  grid-template-areas:
+    'picked total'
+    'next next';
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px 16px;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 10px 16px;
-  border-top: 1px solid #e3d3d5;
-  background: #fff;
-  box-shadow: 0 -4px 16px rgba(36, 20, 22, 0.08);
+  padding: 10px 16px calc(12px + env(safe-area-inset-bottom));
 }
 
-/* Many seats: the codes shorten with an ellipsis rather than push the button off screen. */
+.bar[data-holding] .inner {
+  grid-template-areas:
+    'clock clock clock'
+    'picked picked total'
+    'release next next';
+  grid-template-columns: auto minmax(0, 1fr) auto;
+}
+
 .picked {
-  flex: 1;
+  grid-area: picked;
   min-width: 0;
+
+  p {
+    margin: 0;
+  }
 }
 
+/* Five codes may take two lines, none is cut off. */
 .codes {
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 22px;
+}
+
+.count {
+  color: var(--tp-c-muted);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+/* Clear from its place on a phone; still read out. */
+.label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
   overflow: hidden;
-  text-overflow: ellipsis;
+  clip-path: inset(50%);
+}
+
+.total {
+  grid-area: total;
+  text-align: right;
+}
+
+.amount {
+  margin: 0;
+  color: var(--tp-c-brand);
+  font-size: 22px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 28px;
   white-space: nowrap;
 }
 
-.side {
-  flex-shrink: 0;
+.next {
+  grid-area: next;
 }
 
 .clock {
   display: flex;
+  grid-area: clock;
   align-items: center;
-  gap: 6px;
-  padding: 6px 14px;
-  border-radius: 20px;
-  background: #f6f1f2;
-  font-size: 14px;
+  justify-content: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 4px 16px;
+  border-radius: 10px;
+  background: var(--tp-c-brand-pale);
+  color: var(--tp-c-brand-dark);
+  font-size: 15px;
+  font-weight: 600;
   white-space: nowrap;
 
   strong {
-    font-size: 18px;
+    font-size: 20px;
+
     /* Digits of one width: the clock does not wobble as it counts. */
     font-variant-numeric: tabular-nums;
   }
 
   &[data-urgent] {
-    background: var(--mantine-color-brand-0);
-    color: var(--mantine-color-brand-6);
+    background: var(--tp-c-brand);
+    color: var(--tp-c-white);
   }
 }
 
-/* Phones: seats and clock on one line, the total and the buttons on the next. */
-@media (max-width: 47.9375em) {
-  .bar[data-holding] {
-    flex-wrap: wrap;
-
-    .side {
-      flex-basis: 100%;
-      gap: 8px;
-    }
-
-    .total {
-      margin-right: auto;
-      align-items: flex-start;
-    }
+@media (min-width: $mantine-breakpoint-sm) {
+  .inner,
+  .bar[data-holding] .inner {
+    display: flex;
+    gap: 16px;
+    max-width: calc(var(--tp-page-width) + 2 * var(--tp-gutter));
+    min-height: 87px;
+    margin-inline: auto;
+    padding: 12px var(--tp-gutter);
   }
 
-  /* Still read out, there is just no room to show it. */
+  .label {
+    position: static;
+    width: auto;
+    height: auto;
+    color: var(--tp-c-muted);
+    font-size: 14px;
+    line-height: 20px;
+    clip-path: none;
+  }
+
+  /* The ticket beside the map lists them; here they are only read out. */
+  .codes {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .count {
+    color: var(--tp-c-text);
+    font-size: 17px;
+    font-weight: 700;
+    line-height: 26px;
+  }
+
+  .clock {
+    min-height: 48px;
+  }
+
+  .total {
+    margin-left: auto;
+  }
+
+  .next {
+    flex: none;
+    min-width: 120px;
+  }
+}
+
+/* No room for the words beside everything else; they are still read out. */
+@media (min-width: $mantine-breakpoint-sm) and (max-width: 61.9375em) {
   .clockText {
     position: absolute;
     width: 1px;
@@ -78,17 +171,13 @@
   }
 }
 
-@media (min-width: $mantine-breakpoint-sm) {
-  .bar {
-    gap: 16px;
-    bottom: 0;
-    min-height: 88px;
-    padding: 12px 68px;
+@media (min-width: $mantine-breakpoint-lg) {
+  .inner,
+  .bar[data-holding] .inner {
+    gap: 24px;
   }
 
-  /* As wide as the seats on the left, so the clock between them stays in the middle. */
-  .bar[data-holding] .side {
-    flex: 1 0 auto;
-    justify-content: flex-end;
+  .picked {
+    min-width: 220px;
   }
 }

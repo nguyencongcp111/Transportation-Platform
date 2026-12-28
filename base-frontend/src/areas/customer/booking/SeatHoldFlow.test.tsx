@@ -87,6 +87,7 @@ const seatButton = (code: string) =>
 const seatsReady = () => screen.findByRole('button', { name: /^Ghế A01,/ })
 const button = (name: string | RegExp) => screen.getByRole('button', { name })
 const bar = () => within(screen.getByRole('region', { name: 'Ghế đã chọn và tổng tiền' }))
+const ticket = () => within(screen.getByRole('region', { name: 'Vé của bạn' }))
 const picked = (code: string) => seatButton(code).getAttribute('aria-pressed') === 'true'
 const clock = () => screen.queryByRole('timer')
 const comeBackToTheTab = () => {
@@ -147,7 +148,7 @@ describe('giữ chỗ', () => {
     await seatsReady()
     await user.click(seatButton('A01'))
     await user.click(button('Tiếp tục'))
-    expect(await screen.findByRole('timer')).toHaveTextContent('Đang giữ chỗ · còn 10:00')
+    expect(await screen.findByRole('timer')).toHaveTextContent('Đang giữ ghế, còn 10:00')
     expect(server.called('POST', '/holds')[0].body).toEqual({
       tripId: TRIP,
       tripSeatIds: ['seat-A01'],
@@ -293,6 +294,17 @@ describe('đang giữ chỗ', () => {
     })
     expect(picked('A01')).toBe(false)
     await waitFor(() => expect(seatButton('A01')).toBeEnabled())
+  })
+
+  it('đổi ghế khi đang giữ thì vé nói giữ gì, trả gì', async () => {
+    const server = bookingServer({ hold: holdResponse(['A01', 'A02']) })
+    const { user } = renderRoute(URL, { ...server, signedInAs: 'customer' })
+    await screen.findByRole('timer')
+    expect(ticket().getByText('Đang giữ')).toBeInTheDocument()
+    await user.click(seatButton('A01'))
+    await user.click(seatButton('A03'))
+    expect(ticket().getByText('Có thay đổi')).toBeInTheDocument()
+    expect(ticket().getByText('Bấm Giữ lại để giữ ghế A03 và trả ghế A01.')).toBeInTheDocument()
   })
 
   it('bỏ chọn hết trên sơ đồ thì chưa giữ lại được, lượt giữ vẫn còn', async () => {
@@ -456,6 +468,17 @@ describe('phiên đăng nhập', () => {
     expect(new URLSearchParams(router.state.location.search).get('redirectTo')).toBe(URL)
   })
 
+  it('hết phiên thì vé ghi Hết phiên', async () => {
+    const server = bookingServer({ hold: holdResponse(['A01']) })
+    renderRoute(URL, { ...server, signedInAs: 'customer' })
+    await screen.findByRole('timer')
+    server.onCurrent = () => problem(401, 'UNAUTHORIZED')
+    server.onRefresh = () => problem(401, 'INVALID_REFRESH_TOKEN')
+    await comeBackToTheTab()
+    expect(await screen.findByText('Hết phiên')).toBeInTheDocument()
+    expect(ticket().getByText('Đăng nhập lại để xem ghế bạn đang giữ.')).toBeInTheDocument()
+  })
+
   it('hết phiên rồi trang vẽ lại thì lời mời đăng nhập lại vẫn còn', async () => {
     const server = bookingServer({ hold: holdResponse(['A01']) })
     const { router } = renderRoute(URL, { ...server, signedInAs: 'customer' })
@@ -490,7 +513,7 @@ describe('phiên đăng nhập', () => {
     await user.type(screen.getByLabelText('Mật khẩu'), 'Secret123')
     await user.click(button('Đăng nhập'))
     await seatsReady()
-    await user.click(screen.getByRole('link', { name: '← Kết quả tìm chuyến' }))
+    await user.click(screen.getByRole('link', { name: 'Kết quả tìm chuyến' }))
     await waitFor(() => expect(router.state.location.pathname).toBe('/search'))
     expect(router.state.location.search).toBe(results.slice('/search'.length))
   })

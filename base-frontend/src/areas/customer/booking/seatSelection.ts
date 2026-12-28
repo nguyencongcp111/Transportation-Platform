@@ -19,6 +19,11 @@ export function toggleSeat(
   return { selected: [...selected, seat.tripSeatId] }
 }
 
+/** "1/2 ghế" next to the number of passengers searched for; past it, or without it, only "3 ghế". */
+export function seatCount(count: number, passengers: number | null): string {
+  return passengers !== null && count <= passengers ? `${count}/${passengers} ghế` : `${count} ghế`
+}
+
 /** Sum of each picked seat's own price: seat classes on one trip cost different amounts. */
 export function selectionTotal(
   seats: readonly TripSeatView[],

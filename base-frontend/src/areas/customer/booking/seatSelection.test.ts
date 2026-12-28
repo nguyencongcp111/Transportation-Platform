@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { reconcileSelection, selectionTotal, toggleSeat } from './seatSelection'
+import { reconcileSelection, seatCount, selectionTotal, toggleSeat } from './seatSelection'
 import { seatMap, withStatus } from './testData'
 
 const map = seatMap()
@@ -68,4 +68,13 @@ it('chuyến hết bán thì bỏ hết lựa chọn', () => {
 it('không đổi gì thì trả lại đúng lựa chọn cũ', () => {
   const selected = [id('A01')]
   expect(reconcileSelection(selected, map)).toEqual({ selected, lost: [] })
+})
+
+it.each([
+  [2, 2, '2/2 ghế'],
+  [0, 2, '0/2 ghế'],
+  [3, 2, '3 ghế'],
+  [2, null, '2 ghế'],
+])('%i ghế, %s khách', (count, passengers, text) => {
+  expect(seatCount(count, passengers)).toBe(text)
 })
