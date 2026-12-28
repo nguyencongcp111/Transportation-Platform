@@ -3,22 +3,22 @@ package com.transportation.booking.inventory;
 import java.util.UUID;
 
 /** JSON bodies for the internal inventory API used by several tests. */
-final class InventoryRequests {
+public final class InventoryRequests {
 
-    static final String TOKEN = "test-internal-token";
-    static final UUID PROVIDER = UUID.fromString("00000000-0000-0000-0000-0000000000a1");
+    public static final String TOKEN = "test-internal-token";
+    public static final UUID PROVIDER = UUID.fromString("00000000-0000-0000-0000-0000000000a1");
 
     private InventoryRequests() {
     }
 
-    static String seat(UUID seatId, String code, long price) {
+    public static String seat(UUID seatId, String code, long price) {
         return """
                 {"seatId":"%s","seatCode":"%s","deck":1,"rowNo":1,"colNo":1,
                  "seatClassId":"00000000-0000-0000-0000-0000000000c1","seatClassName":"Giường nằm","price":%d}"""
                 .formatted(seatId, code, price);
     }
 
-    static String init(String departureTime, String seatsJson, boolean withDropoff) {
+    public static String init(String departureTime, String seatsJson, boolean withDropoff) {
         return """
                 {"providerId":"%s","departureTime":"%s","seats":[%s],
                  "routeStops":[
@@ -28,7 +28,7 @@ final class InventoryRequests {
                 .formatted(PROVIDER, departureTime, seatsJson, withDropoff);
     }
 
-    static String threeSeats(long price) {
+    public static String threeSeats(long price) {
         return String.join(",", seat(UUID.randomUUID(), "A01", price), seat(UUID.randomUUID(), "A02", price),
                 seat(UUID.randomUUID(), "A03", price));
     }

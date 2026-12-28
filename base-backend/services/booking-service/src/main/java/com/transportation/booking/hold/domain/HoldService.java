@@ -1,0 +1,95 @@
+package com.transportation.booking.hold.domain;
+
+import com.transportation.booking.common.error.ApiException;
+import com.transportation.booking.common.error.ErrorCodes;
+import com.transportation.booking.hold.HoldErrorCodes;
+import com.transportation.booking.hold.api.HoldResponse;
+import com.transportation.booking.hold.infra.HoldRepository;
+import com.transportation.booking.hold.infra.HoldRepository.UnavailableSeat;
+import com.transportation.booking.inventory.InventoryErrorCodes;
+import com.transportation.booking.inventory.domain.TripInventory;
+import com.transportation.booking.inventory.infra.TripInventoryRepository;
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/**
+ * Temporary holds (design §7.2, §8.4). Lock order: trip inventory (shared), the customer, their hold, then
+ * seats by id. A hold counts until expiresAt and not a moment longer, whether or not the expiry job has run.
+ */
+@Service
+public class HoldService {
+
+    private final TripInventoryRepository inventories;
+    private final HoldRepository holds;
+    private final Clock clock;
+    private final Duration holdDuration;
+    private final Duration saleCutoff;
+    private final int maxSeats;
+
+    public HoldService(TripInventoryRepository inventories, HoldRepository holds, Clock clock,
+            @Value("${booking.hold-duration}") Duration holdDuration,
+            @Value("${booking.sale-cutoff-before-departure}") Duration saleCutoff,
+            @Value("${booking.max-passengers-per-booking}") int maxSeats) {
+        this.inventories = inventories;
+        this.holds = holds;
+        this.clock = clock;
+        this.holdDuration = holdDuration;
+        this.saleCutoff = saleCutoff;
+        this.maxSeats = maxSeats;
+    }
+
+    /** Holds all of the seats or none, replacing the customer's earlier hold on this trip. */
+    @Transactional
+    public HoldResponse hold(UUID userId, UUID tripId, List<UUID> tripSeatIds) {
+        requireSeatList(tripSeatIds);
+        TripInventory inventory = inventories.lockForShare(tripId).orElseThrow(() -> new ApiException(
+                HttpStatus.NOT_FOUND, InventoryErrorCodes.TRIP_INVENTORY_NOT_FOUND, "Trip inventory not found."));
+        holds.serializeCustomer(userId, tripId);
+        // Read after the locks: time spent waiting for them must not count as hold time.
+        Instant now = clock.instant();
+        if (!inventory.isBookable(now, saleCutoff)) {
+            throw new ApiException(HttpStatus.CONFLICT, HoldErrorCodes.TRIP_NOT_ON_SALE,
+                    "The trip is not on sale.");
+        }
+
+        UUID previous = holds.releaseActive(userId, tripId).orElse(null);
+        holds.lockSeats(tripId, tripSeatIds, previous);
+        if (previous != null) {
+            holds.freeSeats(previous);
+        }
+        UUID holdId = UUID.randomUUID();
+        // PostgreSQL keeps microseconds; whole milliseconds read back exactly as they were answered.
+        Instant expiresAt = now.plus(holdDuration).truncatedTo(ChronoUnit.MILLIS);
+        holds.insert(holdId, tripId, userId, expiresAt, tripSeatIds.size(), now);
+        holds.takeFreeSeats(holdId, tripId, tripSeatIds, now);
+
+        List<UnavailableSeat> missing = holds.missingFrom(holdId, tripId, tripSeatIds);
+        if (!missing.isEmpty()) {
+            // Rolls everything back: the earlier hold stays as it was.
+            throw new ApiException(HttpStatus.CONFLICT, HoldErrorCodes.SEAT_UNAVAILABLE,
+                    "Some seats are no longer available.", Map.of("unavailableSeats", missing));
+        }
+        return HoldResponse.of(holdId, tripId, expiresAt, now, holds.seatsOf(holdId));
+    }
+
+    private void requireSeatList(List<UUID> tripSeatIds) {
+        if (tripSeatIds.isEmpty() || new HashSet<>(tripSeatIds).size() != tripSeatIds.size()) {
+            throw new ApiException(HttpStatus.UNPROCESSABLE_CONTENT, ErrorCodes.VALIDATION_ERROR,
+                    "Choose at least one seat, each only once.");
+        }
+        if (tripSeatIds.size() > maxSeats) {
+            throw new ApiException(HttpStatus.UNPROCESSABLE_CONTENT, HoldErrorCodes.TOO_MANY_PASSENGERS,
+                    "A booking takes at most %d seats.".formatted(maxSeats));
+        }
+    }
+}
