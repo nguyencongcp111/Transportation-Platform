@@ -1,0 +1,55 @@
+/*
+ * Mantine in the customer area and on the sign-in pages: stronger edges, larger text and touch targets.
+ * Scoped by an attribute on <html> (useCustomerArea), so dialogs and dropdowns drawn outside the page tree
+ * follow it too, and the other areas keep their look.
+ */
+:root[data-area='customer'] {
+  --tp-label-size: 14px;
+  --mantine-color-error: var(--tp-c-error);
+  --mantine-color-placeholder: var(--tp-c-placeholder);
+
+  .mantine-Input-wrapper {
+    --input-height-sm: 44px;
+    --input-height-xs: 44px;
+  }
+
+  .mantine-Input-wrapper[data-variant='default']:not([data-error]) {
+    --input-bd: var(--tp-c-control);
+  }
+
+  /* 16px also keeps iPhones from zooming into the field. */
+  .mantine-Input-input {
+    border-radius: 10px;
+    font-size: 16px;
+  }
+
+  .mantine-InputWrapper-error,
+  .mantine-InputWrapper-description {
+    font-size: 14px;
+  }
+
+  .mantine-Button-root {
+    --button-height-xs: 44px;
+    --button-height-sm: 44px;
+
+    border-radius: 10px;
+    font-size: 15px;
+  }
+
+  .mantine-Button-root[data-variant='default'] {
+    border-color: var(--tp-c-control);
+    color: var(--tp-c-brand-dark);
+  }
+
+  .mantine-Button-root[data-disabled]:not([data-loading]),
+  .mantine-Button-root:disabled:not([data-loading]) {
+    border-color: transparent;
+    background: var(--tp-c-held);
+    color: var(--tp-c-held-text);
+  }
+
+  ::selection {
+    background: var(--tp-c-brand-pale);
+    color: var(--tp-c-brand-dark);
+  }
+}

@@ -1,7 +1,7 @@
-/* Stays above the phone bottom navigation (64px + home indicator, see CustomerLayout). */
+/* Stays above the phone bottom navigation (--tp-nav-height, see CustomerLayout). */
 .bar {
   position: sticky;
-  bottom: calc(64px + env(safe-area-inset-bottom) + var(--mantine-spacing-xs));
+  bottom: calc(var(--tp-nav-height) + 12px);
   z-index: 50;
 }
 

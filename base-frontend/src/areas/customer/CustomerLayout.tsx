@@ -1,6 +1,7 @@
-import { Container, Group } from '@mantine/core'
+import { Group } from '@mantine/core'
 import { IconHome } from '@tabler/icons-react'
-import { Link, NavLink, Outlet, useLocation, useMatch } from 'react-router'
+import { Link, NavLink, Outlet, ScrollRestoration, useLocation, useMatch } from 'react-router'
+import { useCustomerArea } from '@/shared/theme/useCustomerArea'
 import { AccountMenu, AreaSwitcher } from '@/shared/ui'
 import classes from './CustomerLayout.module.css'
 
@@ -8,48 +9,49 @@ const navItems = [{ label: 'Trang chủ', to: '/', icon: IconHome }]
 
 // Consumer experience: mobile-first, header + bottom nav on phones, no sidebar.
 export function CustomerLayout() {
+  useCustomerArea()
   const { pathname } = useLocation()
   const isSearch = useMatch('/search') !== null
-  // The booking page brings its own wide block, like the results.
   const isTrip = useMatch('/trips/:tripId') !== null
   // Results and trip details belong to the search that starts on the home page.
-  const isActive = (to: string) =>
-    pathname === to || (to === '/' && (isSearch || pathname.startsWith('/trips/')))
+  const isActive = (to: string) => pathname === to || (to === '/' && (isSearch || isTrip))
 
   return (
-    <>
-      <div className={classes.backdrop} aria-hidden />
+    <div
+      className={classes.layout}
+      data-layout="customer"
+      // On phones these two pages bring a header of their own, and picking seats needs the whole height.
+      data-phone-header={isSearch || isTrip ? 'hidden' : undefined}
+      data-phone-nav={isTrip ? 'hidden' : undefined}
+    >
       <header className={classes.header}>
-        <Link to="/" className={classes.brand}>
-          Transportation Platform
-        </Link>
-        <Group gap="lg" wrap="nowrap">
-          <AreaSwitcher />
-          <nav className={classes.desktopNav} aria-label="Điều hướng chính">
-            {navItems.map(({ label, to }) => (
-              <NavLink
-                key={to}
-                to={to}
-                end
-                className={classes.navItem}
-                data-active={isActive(to) || undefined}
-              >
-                {label}
-              </NavLink>
-            ))}
-            <AccountMenu active={pathname === '/account'} />
-          </nav>
-        </Group>
+        <div className={classes.headerInner}>
+          <Link to="/" className={classes.brand}>
+            Transportation Platform
+          </Link>
+          <Group gap="lg" wrap="nowrap">
+            <AreaSwitcher />
+            <nav className={classes.desktopNav} aria-label="Điều hướng chính">
+              {navItems.map(({ label, to }) => (
+                <NavLink
+                  key={to}
+                  to={to}
+                  end
+                  className={classes.navItem}
+                  data-active={isActive(to) || undefined}
+                >
+                  {label}
+                </NavLink>
+              ))}
+              <AccountMenu active={pathname === '/account'} />
+            </nav>
+          </Group>
+        </div>
       </header>
 
-      <Container
-        size="md"
-        component="main"
-        className={classes.main}
-        data-full={isSearch || isTrip || undefined}
-      >
+      <main className={classes.main} data-bleed={pathname === '/' || undefined}>
         <Outlet />
-      </Container>
+      </main>
 
       <nav className={classes.bottomNav} aria-label="Điều hướng dưới">
         {navItems.map(({ label, to, icon: Icon }) => (
@@ -60,12 +62,14 @@ export function CustomerLayout() {
             className={classes.bottomNavItem}
             data-active={isActive(to) || undefined}
           >
-            <Icon size={22} stroke={1.6} />
+            <Icon size={22} stroke={1.6} aria-hidden />
             {label}
           </NavLink>
         ))}
         <AccountMenu variant="tab" active={pathname === '/account'} />
       </nav>
-    </>
+      {/* The page itself scrolls: a new page starts at the top, Back returns to where the customer was. */}
+      <ScrollRestoration />
+    </div>
   )
 }

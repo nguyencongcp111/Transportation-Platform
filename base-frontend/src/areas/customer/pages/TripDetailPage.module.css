@@ -41,7 +41,7 @@
 /* From here up the page is one block like the search results, seat map and trip side by side. */
 @media (min-width: 62em) {
   .block {
-    width: 94.44vw;
+    width: 100%;
     margin-inline: auto;
     padding: 26px 28px;
     border: 1px solid #fff;

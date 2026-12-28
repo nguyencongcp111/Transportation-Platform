@@ -19,7 +19,7 @@
 /* From here up the block covers 80% of the window and only the list scrolls. */
 @media (min-width: 62em) {
   .block {
-    width: 94.44vw;
+    width: 100%;
     height: 84.67dvh;
     min-height: 420px;
     margin-inline: auto;

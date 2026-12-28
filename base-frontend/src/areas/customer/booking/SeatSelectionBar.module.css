@@ -1,8 +1,8 @@
 .bar {
   position: fixed;
   inset-inline: 0;
-  /* Above the customer's bottom nav on phones. */
-  bottom: calc(64px + env(safe-area-inset-bottom));
+  /* The booking page has no bottom navigation. */
+  bottom: 0;
   z-index: 90;
   display: flex;
   align-items: center;
