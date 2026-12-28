@@ -1,5 +1,6 @@
 .block,
 .columns,
+.side,
 .results,
 .list {
   display: flex;
@@ -33,6 +34,14 @@
     flex: 1;
     flex-direction: row;
     gap: 24px;
+    min-height: 0;
+  }
+
+  /* The filters as tall as their content (scrolling if the window is short), the date button under them. */
+  .side {
+    flex: none;
+    gap: 12px;
+    width: 300px;
     min-height: 0;
   }
 

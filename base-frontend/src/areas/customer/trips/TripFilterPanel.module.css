@@ -41,8 +41,9 @@
 @media (min-width: 62em) {
   .root {
     display: flex;
-    flex: none;
+    flex: 0 1 auto;
     flex-direction: column;
+    min-height: 0;
     gap: 14px;
     align-items: stretch;
     width: 300px;

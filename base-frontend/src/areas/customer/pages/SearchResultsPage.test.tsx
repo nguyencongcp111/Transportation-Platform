@@ -1,5 +1,5 @@
 import { act, screen, waitFor, within } from '@testing-library/react'
-import { expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { authResponse, fakeUser, problem } from '@/test/authServer'
 import { renderRoute } from '@/test/render'
 import {
@@ -326,4 +326,96 @@ it('đổi bộ lọc thì danh sách về đầu', async () => {
   await user.selectOptions(screen.getByLabelText('Sắp xếp'), 'PRICE_ASC')
   await waitFor(() => expect(searches.at(-1)?.get('sort')).toBe('PRICE_ASC'))
   expect(screen.getByRole('region', { name: 'Danh sách chuyến' }).scrollTop).toBe(0)
+})
+
+describe('đổi ngày xuất phát', () => {
+  // 10:00 on 16/12/2026 in Vietnam; the URL searches 17/12.
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-12-16T03:00:00Z'))
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  const searchBackend = {
+    extra: (url: string) => (url.includes('/trips/search') ? json(page([trip()])) : undefined),
+  }
+  const dateButton = () => screen.getByRole('button', { name: 'Đổi ngày xuất phát' })
+  const day = (label: string) => screen.getByRole('button', { name: label })
+
+  it('đổi ngày xuất phát ngay trên trang kết quả', async () => {
+    const { user, router, fetchMock } = renderRoute(URL, searchBackend)
+    await screen.findByText('Nhà xe Demo Bắc Nam')
+    await user.click(dateButton())
+    expect(dateButton()).toHaveAttribute('aria-expanded', 'true')
+    expect(screen.getByText('Tháng 12, 2026')).toBeInTheDocument()
+    expect(day('17 tháng 12 năm 2026')).toHaveAttribute('aria-pressed', 'true')
+    expect(day('15 tháng 12 năm 2026')).toBeDisabled()
+    expect(day('16 tháng 12 năm 2026')).toBeEnabled()
+
+    await user.click(day('20 tháng 12 năm 2026'))
+    await waitFor(() => expect(router.state.location.search).toContain('date=2026-12-20'))
+    expect(await screen.findByText('Ngày 20/12/2026 · 2 khách')).toBeInTheDocument()
+    await waitFor(() =>
+      expect(
+        fetchMock.mock.calls.some(
+          ([u]) => String(u).includes('/trips/search') && String(u).includes('date=2026-12-20'),
+        ),
+      ).toBe(true),
+    )
+    expect(dateButton()).toHaveAttribute('aria-expanded', 'false')
+  })
+
+  it('đổi ngày bỏ nhà xe đã tick, giữ sắp xếp', async () => {
+    const { user, router } = renderRoute(
+      `${URL}&sort=PRICE_ASC&provider=${PROVIDER_ID}`,
+      searchBackend,
+    )
+    await screen.findByText('Nhà xe Demo Bắc Nam')
+    await user.click(dateButton())
+    await user.click(day('20 tháng 12 năm 2026'))
+    await waitFor(() => expect(router.state.location.search).toContain('date=2026-12-20'))
+    expect(router.state.location.search).not.toContain('provider=')
+    expect(router.state.location.search).toContain('sort=PRICE_ASC')
+  })
+
+  it('chọn lại đúng ngày đang xem thì chỉ đóng lịch', async () => {
+    const { user, router } = renderRoute(URL, searchBackend)
+    await screen.findByText('Nhà xe Demo Bắc Nam')
+    const before = router.state.location.key
+    await user.click(dateButton())
+    await user.click(day('17 tháng 12 năm 2026'))
+    expect(dateButton()).toHaveAttribute('aria-expanded', 'false')
+    expect(router.state.location.key).toBe(before)
+  })
+
+  it('Back quay về ngày cũ', async () => {
+    const { user, router } = renderRoute(URL, searchBackend)
+    await screen.findByText('Nhà xe Demo Bắc Nam')
+    await user.click(dateButton())
+    await user.click(day('20 tháng 12 năm 2026'))
+    expect(await screen.findByText('Ngày 20/12/2026 · 2 khách')).toBeInTheDocument()
+    await act(() => router.navigate(-1))
+    expect(await screen.findByText('Ngày 17/12/2026 · 2 khách')).toBeInTheDocument()
+  })
+
+  it('hôm nay tính theo giờ Việt Nam', async () => {
+    // 00:30 on 17/12 in Vietnam, still 16/12 in UTC.
+    vi.setSystemTime(new Date('2026-12-16T17:30:00Z'))
+    const { user } = renderRoute(URL, searchBackend)
+    await screen.findByText('Nhà xe Demo Bắc Nam')
+    await user.click(dateButton())
+    expect(day('16 tháng 12 năm 2026')).toBeDisabled()
+    expect(day('17 tháng 12 năm 2026')).toBeEnabled()
+  })
+
+  it('Esc đóng lịch, focus về nút', async () => {
+    const { user } = renderRoute(URL, searchBackend)
+    await screen.findByText('Nhà xe Demo Bắc Nam')
+    await user.click(dateButton())
+    await user.keyboard('{Escape}')
+    expect(dateButton()).toHaveAttribute('aria-expanded', 'false')
+    expect(dateButton()).toHaveFocus()
+  })
 })

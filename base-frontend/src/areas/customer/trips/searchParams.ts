@@ -19,3 +19,14 @@ export function initialFromParams(params: URLSearchParams): SearchFormInitial {
     passengers: Number.isInteger(passengers) && passengers > 0 ? passengers : undefined,
   }
 }
+
+/**
+ * The same search on another day: keeps sort, vehicle type, time and price filters, drops the chosen
+ * providers (another day may not have them). Does not change `params`.
+ */
+export function withDepartureDate(params: URLSearchParams, date: string): URLSearchParams {
+  const next = new URLSearchParams(params)
+  next.set('date', date)
+  next.delete('provider')
+  return next
+}
