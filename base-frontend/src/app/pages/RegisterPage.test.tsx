@@ -1,7 +1,9 @@
 import { screen } from '@testing-library/react'
 import { expect, it } from 'vitest'
+import { savePendingSelection } from '@/areas/customer/booking/pendingSelection'
 import { authResponse, callsTo, fakeUser, problem } from '@/test/authServer'
 import { renderRoute } from '@/test/render'
+import { asPhone } from '@/test/viewport'
 
 async function fill(user: ReturnType<typeof renderRoute>['user'], confirm = 'Secret123') {
   await user.type(await screen.findByLabelText(/Họ và tên/), 'Nguyễn Văn An')
@@ -65,4 +67,20 @@ it('liên kết Đăng nhập giữ redirectTo', async () => {
     'href',
     '/login?redirectTo=%2Fadmin%2Ftaxi-fares',
   )
+})
+
+it.each([
+  ['/register', false],
+  ['/login', true],
+])('điện thoại ở %s: có tải ảnh %s', async (path, loads) => {
+  asPhone()
+  renderRoute(path)
+  await screen.findByRole('heading', { level: 1 })
+  expect(document.querySelector('img') !== null).toBe(loads)
+})
+
+it('tới từ màn chọn ghế thì đăng ký cũng nhắc ghế', async () => {
+  savePendingSelection('t1', ['a'], ['A05'])
+  renderRoute('/register?redirectTo=%2Ftrips%2Ft1')
+  expect(await screen.findByText('Đăng ký để giữ ghế A05.')).toBeInTheDocument()
 })

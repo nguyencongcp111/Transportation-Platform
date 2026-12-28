@@ -103,7 +103,11 @@ export function TripSeatSection({ tripId }: { tripId: string }) {
   const map = withMyHold(holdKnown ? query.data : (seen.map ?? query.data), hold)
 
   function signIn() {
-    savePendingSelection(tripId, selected)
+    const codes = selected.flatMap((id) => {
+      const seat = map.seats.find((s) => s.tripSeatId === id)
+      return seat ? [seat.seatCode] : []
+    })
+    savePendingSelection(tripId, selected, codes)
     void navigate(`/login?redirectTo=${encodeURIComponent(pathname + search)}`)
   }
 

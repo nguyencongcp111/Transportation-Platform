@@ -1,4 +1,4 @@
-import { Alert, Anchor, Button, PasswordInput, Stack, Text, TextInput, Title } from '@mantine/core'
+import { Alert, Button, PasswordInput, Stack, TextInput } from '@mantine/core'
 import { useState, type FormEvent } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import { safeRedirect } from '@/app/safeRedirect'
@@ -10,8 +10,11 @@ import {
   roleHomePath,
   useAuth,
 } from '@/shared/auth'
+import { usePageTitle } from '@/shared/lib/usePageTitle'
 import { AuthLayout } from './AuthLayout'
+import classes from './AuthLayout.module.css'
 import { emailError, fullNameError, passwordError } from './authFormRules'
+import { pendingSeatCodes } from './pendingSeats'
 
 type Field = 'fullName' | 'email' | 'password' | 'confirm'
 type Errors = Partial<Record<Field, string>>
@@ -23,6 +26,7 @@ const SERVER_FIELD_MESSAGE: Record<string, string> = {
 }
 
 export function RegisterPage() {
+  usePageTitle('Đăng ký')
   const { register } = useAuth()
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
@@ -32,6 +36,7 @@ export function RegisterPage() {
   const [submitting, setSubmitting] = useState(false)
 
   const redirectTo = searchParams.get('redirectTo')
+  const seats = pendingSeatCodes(redirectTo)
 
   const set = (field: Field) => (value: string) => setValues((v) => ({ ...v, [field]: value }))
 
@@ -81,12 +86,13 @@ export function RegisterPage() {
   }
 
   return (
-    <AuthLayout>
+    <AuthLayout
+      title="Đăng ký"
+      intro={seats.length ? `Đăng ký để giữ ghế ${seats.join(', ')}.` : undefined}
+      phonePicture={false}
+    >
       <form onSubmit={handleSubmit} noValidate>
         <Stack>
-          <Title order={1} fz={30}>
-            Đăng ký
-          </Title>
           {formError && <Alert color="red">{formError}</Alert>}
           <TextInput
             label="Họ và tên"
@@ -108,8 +114,7 @@ export function RegisterPage() {
             onChange={(e) => set('email')(e.currentTarget.value)}
           />
           <PasswordInput
-            label="Mật khẩu"
-            description="Ít nhất 8 ký tự"
+            label="Mật khẩu (ít nhất 8 ký tự)"
             autoComplete="new-password"
             required
             withAsterisk={false}
@@ -129,16 +134,14 @@ export function RegisterPage() {
           <Button type="submit" loading={submitting}>
             Đăng ký
           </Button>
-          <Text size="sm" ta="center">
+          <p className={classes.switch}>
             Đã có tài khoản?{' '}
-            <Anchor
-              fw={600}
-              component={Link}
+            <Link
               to={redirectTo ? `/login?redirectTo=${encodeURIComponent(redirectTo)}` : '/login'}
             >
               Đăng nhập
-            </Anchor>
-          </Text>
+            </Link>
+          </p>
         </Stack>
       </form>
     </AuthLayout>

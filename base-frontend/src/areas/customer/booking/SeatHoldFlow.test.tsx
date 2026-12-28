@@ -125,6 +125,7 @@ describe('chưa đăng nhập', () => {
     await waitFor(() => expect(router.state.location.pathname).toBe('/login'))
     expect(new URLSearchParams(router.state.location.search).get('redirectTo')).toBe(URL)
     expect(readPendingSelection(TRIP)).toEqual(['seat-A03', 'seat-A01'])
+    expect(await screen.findByText('Đăng nhập để giữ ghế A03, A01.')).toBeInTheDocument()
     expect(server.calls).toEqual([])
   })
 

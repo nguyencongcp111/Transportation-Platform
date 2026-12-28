@@ -1,6 +1,7 @@
 import { afterEach, expect, it, vi } from 'vitest'
 import {
   clearPendingSelection,
+  readPendingSeatCodes,
   readPendingSelection,
   savePendingSelection,
 } from './pendingSelection'
@@ -16,6 +17,16 @@ it('nhớ ghế theo từng chuyến', () => {
   expect(readPendingSelection('t2')).toEqual([])
   clearPendingSelection('t1')
   expect(readPendingSelection('t1')).toEqual([])
+})
+
+it('nhớ mã ghế cùng lựa chọn, xoá thì mất cả hai', () => {
+  savePendingSelection('t1', ['a', 'b'], ['A05', 'A06'])
+  expect(readPendingSelection('t1')).toEqual(['a', 'b'])
+  expect(readPendingSeatCodes('t1')).toEqual(['A05', 'A06'])
+  expect(readPendingSeatCodes('t2')).toEqual([])
+  clearPendingSelection('t1')
+  expect(readPendingSelection('t1')).toEqual([])
+  expect(readPendingSeatCodes('t1')).toEqual([])
 })
 
 it('dữ liệu hỏng thì coi như chưa chọn', () => {
