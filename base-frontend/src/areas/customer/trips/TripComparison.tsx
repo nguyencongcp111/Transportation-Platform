@@ -6,7 +6,7 @@ import { formatDuration, formatTime, formatVnd } from '@/shared/lib/format'
 import { usePhone } from '@/shared/lib/usePhone'
 import { amenitiesOf, highlights } from './compareTrips'
 import classes from './TripComparison.module.css'
-import { tripDetailUrl } from './tripLinks'
+import { FROM_RESULTS, tripDetailUrl } from './tripLinks'
 import type { TripSearchItem } from './types'
 
 type Props = {
@@ -110,6 +110,7 @@ export function TripComparison({ trips, passengers, onRemove, onClear }: Props) 
                     <Button
                       component={Link}
                       to={tripDetailUrl(t, passengers)}
+                      state={FROM_RESULTS}
                       aria-label={`Đặt vé ${nameOf(t)}`}
                     >
                       Đặt vé

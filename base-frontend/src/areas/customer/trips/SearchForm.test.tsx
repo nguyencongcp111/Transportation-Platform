@@ -1,4 +1,5 @@
-import { screen, waitFor } from '@testing-library/react'
+import { onlineManager } from '@tanstack/react-query'
+import { act, screen, waitFor } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { todayInVietnam } from '@/shared/lib/format'
 import { problem } from '@/test/authServer'
@@ -8,6 +9,7 @@ import { json, STOP_A, STOP_B } from './testData'
 
 afterEach(() => {
   vi.useRealTimers()
+  onlineManager.setOnline(true)
 })
 
 /** Fake suggestions: one stop per typed text, so the first option is the wanted one. */
@@ -199,4 +201,13 @@ it('không chọn được ngày đã qua', async () => {
   expect(screen.getByRole('button', { name: '15 tháng 12 năm 2026' })).toBeDisabled()
   await user.click(screen.getByRole('button', { name: '18 tháng 12 năm 2026' }))
   expect(screen.getByRole('button', { name: 'Ngày đi 18/12/2026' })).toHaveFocus()
+})
+
+it('mất mạng thì gợi ý nói là chưa tải được, không báo không có điểm', async () => {
+  const { user } = renderRoute('/', { extra: suggestions })
+  const from = await screen.findByRole('combobox', { name: 'Điểm đi' })
+  act(() => onlineManager.setOnline(false))
+  await user.type(from, 'my')
+  expect(await screen.findByText('Chưa tải được gợi ý, vui lòng gõ lại.')).toBeInTheDocument()
+  expect(screen.queryByText('Không có điểm phù hợp')).not.toBeInTheDocument()
 })

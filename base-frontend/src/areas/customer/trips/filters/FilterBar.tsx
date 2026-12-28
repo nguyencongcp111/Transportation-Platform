@@ -59,7 +59,7 @@ export function FilterBar({ values, facets, total, loading, onChange, onClear }:
       ) : (
         <>
           <span className={classes.divider} aria-hidden />
-          <Pills values={values} facets={facets} onChange={onChange} />
+          <Pills {...{ values, facets, loading, onChange }} />
           {count > 0 && (
             <Button variant="subtle" className={classes.clear} onClick={onClear}>
               Xoá bộ lọc
@@ -78,7 +78,12 @@ export function FilterBar({ values, facets, total, loading, onChange, onClear }:
   )
 }
 
-function Pills({ values, facets, onChange }: Pick<Props, 'values' | 'facets' | 'onChange'>) {
+function Pills({
+  values,
+  facets,
+  loading,
+  onChange,
+}: Pick<Props, 'values' | 'facets' | 'loading' | 'onChange'>) {
   const providers = facets?.providers ?? []
   const category = values.category && VEHICLE_CATEGORIES[values.category]
   const time = values.time && TIME_WINDOWS[values.time].short
@@ -140,7 +145,9 @@ function Pills({ values, facets, onChange }: Pick<Props, 'values' | 'facets' | '
                 onChange={(next) => onChange({ providers: next })}
               />
             ) : (
-              <p className={classes.waiting}>Đang tìm nhà xe…</p>
+              <p className={classes.waiting}>
+                {loading ? 'Đang tìm nhà xe…' : 'Chưa tải được danh sách nhà xe.'}
+              </p>
             )
           }
         </FilterPill>

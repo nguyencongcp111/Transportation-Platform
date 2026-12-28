@@ -105,12 +105,14 @@ it('điện thoại: hai viên, ngăn kéo ghi số chuyến', async () => {
   expect(button('Bộ lọc (2)')).toHaveFocus()
 })
 
-it('điện thoại: đang tải thì nút Xem quay, không ghi số cũ', async () => {
+it('điện thoại: đang tải thì nút Xem không ghi số cũ và vẫn đóng được ngăn', async () => {
   asPhone()
   const { user } = setup({}, { total: 2, loading: true })
   await user.click(button('Bộ lọc'))
   const sheet = within(await screen.findByRole('dialog', { name: 'Bộ lọc' }))
   expect(sheet.queryByText('Xem 2 chuyến')).not.toBeInTheDocument()
-  expect(sheet.getByRole('button', { name: 'Xem chuyến' })).toHaveAttribute('data-loading', 'true')
   expect(screen.queryByText('2 chuyến')).not.toBeInTheDocument()
+  // Leaving a price field starts a search in the middle of this very tap; it must still close the sheet.
+  await user.click(sheet.getByRole('button', { name: 'Xem chuyến' }))
+  await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
 })

@@ -39,6 +39,8 @@ export function useTripSearch(params: TripSearchParams, filters: TripFilterValue
     initialPageParam: 0,
     // Changing a filter keeps the list and the filter options on screen until the answer arrives.
     placeholderData: keepPreviousData,
+    // Longer than a hold lasts: coming back from a trip finds the list, and the place in it.
+    gcTime: 30 * 60_000,
     getNextPageParam: (last) => (last.last ? undefined : last.page + 1),
     // The results page shows the error with a retry button; no extra toast.
     meta: { errorHandledByPage: true },

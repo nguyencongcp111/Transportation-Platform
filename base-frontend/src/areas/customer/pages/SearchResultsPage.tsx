@@ -13,6 +13,7 @@ import { TripCardSkeleton } from '@/areas/customer/trips/TripCardSkeleton'
 import { TripComparison } from '@/areas/customer/trips/TripComparison'
 import {
   DEFAULT_FILTERS,
+  filterCount,
   readFilters,
   writeFilters,
   type TripFilterValues,
@@ -53,6 +54,8 @@ function SearchResults({ searchKey }: { searchKey: string }) {
   const [compared, setCompared] = useComparedTrips(searchKey)
   const trips = query.data?.pages.flatMap((p) => p.content) ?? []
   const first = query.data?.pages[0]
+  // With a list on screen, a failed reload or "Xem thêm" does not take it away.
+  const failed = query.isError && !query.data
 
   // One click can change two filters (leaving a price field and ticking a box) before the page renders again:
   // each change starts from the latest URL, not from the last rendered one.
@@ -78,8 +81,9 @@ function SearchResults({ searchKey }: { searchKey: string }) {
         }
         focusDate={(location.state as { focus?: string } | null)?.focus === DATE_BUTTON}
       />
-      {/* Nothing to filter when the day has no trips at all, or the search failed. */}
-      {!query.isError && first?.facets.totalTrips !== 0 && (
+      {/* Nothing to filter when the day has no trips at all, or the search itself failed. A failure with
+          filters keeps them, so that they can be undone. */}
+      {(!failed || filterCount(filters) > 0) && first?.facets.totalTrips !== 0 && (
         <FilterBar
           values={filters}
           facets={first?.facets}
@@ -96,7 +100,7 @@ function SearchResults({ searchKey }: { searchKey: string }) {
           <TripCardSkeleton />
           <TripCardSkeleton />
         </div>
-      ) : query.isError ? (
+      ) : failed ? (
         <ErrorFallback
           title="Chưa tải được danh sách chuyến"
           titleOrder={2}
@@ -143,6 +147,11 @@ function SearchResults({ searchKey }: { searchKey: string }) {
               }
             />
           ))}
+          {query.isFetchNextPageError && (
+            <p role="alert" className={classes.moreFailed}>
+              Chưa tải được thêm chuyến, vui lòng bấm lại.
+            </p>
+          )}
           {query.hasNextPage && !query.isPlaceholderData && (
             <Button
               variant="default"

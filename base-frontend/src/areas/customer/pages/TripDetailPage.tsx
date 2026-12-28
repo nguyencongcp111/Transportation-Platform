@@ -3,6 +3,7 @@ import { Link, useParams, useSearchParams } from 'react-router'
 import { ApiError, getErrorMessage } from '@/shared/api/ApiError'
 import { usePageTitle } from '@/shared/lib/usePageTitle'
 import { EmptyState, ErrorFallback } from '@/shared/ui'
+import { BackToResults } from '@/areas/customer/booking/BackToResults'
 import { BookingHeader } from '@/areas/customer/booking/BookingHeader'
 import { SeatPageSkeleton } from '@/areas/customer/booking/SeatPageSkeleton'
 import { TripSeatSection } from '@/areas/customer/booking/TripSeatSection'
@@ -18,8 +19,10 @@ export function TripDetailPage() {
   const query = useTripDetail(tripId, params.get('origin') ?? '', params.get('destination') ?? '')
 
   if (query.isPending) return <SeatPageSkeleton label="Đang tải chuyến" withHeader />
-  if (query.isError) {
-    return query.error instanceof ApiError && query.error.status === 404 ? (
+  const gone = query.error instanceof ApiError && query.error.status === 404
+  // A failed reload in the background keeps the page: leaving it would drop the picked seats.
+  if (query.isError && (gone || !query.data)) {
+    return gone ? (
       <EmptyState
         title="Không tìm thấy chuyến"
         titleOrder={1}
@@ -31,11 +34,15 @@ export function TripDetailPage() {
         }
       />
     ) : (
-      <ErrorFallback
-        titleOrder={1}
-        message={getErrorMessage(query.error)}
-        onRetry={() => void query.refetch()}
-      />
+      <>
+        {/* A phone has no other way out here: the site's header and navigation are hidden. */}
+        <BackToResults />
+        <ErrorFallback
+          titleOrder={1}
+          message={getErrorMessage(query.error)}
+          onRetry={() => void query.refetch()}
+        />
+      </>
     )
   }
 

@@ -3,7 +3,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { authResponse, fakeUser, problem } from '@/test/authServer'
 import { renderRoute } from '@/test/render'
 import { asPhone } from '@/test/viewport'
+import { seatMap } from '@/areas/customer/booking/testData'
 import {
+  detail,
   facetsOf,
   json,
   page,
@@ -634,4 +636,87 @@ describe('đổi ngày xuất phát', () => {
     expect(dateButton()).toHaveAttribute('aria-expanded', 'false')
     expect(dateButton()).toHaveFocus()
   })
+})
+
+describe('quay lại từ trang đặt vé', () => {
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  const backend = (url: string) =>
+    url.includes('/trips/search')
+      ? json(page([trip()]))
+      : url.endsWith('/seats')
+        ? json(seatMap())
+        : url.includes('/trips/1111')
+          ? json(detail())
+          : undefined
+
+  it('mũi tên trên trang quay về đúng mục trong lịch sử, để giữ chỗ đang cuộn', async () => {
+    const { user, router } = renderRoute(URL, { extra: backend })
+    const bookTrip = await screen.findByRole('link', { name: /Đặt vé/ })
+    const results = router.state.location.key
+    await user.click(bookTrip)
+    await user.click(await screen.findByRole('link', { name: 'Kết quả tìm chuyến' }))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/search'))
+    expect(router.state.historyAction).toBe('POP')
+    // ScrollRestoration remembers places by this key.
+    expect(router.state.location.key).toBe(results)
+  })
+
+  it('mở thẳng trang chuyến thì mũi tên là link thường', async () => {
+    const { user, router } = renderRoute('/trips/11111111-1111-1111-1111-111111111111', {
+      extra: backend,
+    })
+    await user.click(await screen.findByRole('link', { name: 'Kết quả tìm chuyến' }))
+    await waitFor(() => expect(router.state.location.pathname).not.toMatch(/^\/trips/))
+    expect(router.state.historyAction).toBe('PUSH')
+  })
+
+  it('ở trang chuyến lâu rồi quay lại vẫn thấy ngay danh sách', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    let reloading = false
+    const { router } = renderRoute(URL, {
+      extra: (url) => (reloading ? new Promise<Response>(() => {}) : backend(url)),
+    })
+    await screen.findByText('Nhà xe Demo Bắc Nam')
+    await act(() => router.navigate('/account'))
+    await waitFor(() => expect(screen.queryByText('Nhà xe Demo Bắc Nam')).not.toBeInTheDocument())
+    await act(() => vi.advanceTimersByTimeAsync(10 * 60_000))
+    reloading = true
+    await act(() => router.navigate(-1))
+    expect(screen.queryByRole('status', { name: 'Đang tìm chuyến' })).not.toBeInTheDocument()
+    expect(screen.getByText('Nhà xe Demo Bắc Nam')).toBeInTheDocument()
+  })
+})
+
+it('lọc bị lỗi thì bộ lọc còn đó để bỏ', async () => {
+  const { user } = renderRoute(URL, {
+    extra: (url) =>
+      url.includes('/trips/search')
+        ? url.includes('vehicleCategory') || url.includes('category')
+          ? problem(422, 'VALIDATION_ERROR')
+          : json(page([trip()]))
+        : undefined,
+  })
+  await screen.findByText('Nhà xe Demo Bắc Nam')
+  await choose(user, 'Loại xe', 'Limousine')
+  await screen.findByRole('button', { name: 'Thử lại' })
+  await user.click(screen.getByRole('button', { name: 'Xoá bộ lọc' }))
+  expect(await screen.findByText('Nhà xe Demo Bắc Nam')).toBeInTheDocument()
+})
+
+it('tải thêm bị lỗi thì giữ danh sách và nói rõ', async () => {
+  const { user } = renderRoute(URL, {
+    extra: (url) =>
+      url.includes('/trips/search')
+        ? url.includes('page=1')
+          ? problem(422, 'VALIDATION_ERROR')
+          : json(page([trip()], false))
+        : undefined,
+  })
+  await user.click(await screen.findByRole('button', { name: 'Xem thêm' }))
+  expect(await screen.findByRole('alert')).toHaveTextContent('Chưa tải được thêm chuyến')
+  expect(screen.getByText('Nhà xe Demo Bắc Nam')).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Xem thêm' })).toBeEnabled()
 })

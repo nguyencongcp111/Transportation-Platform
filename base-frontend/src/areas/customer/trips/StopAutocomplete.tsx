@@ -19,7 +19,7 @@ export function StopAutocomplete({ label, value, onChange, originStopId, error }
   const [search, setSearch] = useState('')
   const [debounced] = useDebouncedValue(search, 250)
   const query = value && search === value.name ? '' : debounced
-  const { data = [], isFetching, isError } = useStopSuggestions(query, originStopId)
+  const { data = [], isFetching, isError, isPaused } = useStopSuggestions(query, originStopId)
   const typed = value && search === value.name ? '' : search
 
   // Shown while there is no suggestion. "Nothing matches" only once the server said so about this text.
@@ -28,7 +28,7 @@ export function StopAutocomplete({ label, value, onChange, originStopId, error }
       ? 'Gõ ít nhất 2 ký tự để tìm điểm.'
       : typed.trim() !== query.trim() || isFetching
         ? 'Đang tìm…'
-        : isError
+        : isError || isPaused // paused: the browser is offline
           ? 'Chưa tải được gợi ý, vui lòng gõ lại.'
           : 'Không có điểm phù hợp'
 

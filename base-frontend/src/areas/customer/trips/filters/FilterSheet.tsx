@@ -89,7 +89,8 @@ export function FilterSheet({
             Xoá bộ lọc
           </Button>
         )}
-        <Button className={classes.done} loading={loading} onClick={onClose}>
+        {/* Never disabled: leaving a price field starts a search in the middle of the tap on this button. */}
+        <Button className={classes.done} onClick={onClose}>
           {loading || total === undefined ? 'Xem chuyến' : `Xem ${total} chuyến`}
         </Button>
       </div>

@@ -5,7 +5,7 @@ import { usePhone } from '@/shared/lib/usePhone'
 import { RouteLine } from '@/areas/customer/route/RouteLine'
 import { amenitiesOf } from './compareTrips'
 import classes from './TripCard.module.css'
-import { tripDetailUrl } from './tripLinks'
+import { FROM_RESULTS, tripDetailUrl } from './tripLinks'
 import type { TripSearchItem } from './types'
 
 type Props = {
@@ -87,6 +87,7 @@ export function TripCard({ trip, passengers, compared, compareFull, onCompareCha
         className={classes.action}
         component={Link}
         to={tripDetailUrl(trip, passengers)}
+        state={FROM_RESULTS}
       >
         Đặt vé
       </Button>

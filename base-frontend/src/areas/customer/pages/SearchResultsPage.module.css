@@ -19,6 +19,13 @@
   opacity: 0.6;
 }
 
+.moreFailed {
+  margin: 8px 0 0;
+  color: var(--tp-c-error);
+  font-size: 15px;
+  text-align: center;
+}
+
 .more {
   align-self: center;
   margin-top: 8px;

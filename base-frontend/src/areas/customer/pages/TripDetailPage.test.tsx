@@ -1,6 +1,7 @@
 import { act, screen, waitFor, within } from '@testing-library/react'
 import { notifications } from '@mantine/notifications'
-import { expect, it, vi } from 'vitest'
+import { focusManager } from '@tanstack/react-query'
+import { afterEach, expect, it, vi } from 'vitest'
 import { problem } from '@/test/authServer'
 import { renderRoute } from '@/test/render'
 import { asPhone } from '@/test/viewport'
@@ -15,6 +16,11 @@ const backend = (url: string) =>
     : url.includes('/trips/1111')
       ? json(detail())
       : undefined
+
+afterEach(() => {
+  vi.restoreAllMocks()
+  focusManager.setFocused(undefined)
+})
 
 const seatButton = (code: string) =>
   screen.findByRole('button', { name: new RegExp(`^Ghế ${code},`) })
@@ -137,4 +143,41 @@ it('điện thoại: đầu trang rút gọn, vẫn đọc đủ đường về 
   ).toBeInTheDocument()
   expect(screen.getByRole('link', { name: 'Kết quả tìm chuyến' })).toBeInTheDocument()
   expect(screen.getByText(/^Bước 1\/3/)).toHaveTextContent('Bước 1/3: Chọn ghế')
+})
+
+/** Comes back to the window after a minute: everything on screen is loaded again. */
+function returnToWindow() {
+  const later = Date.now() + 60_000
+  vi.spyOn(Date, 'now').mockReturnValue(later)
+  act(() => {
+    focusManager.setFocused(false)
+    focusManager.setFocused(true)
+  })
+}
+
+it('tải lại chuyến ở nền bị lỗi thì vẫn giữ sơ đồ và ghế đã chọn', async () => {
+  let failed = 0
+  let broken = false
+  const { user } = renderRoute(URL, {
+    extra: (url) => {
+      if (!broken || !url.includes('/trips/1111') || url.endsWith('/seats')) return backend(url)
+      failed += 1
+      return problem(422, 'VALIDATION_ERROR')
+    },
+  })
+  await user.click(await seatButton('A01'))
+  broken = true
+  returnToWindow()
+  await waitFor(() => expect(failed).toBeGreaterThan(0))
+  await act(() => new Promise((resolve) => setTimeout(resolve, 50)))
+  expect(await seatButton('A01')).toHaveAttribute('aria-pressed', 'true')
+  expect(screen.queryByText('Đã có lỗi xảy ra')).not.toBeInTheDocument()
+})
+
+it('chuyến không tải được thì vẫn có đường về kết quả', async () => {
+  renderRoute(URL, {
+    extra: (url) => (url.includes('/trips/1111') ? problem(422, 'VALIDATION_ERROR') : undefined),
+  })
+  expect(await screen.findByRole('button', { name: 'Thử lại' })).toBeInTheDocument()
+  expect(screen.getByRole('link', { name: 'Kết quả tìm chuyến' })).toBeInTheDocument()
 })
