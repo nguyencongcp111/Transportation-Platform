@@ -57,3 +57,12 @@ it('link cũ: ngày đang xem đã qua', () => {
   expect(day('10 tháng 12 năm 2026')).toHaveAttribute('aria-pressed', 'true')
   expect(day('10 tháng 12 năm 2026')).toBeDisabled()
 })
+
+it.each(['', '17/12/2026', '2026-13-01'])(
+  'ngày không hợp lệ (%j) thì mở ở tháng của min, không đánh dấu ngày nào',
+  (value) => {
+    renderCalendar(value, '2026-12-20')
+    expect(screen.getByText('Tháng 12, 2026')).toBeInTheDocument()
+    expect(screen.queryAllByRole('button', { pressed: true })).toHaveLength(0)
+  },
+)

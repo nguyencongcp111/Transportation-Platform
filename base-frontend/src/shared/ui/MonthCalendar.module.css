@@ -29,7 +29,8 @@
   font-size: 14px;
   cursor: pointer;
 
-  &:hover:not(:disabled) {
+  /* Not on the chosen day: its white number would vanish on the pale hover colour. */
+  &:hover:not(:disabled, [aria-pressed='true']) {
     background: var(--mantine-color-brand-0);
   }
 

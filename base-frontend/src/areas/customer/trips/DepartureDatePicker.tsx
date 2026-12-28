@@ -11,9 +11,12 @@ import classes from './DepartureDatePicker.module.css'
 export function DepartureDatePicker({
   value,
   onChange,
+  autoFocus = false,
 }: {
   value: string
   onChange: (date: string) => void
+  /** Set on the results of a date just chosen here: the page was replaced, the focus comes back. */
+  autoFocus?: boolean
 }) {
   const [open, setOpen] = useState(false)
   // A new calendar on every opening starts at the month being viewed. It stays mounted while closed, so
@@ -38,7 +41,8 @@ export function DepartureDatePicker({
       align="start"
       className={classes.root}
       trigger={(props) => (
-        <button {...props} type="button" className={classes.button}>
+        // autoFocus only right after the customer chose a date here.
+        <button {...props} type="button" className={classes.button} autoFocus={autoFocus}>
           <IconCalendar size={18} stroke={1.8} aria-hidden />
           <span className={classes.label}>Đổi ngày xuất phát</span>
           <IconChevronDown className={classes.chevron} size={16} stroke={1.8} aria-hidden />

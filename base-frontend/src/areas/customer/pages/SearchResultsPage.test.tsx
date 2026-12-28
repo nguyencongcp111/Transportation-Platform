@@ -410,6 +410,38 @@ describe('đổi ngày xuất phát', () => {
     expect(day('17 tháng 12 năm 2026')).toBeEnabled()
   })
 
+  it.each(['', '&date=17%2F12%2F2026'])(
+    'link thiếu ngày hoặc ngày sai (%j) vẫn mở được trang và lịch',
+    async (dateParam) => {
+      const noDate = URL.replace('&date=2026-12-17', dateParam)
+      const { user } = renderRoute(noDate, searchBackend)
+      expect(await screen.findByRole('heading', { level: 1 })).toBeInTheDocument()
+      await user.click(dateButton())
+      expect(screen.getByText('Tháng 12, 2026')).toBeInTheDocument()
+      expect(screen.queryAllByRole('button', { pressed: true })).toHaveLength(0)
+    },
+  )
+
+  it('chọn bằng bàn phím: cùng ngày thì focus về nút', async () => {
+    const { user } = renderRoute(URL, searchBackend)
+    await screen.findByText('Nhà xe Demo Bắc Nam')
+    await user.click(dateButton())
+    day('17 tháng 12 năm 2026').focus()
+    await user.keyboard('{Enter}')
+    expect(dateButton()).toHaveAttribute('aria-expanded', 'false')
+    expect(dateButton()).toHaveFocus()
+  })
+
+  it('chọn bằng bàn phím: ngày khác thì focus về nút trên kết quả mới', async () => {
+    const { user } = renderRoute(URL, searchBackend)
+    await screen.findByText('Nhà xe Demo Bắc Nam')
+    await user.click(dateButton())
+    day('20 tháng 12 năm 2026').focus()
+    await user.keyboard('{Enter}')
+    expect(await screen.findByText('Ngày 20/12/2026 · 2 khách')).toBeInTheDocument()
+    await waitFor(() => expect(dateButton()).toHaveFocus())
+  })
+
   it('Esc đóng lịch, focus về nút', async () => {
     const { user } = renderRoute(URL, searchBackend)
     await screen.findByText('Nhà xe Demo Bắc Nam')

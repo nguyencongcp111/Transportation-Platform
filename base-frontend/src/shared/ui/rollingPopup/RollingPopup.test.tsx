@@ -4,7 +4,13 @@ import { afterEach, expect, it, vi } from 'vitest'
 import { renderWithProviders } from '@/test/render'
 import { RollingPopup } from './RollingPopup'
 
-function Harness({ side }: { side?: 'below' | 'above' | 'auto' }) {
+function Harness({
+  side,
+  closeFromInside = false,
+}: {
+  side?: 'below' | 'above' | 'auto'
+  closeFromInside?: boolean
+}) {
   const [open, setOpen] = useState(false)
   return (
     <>
@@ -18,7 +24,9 @@ function Harness({ side }: { side?: 'below' | 'above' | 'auto' }) {
           </button>
         )}
       >
-        <button type="button">Bên trong</button>
+        <button type="button" onClick={() => closeFromInside && setOpen(false)}>
+          Bên trong
+        </button>
       </RollingPopup>
       <button type="button">Ngoài</button>
     </>
@@ -53,6 +61,23 @@ it('Esc đóng và trả focus về nút', async () => {
   await user.click(trigger())
   await user.click(screen.getByRole('button', { name: 'Bên trong' }))
   await user.keyboard('{Escape}')
+  expect(trigger()).toHaveAttribute('aria-expanded', 'false')
+  expect(trigger()).toHaveFocus()
+})
+
+it('Esc vẫn đóng khi focus đã rời khỏi popup', async () => {
+  const { user } = renderWithProviders(<Harness />)
+  await user.click(trigger())
+  ;(document.activeElement as HTMLElement).blur()
+  await user.keyboard('{Escape}')
+  expect(trigger()).toHaveAttribute('aria-expanded', 'false')
+  expect(trigger()).toHaveFocus()
+})
+
+it('đóng khi focus đang ở trong popup thì focus về nút', async () => {
+  const { user } = renderWithProviders(<Harness closeFromInside />)
+  await user.click(trigger())
+  await user.click(screen.getByRole('button', { name: 'Bên trong' }))
   expect(trigger()).toHaveAttribute('aria-expanded', 'false')
   expect(trigger()).toHaveFocus()
 })

@@ -6,6 +6,9 @@ import classes from './MonthCalendar.module.css'
 
 const WEEKDAYS = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN']
 
+/** A link can carry no date, or one typed by hand: only a real "YYYY-MM-DD" counts. */
+const isDate = (date: string) => /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(date)
+
 const parse = (date: string) => {
   const [year, month] = date.split('-').map(Number)
   return { year, month }
@@ -24,7 +27,8 @@ export function MonthCalendar({
   min: string
   onChange: (date: string) => void
 }) {
-  const [view, setView] = useState(() => parse(value))
+  // An invalid value opens at the month of `min` with no day marked.
+  const [view, setView] = useState(() => parse(isDate(value) ? value : min))
   const first = parse(min)
   const atFirstMonth = view.year * 12 + view.month <= first.year * 12 + first.month
 

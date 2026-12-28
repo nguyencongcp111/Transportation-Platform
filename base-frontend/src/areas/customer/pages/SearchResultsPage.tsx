@@ -1,6 +1,6 @@
 import { Button, Loader, Text } from '@mantine/core'
 import { useEffect, useRef } from 'react'
-import { Link, useSearchParams } from 'react-router'
+import { Link, useLocation, useSearchParams } from 'react-router'
 import { getErrorMessage } from '@/shared/api/ApiError'
 import { EmptyState, ErrorFallback, PageHeader, Panel } from '@/shared/ui'
 import { useTripSearch } from '@/areas/customer/trips/api'
@@ -28,8 +28,12 @@ export function SearchResultsPage() {
   return <SearchResults key={searchKey} searchKey={searchKey} />
 }
 
+/** Navigation state that gives the focus back to the date button on the new results. */
+const DATE_BUTTON = 'departure-date'
+
 function SearchResults({ searchKey }: { searchKey: string }) {
   const [params, setParams] = useSearchParams()
+  const location = useLocation()
   const search = {
     origin: params.get('origin') ?? '',
     destination: params.get('destination') ?? '',
@@ -76,7 +80,10 @@ function SearchResults({ searchKey }: { searchKey: string }) {
           {/* Another day is another search: a new history entry, so Back returns to this one. */}
           <DepartureDatePicker
             value={search.date}
-            onChange={(date) => setParams(withDepartureDate(params, date))}
+            onChange={(date) =>
+              setParams(withDepartureDate(params, date), { state: { focus: DATE_BUTTON } })
+            }
+            autoFocus={(location.state as { focus?: string } | null)?.focus === DATE_BUTTON}
           />
         </div>
         <div className={classes.results}>

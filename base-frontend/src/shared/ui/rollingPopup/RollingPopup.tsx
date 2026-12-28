@@ -1,11 +1,11 @@
 import {
   useEffect,
   useId,
+  useLayoutEffect,
   useRef,
   useState,
   type FocusEvent,
   type HTMLAttributes,
-  type KeyboardEvent,
   type ReactNode,
   type Ref,
 } from 'react'
@@ -52,17 +52,35 @@ export function RollingPopup({
   const rootRef = useRef<HTMLDivElement>(null)
   const buttonRef = useRef<HTMLButtonElement>(null)
   const contentRef = useRef<HTMLDivElement>(null)
+  const panelRef = useRef<HTMLDivElement>(null)
   const panelId = useId()
   const [measured, setMeasured] = useState<'above' | 'below'>('below')
 
+  // On the document, not the root: focus may have left the popup (a control inside it turned disabled,
+  // or the browser does not focus buttons on click) and Esc must still close it.
   useEffect(() => {
     if (!open) return
     function handlePointerDown(event: PointerEvent) {
       if (!rootRef.current?.contains(event.target as Node)) onOpenChange(false)
     }
+    function handleKeyDown(event: globalThis.KeyboardEvent) {
+      if (event.key !== 'Escape') return
+      onOpenChange(false)
+      buttonRef.current?.focus()
+    }
     document.addEventListener('pointerdown', handlePointerDown)
-    return () => document.removeEventListener('pointerdown', handlePointerDown)
+    document.addEventListener('keydown', handleKeyDown)
+    return () => {
+      document.removeEventListener('pointerdown', handlePointerDown)
+      document.removeEventListener('keydown', handleKeyDown)
+    }
   }, [open, onOpenChange])
+
+  // Closing makes the panel inert; focus inside it would drop to the page. Before the browser does that,
+  // hand it back to the button.
+  useLayoutEffect(() => {
+    if (!open && panelRef.current?.contains(document.activeElement)) buttonRef.current?.focus()
+  }, [open])
 
   function toggle() {
     if (!open && side === 'auto' && rootRef.current && contentRef.current) {
@@ -75,12 +93,6 @@ export function RollingPopup({
       )
     }
     onOpenChange(!open)
-  }
-
-  function handleKeyDown(event: KeyboardEvent) {
-    if (event.key !== 'Escape' || !open) return
-    onOpenChange(false)
-    buttonRef.current?.focus()
   }
 
   function handleBlur(event: FocusEvent) {
@@ -96,7 +108,6 @@ export function RollingPopup({
       data-open={open || undefined}
       data-side={side === 'auto' ? measured : side}
       data-align={align}
-      onKeyDown={handleKeyDown}
       onBlur={handleBlur}
     >
       {trigger({
@@ -106,6 +117,7 @@ export function RollingPopup({
         onClick: toggle,
       })}
       <div
+        ref={panelRef}
         id={panelId}
         className={[classes.panel, panelClassName].filter(Boolean).join(' ')}
         inert={!open}
