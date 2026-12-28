@@ -1,10 +1,5 @@
-/*
- * Opening: the panel rolls down (220 ms), then the content appears (160 ms).
- * Closing: the content disappears (140 ms), then the panel rolls up (200 ms).
- * The delays below keep that order.
- */
+/* The panel and its motion come from RollingPopup; this file styles the button and the content. */
 .root {
-  position: relative;
   color: var(--mantine-color-text);
 }
 
@@ -61,49 +56,6 @@
 
 .root[data-variant='dark'][data-open] .button {
   background: rgba(255, 255, 255, 0.28);
-}
-
-.panel {
-  position: absolute;
-  top: calc(100% + 8px);
-  right: 0;
-  display: grid;
-  grid-template-rows: 0fr;
-  /* As wide as its content; otherwise it shrinks to the width of the button. */
-  width: max-content;
-  border: 1px solid var(--mantine-color-default-border);
-  border-radius: 12px;
-  background: var(--mantine-color-body);
-  box-shadow: 0 8px 28px rgba(36, 20, 23, 0.18);
-  visibility: hidden;
-  transition:
-    grid-template-rows 200ms ease-in 140ms,
-    visibility 0s 340ms;
-}
-
-.root[data-open] .panel {
-  grid-template-rows: 1fr;
-  visibility: visible;
-  transition:
-    grid-template-rows 220ms ease-out,
-    visibility 0s;
-}
-
-.clip {
-  min-height: 0;
-  overflow: hidden;
-  border-radius: inherit;
-}
-
-.content {
-  padding: 12px;
-  opacity: 0;
-  transition: opacity 140ms ease-in;
-}
-
-.root[data-open] .content {
-  opacity: 1;
-  transition: opacity 160ms ease-out 220ms;
 }
 
 .guest,
@@ -177,12 +129,11 @@
   .button:not([data-active]) {
     color: var(--mantine-color-dimmed);
   }
+}
 
-  .panel {
-    top: auto;
-    right: 12px;
-    bottom: calc(100% + 8px);
-  }
+/* Keeps the popup off the screen edge; the panel is pinned to the right of the tab. */
+.tabPanel {
+  margin-right: 12px;
 }
 
 .root[data-variant='tab'][data-open] .button {
@@ -201,11 +152,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .button,
-  .chevron,
-  .panel,
-  .content,
-  .root[data-open] .panel,
-  .root[data-open] .content {
+  .chevron {
     transition: none;
   }
 }

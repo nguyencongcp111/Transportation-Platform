@@ -1,10 +1,11 @@
 import { Button, Loader, Text, VisuallyHidden } from '@mantine/core'
 import { IconChevronDown, IconChevronRight, IconUserCircle } from '@tabler/icons-react'
-import { useEffect, useId, useRef, useState, type FocusEvent, type KeyboardEvent } from 'react'
+import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { useAuth } from '@/shared/auth'
 import defaultAvatar from '@/shared/assets/default-avatar.png'
 import classes from './AccountMenu.module.css'
+import { RollingPopup } from './rollingPopup/RollingPopup'
 
 type AccountMenuProps = {
   /** `dark`: on the red header. `tab`: an item of the bottom navigation, so the popup opens upwards. */
@@ -15,71 +16,42 @@ type AccountMenuProps = {
   active?: boolean
 }
 
-/** The "Tài khoản" button and its popup. The CSS runs the animation: panel first, then its content. */
+/** The "Tài khoản" button and its popup; RollingPopup runs the motion and the closing rules. */
 export function AccountMenu({
   variant = 'light',
   compactOnPhone = false,
   active = false,
 }: AccountMenuProps) {
   const [open, setOpen] = useState(false)
-  const rootRef = useRef<HTMLDivElement>(null)
-  const buttonRef = useRef<HTMLButtonElement>(null)
-  const panelId = useId()
-
-  useEffect(() => {
-    if (!open) return
-    function handlePointerDown(event: PointerEvent) {
-      if (!rootRef.current?.contains(event.target as Node)) setOpen(false)
-    }
-    document.addEventListener('pointerdown', handlePointerDown)
-    return () => document.removeEventListener('pointerdown', handlePointerDown)
-  }, [open])
-
-  function handleKeyDown(event: KeyboardEvent) {
-    if (event.key !== 'Escape' || !open) return
-    setOpen(false)
-    buttonRef.current?.focus()
-  }
-
-  function handleBlur(event: FocusEvent) {
-    // Without a next target the window lost focus, or the click landed on something not focusable.
-    if (event.relatedTarget && !rootRef.current?.contains(event.relatedTarget)) setOpen(false)
-  }
 
   return (
-    <div
-      ref={rootRef}
+    <RollingPopup
+      open={open}
+      onOpenChange={setOpen}
+      // On the bottom navigation there is only room above.
+      side={variant === 'tab' ? 'above' : 'below'}
+      align="end"
       className={classes.root}
+      panelClassName={variant === 'tab' ? classes.tabPanel : undefined}
       data-variant={variant}
       data-compact={compactOnPhone || undefined}
-      data-open={open || undefined}
-      onKeyDown={handleKeyDown}
-      onBlur={handleBlur}
+      trigger={(props) => (
+        <button
+          {...props}
+          type="button"
+          className={classes.button}
+          data-active={active || undefined}
+        >
+          <IconUserCircle size={variant === 'tab' ? 22 : 20} stroke={1.6} aria-hidden />
+          <span className={classes.label}>Tài khoản</span>
+          {variant !== 'tab' && (
+            <IconChevronDown className={classes.chevron} size={16} stroke={1.6} aria-hidden />
+          )}
+        </button>
+      )}
     >
-      <button
-        ref={buttonRef}
-        type="button"
-        className={classes.button}
-        aria-expanded={open}
-        aria-controls={panelId}
-        data-active={active || undefined}
-        onClick={() => setOpen(!open)}
-      >
-        <IconUserCircle size={variant === 'tab' ? 22 : 20} stroke={1.6} aria-hidden />
-        <span className={classes.label}>Tài khoản</span>
-        {variant !== 'tab' && (
-          <IconChevronDown className={classes.chevron} size={16} stroke={1.6} aria-hidden />
-        )}
-      </button>
-      {/* Stays in the page while closed, so that closing can be animated. */}
-      <div id={panelId} className={classes.panel} inert={!open} aria-hidden={!open}>
-        <div className={classes.clip}>
-          <div className={classes.content}>
-            <AccountMenuContent onNavigate={() => setOpen(false)} />
-          </div>
-        </div>
-      </div>
-    </div>
+      <AccountMenuContent onNavigate={() => setOpen(false)} />
+    </RollingPopup>
   )
 }
 
