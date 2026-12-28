@@ -57,6 +57,10 @@
     color: var(--tp-c-held-text);
   }
 
+  .mantine-Checkbox-input:not(:checked) {
+    border-color: var(--tp-c-control);
+  }
+
   .mantine-Select-option {
     min-height: 44px;
   }

@@ -11,10 +11,10 @@ export type TripSort = keyof typeof TRIP_SORTS
 
 /** Departure windows [from, to) in Vietnam time; no `to` means until the end of the day. */
 export const TIME_WINDOWS = {
-  night: { label: 'Rạng sáng (00:00–06:00)', from: '00:00', to: '06:00' },
-  morning: { label: 'Buổi sáng (06:00–12:00)', from: '06:00', to: '12:00' },
-  afternoon: { label: 'Buổi chiều (12:00–18:00)', from: '12:00', to: '18:00' },
-  evening: { label: 'Buổi tối (18:00–24:00)', from: '18:00', to: null },
+  night: { label: 'Rạng sáng (00:00–06:00)', short: 'Rạng sáng', from: '00:00', to: '06:00' },
+  morning: { label: 'Buổi sáng (06:00–12:00)', short: 'Buổi sáng', from: '06:00', to: '12:00' },
+  afternoon: { label: 'Buổi chiều (12:00–18:00)', short: 'Buổi chiều', from: '12:00', to: '18:00' },
+  evening: { label: 'Buổi tối (18:00–24:00)', short: 'Buổi tối', from: '18:00', to: null },
 } as const
 export type TimeWindow = keyof typeof TIME_WINDOWS
 

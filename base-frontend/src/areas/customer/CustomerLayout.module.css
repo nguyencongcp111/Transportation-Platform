@@ -110,7 +110,7 @@
   color: var(--tp-c-brand);
 }
 
-@media (max-width: $mantine-breakpoint-sm) {
+@media (max-width: 47.9375em) {
   .layout[data-phone-header='hidden'] {
     .header {
       display: none;

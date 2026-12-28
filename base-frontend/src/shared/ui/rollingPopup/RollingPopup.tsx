@@ -26,11 +26,14 @@ type RollingPopupProps = {
   children: ReactNode
   /** `auto` measures on opening: below when the panel fits there, otherwise the roomier side. */
   side?: 'below' | 'above' | 'auto'
-  /** Which edge of the trigger the panel lines up with. */
-  align?: 'start' | 'end'
+  /** Which edge of the trigger the panel lines up with. `auto`: the left one, unless the panel would leave the window. */
+  align?: 'start' | 'end' | 'auto'
   className?: string
   panelClassName?: string
 } & Omit<HTMLAttributes<HTMLDivElement>, 'children'>
+
+/** Room kept between a panel and the edge of the window. */
+const EDGE_GAP = 8
 
 /**
  * A button and the panel it opens, with the account popup's motion: the panel rolls out (220 ms), then its
@@ -55,6 +58,7 @@ export function RollingPopup({
   const panelRef = useRef<HTMLDivElement>(null)
   const panelId = useId()
   const [measured, setMeasured] = useState<'above' | 'below'>('below')
+  const [measuredAlign, setMeasuredAlign] = useState<'start' | 'end'>('start')
 
   // On the document, not the root: focus may have left the popup (a control inside it turned disabled,
   // or the browser does not focus buttons on click) and Esc must still close it.
@@ -92,6 +96,11 @@ export function RollingPopup({
         ),
       )
     }
+    if (!open && align === 'auto' && rootRef.current && panelRef.current) {
+      const { left } = rootRef.current.getBoundingClientRect()
+      const overflows = left + panelRef.current.offsetWidth > window.innerWidth - EDGE_GAP
+      setMeasuredAlign(overflows ? 'end' : 'start')
+    }
     onOpenChange(!open)
   }
 
@@ -107,7 +116,7 @@ export function RollingPopup({
       className={[classes.root, className].filter(Boolean).join(' ')}
       data-open={open || undefined}
       data-side={side === 'auto' ? measured : side}
-      data-align={align}
+      data-align={align === 'auto' ? measuredAlign : align}
       onBlur={handleBlur}
     >
       {trigger({

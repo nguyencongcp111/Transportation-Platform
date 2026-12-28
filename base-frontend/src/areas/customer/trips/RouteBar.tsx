@@ -1,5 +1,6 @@
 import { Button, CloseButton, VisuallyHidden } from '@mantine/core'
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
+import { usePhone } from '@/shared/lib/usePhone'
 import { RouteName } from '@/areas/customer/route/RouteLine'
 import { DepartureDatePicker } from './DepartureDatePicker'
 import classes from './RouteBar.module.css'
@@ -25,6 +26,7 @@ export function RouteBar({
   const editRef = useRef<HTMLButtonElement>(null)
   const wasEditing = useRef(false)
   const passengers = passengersFrom(params)
+  const phone = usePhone()
   const route = (
     <RouteName
       from={params.get('originName') ?? 'Điểm đi'}
@@ -82,7 +84,7 @@ export function RouteBar({
             {passengers && <span className={classes.passengers}>{passengers} khách</span>}
             <Button
               ref={editRef}
-              variant="default"
+              variant={phone ? 'transparent' : 'default'}
               className={classes.edit}
               onClick={() => setEditing(true)}
             >

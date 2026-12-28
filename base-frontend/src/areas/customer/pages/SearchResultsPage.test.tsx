@@ -96,6 +96,19 @@ it('lỗi tìm chuyến chỉ hiện trên trang, không bật thêm notificatio
   expect(show).not.toHaveBeenCalled()
 })
 
+type User = ReturnType<typeof renderRoute>['user']
+
+/** Opens a filter pill by the start of its name. */
+async function openPill(user: User, name: string) {
+  await user.click(await screen.findByRole('button', { name: new RegExp(`^${name}`) }))
+}
+
+/** Opens a filter pill and chooses one of its options. */
+async function choose(user: User, pill: string, option: string) {
+  await openPill(user, pill)
+  await user.click(screen.getByRole('button', { name: option }))
+}
+
 /** Answers every search with the same trips and remembers the search URLs. */
 function searchBackend(trips = [trip()], facets = facetsOf(trips)) {
   const searches: URLSearchParams[] = []
@@ -110,7 +123,8 @@ function searchBackend(trips = [trip()], facets = facetsOf(trips)) {
 it('chọn nhà xe gọi lại API và ghi vào URL', async () => {
   const { searches, extra } = searchBackend()
   const { user, router } = renderRoute(URL, { extra })
-  await user.click(await screen.findByLabelText('Nhà xe Demo Bắc Nam (1)'))
+  await openPill(user, 'Nhà xe')
+  await user.click(screen.getByRole('checkbox', { name: 'Nhà xe Demo Bắc Nam (1)' }))
   await waitFor(() => expect(searches.at(-1)?.getAll('providerId')).toEqual([PROVIDER_ID]))
   const params = new URLSearchParams(router.state.location.search)
   expect(params.get('provider')).toBe(PROVIDER_ID)
@@ -120,7 +134,8 @@ it('chọn nhà xe gọi lại API và ghi vào URL', async () => {
 it('mở lại từ URL thì áp dụng ngay bộ lọc', async () => {
   const { searches, extra } = searchBackend()
   renderRoute(`${URL}&category=LIMOUSINE&sort=PRICE_ASC`, { extra })
-  expect(await screen.findByLabelText('Loại xe')).toHaveValue('LIMOUSINE')
+  expect(await screen.findByRole('button', { name: 'Loại xe: Limousine' })).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Sắp xếp: Giá thấp nhất' })).toBeInTheDocument()
   expect(searches[0].get('category')).toBe('LIMOUSINE')
   expect(searches[0].get('sort')).toBe('PRICE_ASC')
 })
@@ -128,8 +143,8 @@ it('mở lại từ URL thì áp dụng ngay bộ lọc', async () => {
 it('khung giờ và sắp xếp gửi đúng tham số', async () => {
   const { searches, extra } = searchBackend()
   const { user } = renderRoute(URL, { extra })
-  await user.selectOptions(await screen.findByLabelText('Giờ đi'), 'morning')
-  await user.selectOptions(screen.getByLabelText('Sắp xếp'), 'PRICE_ASC')
+  await choose(user, 'Giờ đi', 'Buổi sáng (06:00–12:00)')
+  await choose(user, 'Sắp xếp', 'Giá thấp nhất')
   await waitFor(() => expect(searches.at(-1)?.get('sort')).toBe('PRICE_ASC'))
   expect(searches.at(-1)?.get('departureFrom')).toBe('06:00')
   expect(searches.at(-1)?.get('departureTo')).toBe('12:00')
@@ -138,10 +153,12 @@ it('khung giờ và sắp xếp gửi đúng tham số', async () => {
 it('khoảng giá chỉ áp dụng khi rời ô, không gọi API theo từng phím', async () => {
   const { searches, extra } = searchBackend()
   const { user } = renderRoute(URL, { extra })
-  await user.type(await screen.findByLabelText('Giá đến'), '300000')
+  await openPill(user, 'Giá')
+  await user.type(screen.getByRole('textbox', { name: 'Giá đến' }), '300000')
   expect(searches).toHaveLength(1)
-  // Leaving the field by ticking a provider must keep both changes.
-  await user.click(screen.getByLabelText('Nhà xe Demo Bắc Nam (1)'))
+  // Leaving the field by going on to a provider must keep both changes.
+  await openPill(user, 'Nhà xe')
+  await user.click(screen.getByRole('checkbox', { name: 'Nhà xe Demo Bắc Nam (1)' }))
   await waitFor(() => expect(searches.at(-1)?.get('providerId')).toBe(PROVIDER_ID))
   expect(searches.at(-1)?.get('priceMax')).toBe('300000')
 })
@@ -149,9 +166,10 @@ it('khoảng giá chỉ áp dụng khi rời ô, không gọi API theo từng ph
 it('giá từ lớn hơn giá đến thì báo lỗi và không gọi API', async () => {
   const { searches, extra } = searchBackend()
   const { user } = renderRoute(URL, { extra })
-  await user.type(await screen.findByLabelText('Giá đến'), '100000')
-  await user.clear(screen.getByLabelText('Giá từ'))
-  await user.type(screen.getByLabelText('Giá từ'), '200000{Enter}')
+  await openPill(user, 'Giá')
+  await user.type(screen.getByRole('textbox', { name: 'Giá đến' }), '100000')
+  await user.clear(screen.getByRole('textbox', { name: 'Giá từ' }))
+  await user.type(screen.getByRole('textbox', { name: 'Giá từ' }), '200000{Enter}')
   expect(await screen.findByText('Giá từ không được lớn hơn giá đến.')).toBeInTheDocument()
   expect(searches.some((s) => s.has('priceMin'))).toBe(false)
 })
@@ -222,7 +240,7 @@ it('đổi bộ lọc vẫn giữ chuyến đã chọn, đổi điều kiện t�
   const { user, router } = renderRoute(URL, { extra })
   await screen.findByText('Limousine 9 chỗ')
   await user.click(compareBox('Limousine Hà Thành 09:00'))
-  await user.selectOptions(screen.getByLabelText('Sắp xếp'), 'PRICE_ASC')
+  await choose(user, 'Sắp xếp', 'Giá thấp nhất')
   await waitFor(() => expect(searches.at(-1)?.get('sort')).toBe('PRICE_ASC'))
   expect(screen.getByText('Đã chọn 1 chuyến')).toBeInTheDocument()
   await act(() => router.navigate(URL.replace('2026-12-17', '2026-12-18')))
@@ -299,7 +317,7 @@ it('bảng so sánh dùng số ghế mới nhất', async () => {
   await user.click(compareBox('Nhà xe Demo Bắc Nam 08:00'))
   await user.click(compareBox('Limousine Hà Thành 09:00'))
   seats = 3
-  await user.selectOptions(screen.getByLabelText('Sắp xếp'), 'PRICE_ASC')
+  await choose(user, 'Sắp xếp', 'Giá thấp nhất')
   await screen.findByText('Còn 3 ghế')
   await user.click(screen.getByRole('button', { name: 'So sánh' }))
   const dialog = within(await screen.findByRole('dialog', { name: 'So sánh chuyến' }))
@@ -310,12 +328,12 @@ it('bộ lọc và danh sách là hai vùng riêng', async () => {
   renderRoute(URL, searchBackend())
   await screen.findByText('Nhà xe Demo Bắc Nam')
   const filters = screen.getByRole('region', { name: 'Sắp xếp và lọc' })
-  expect(within(filters).getByLabelText('Sắp xếp')).toBeInTheDocument()
+  expect(within(filters).getByRole('button', { name: /^Sắp xếp/ })).toBeInTheDocument()
   const list = screen.getByRole('region', { name: 'Danh sách chuyến' })
   expect(within(list).getByText('Nhà xe Demo Bắc Nam')).toBeInTheDocument()
   // Only this part scrolls, so the keyboard must be able to reach it.
   expect(list).toHaveAttribute('tabindex', '0')
-  expect(within(list).queryByLabelText('Sắp xếp')).not.toBeInTheDocument()
+  expect(within(list).queryByRole('button', { name: /^Sắp xếp/ })).not.toBeInTheDocument()
 })
 
 it('đổi bộ lọc thì danh sách về đầu', async () => {
@@ -323,9 +341,28 @@ it('đổi bộ lọc thì danh sách về đầu', async () => {
   const { user } = renderRoute(URL, { extra })
   await screen.findByText('Nhà xe Demo Bắc Nam')
   screen.getByRole('region', { name: 'Danh sách chuyến' }).scrollTop = 300
-  await user.selectOptions(screen.getByLabelText('Sắp xếp'), 'PRICE_ASC')
+  await choose(user, 'Sắp xếp', 'Giá thấp nhất')
   await waitFor(() => expect(searches.at(-1)?.get('sort')).toBe('PRICE_ASC'))
   expect(screen.getByRole('region', { name: 'Danh sách chuyến' }).scrollTop).toBe(0)
+})
+
+it('ngày không có chuyến nào hoặc lỗi tải thì không bày viên lọc', async () => {
+  vi.spyOn(console, 'error').mockImplementation(() => {})
+  let failing = false
+  const { router } = renderRoute(URL, {
+    extra: (url) =>
+      url.includes('/trips/search')
+        ? failing
+          ? problem(422, 'VALIDATION_ERROR')
+          : json(page([]))
+        : undefined,
+  })
+  await screen.findByText('Không có chuyến phù hợp')
+  expect(screen.queryByRole('region', { name: 'Sắp xếp và lọc' })).not.toBeInTheDocument()
+  failing = true
+  await act(() => router.navigate(URL.replace('2026-12-17', '2026-12-18')))
+  await screen.findByRole('button', { name: 'Thử lại' })
+  expect(screen.queryByRole('region', { name: 'Sắp xếp và lọc' })).not.toBeInTheDocument()
 })
 
 describe('thanh tuyến', () => {

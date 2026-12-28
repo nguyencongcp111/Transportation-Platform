@@ -53,7 +53,7 @@
 }
 
 /* Phones: seats and clock on one line, the total and the buttons on the next. */
-@media (max-width: $mantine-breakpoint-sm) {
+@media (max-width: 47.9375em) {
   .bar[data-holding] {
     flex-wrap: wrap;
 

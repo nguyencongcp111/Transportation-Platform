@@ -46,7 +46,7 @@
   width: 72px;
 }
 
-@media (max-width: $mantine-breakpoint-sm) {
+@media (max-width: 47.9375em) {
   .name {
     gap: 10px;
   }

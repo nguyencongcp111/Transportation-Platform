@@ -56,7 +56,7 @@
 }
 
 /* Phones: the button is in the middle of the bar; the panel lines up with the bar's right edge instead. */
-@media (max-width: $mantine-breakpoint-sm) {
+@media (max-width: 47.9375em) {
   div.root {
     position: static;
   }
