@@ -30,11 +30,65 @@
   flex-shrink: 0;
 }
 
+.clock {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  border-radius: 20px;
+  background: #f6f1f2;
+  font-size: 14px;
+  white-space: nowrap;
+
+  strong {
+    font-size: 18px;
+    /* Digits of one width: the clock does not wobble as it counts. */
+    font-variant-numeric: tabular-nums;
+  }
+
+  &[data-urgent] {
+    background: var(--mantine-color-brand-0);
+    color: var(--mantine-color-brand-6);
+  }
+}
+
+/* Phones: seats and clock on one line, the total and the buttons on the next. */
+@media (max-width: $mantine-breakpoint-sm) {
+  .bar[data-holding] {
+    flex-wrap: wrap;
+
+    .side {
+      flex-basis: 100%;
+      gap: 8px;
+    }
+
+    .total {
+      margin-right: auto;
+      align-items: flex-start;
+    }
+  }
+
+  /* Still read out, there is just no room to show it. */
+  .clockText {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
 @media (min-width: $mantine-breakpoint-sm) {
   .bar {
     gap: 16px;
     bottom: 0;
     min-height: 88px;
     padding: 12px 68px;
+  }
+
+  /* As wide as the seats on the left, so the clock between them stays in the middle. */
+  .bar[data-holding] .side {
+    flex: 1 0 auto;
+    justify-content: flex-end;
   }
 }

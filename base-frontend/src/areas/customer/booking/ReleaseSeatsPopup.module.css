@@ -1,0 +1,80 @@
+.button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 42px;
+  padding: 0 14px;
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: 8px;
+  background: var(--mantine-color-body);
+  color: var(--mantine-color-brand-light-color);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 160ms ease;
+
+  &:hover {
+    background: var(--mantine-color-brand-0);
+  }
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: default;
+  }
+}
+
+.root[data-open] .button {
+  border-color: transparent;
+  background: var(--mantine-color-brand-0);
+}
+
+/* The panel opens upwards, so the arrow points up once it is open. */
+.chevron {
+  flex: none;
+  transition: transform 220ms ease;
+}
+
+.root[data-open] .chevron {
+  transform: rotate(180deg);
+}
+
+.list {
+  width: 252px;
+}
+
+.seat {
+  padding: 6px;
+  border-radius: 8px;
+
+  &[data-checked],
+  &:has(input:checked) {
+    background: var(--mantine-color-brand-0);
+    font-weight: 600;
+  }
+}
+
+/* Phones: the button is in the middle of the bar; the panel lines up with the bar's right edge instead. */
+@media (max-width: $mantine-breakpoint-sm) {
+  div.root {
+    position: static;
+  }
+
+  .panel {
+    margin-right: 16px;
+  }
+
+  .button {
+    gap: 4px;
+    padding: 0 10px;
+    font-size: 14px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .button,
+  .chevron {
+    transition: none;
+  }
+}

@@ -31,7 +31,7 @@ export const authResponse = (user: AuthUser, accessToken = 'access-1') => ({
 export type FakeHandler = (
   url: string,
   init: RequestInit,
-) => Response | Promise<Response> | undefined
+) => Response | undefined | Promise<Response | undefined>
 
 /**
  * Fake backend for frontend tests. The refresh endpoint signs `user` in (or answers 401 when

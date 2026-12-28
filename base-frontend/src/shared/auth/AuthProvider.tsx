@@ -49,12 +49,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     setAccessTokenGetter(getAccessToken)
     setUnauthorizedHandler(async () => {
-      const response = await refreshSession().catch(() => null)
-      if (response) {
-        applySession(response)
-        return true
+      try {
+        const response = await refreshSession()
+        if (response) {
+          applySession(response)
+          return true
+        }
+        clearSession()
+      } catch {
+        // Identity did not answer, which says nothing about the session: stay signed in and let the
+        // request fail. The next one tries again.
       }
-      clearSession()
       return false
     })
 

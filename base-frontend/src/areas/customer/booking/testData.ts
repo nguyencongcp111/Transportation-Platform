@@ -1,4 +1,4 @@
-import type { TripSeatMap, TripSeatView } from './types'
+import type { SeatHoldResponse, TripSeatMap, TripSeatView } from './types'
 
 const LOWER = { seatClassId: 'c1', seatClassName: 'Giường nằm tầng dưới', price: 250000 }
 const UPPER = { seatClassId: 'c2', seatClassName: 'Giường nằm tầng trên', price: 220000 }
@@ -45,5 +45,29 @@ export function withStatus(
   return {
     ...map,
     seats: map.seats.map((s) => (codes.includes(s.seatCode) ? { ...s, status } : s)),
+  }
+}
+
+/** What the server answers for a hold on these seats of `seatMap()`. */
+export function holdResponse(
+  codes: string[] = ['A01'],
+  overrides: Partial<SeatHoldResponse> = {},
+): SeatHoldResponse {
+  const seats = seatMap()
+    .seats.filter((s) => codes.includes(s.seatCode))
+    .map(({ tripSeatId, seatCode, seatClassName, price }) => ({
+      tripSeatId,
+      seatCode,
+      seatClassName,
+      price,
+    }))
+  return {
+    holdId: 'hold-1',
+    tripId: '11111111-1111-1111-1111-111111111111',
+    expiresAt: '2026-12-16T03:10:00Z',
+    remainingSeconds: 600,
+    seats,
+    subtotal: seats.reduce((sum, s) => sum + s.price, 0),
+    ...overrides,
   }
 }

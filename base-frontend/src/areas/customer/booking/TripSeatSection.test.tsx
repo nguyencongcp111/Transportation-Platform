@@ -143,9 +143,9 @@ it('chuyến chưa có kho ghế', async () => {
   expect(show).not.toHaveBeenCalled()
 })
 
-it('nút tiếp tục chưa mở, bước 2 và 3 chưa tới', async () => {
+it('chưa chọn ghế thì chưa tiếp tục được, bước 2 và 3 chưa tới', async () => {
   renderRoute(URL, backend(seatMap()))
-  expect(await screen.findByRole('button', { name: 'Tiếp tục (sắp có)' })).toBeDisabled()
+  expect(await screen.findByRole('button', { name: 'Tiếp tục' })).toBeDisabled()
   const steps = within(screen.getByRole('list', { name: 'Các bước đặt vé' }))
   expect(steps.getByText('Chọn ghế').closest('li')).toHaveAttribute('aria-current', 'step')
   expect(steps.getByText('Đón/trả').closest('li')).not.toHaveAttribute('aria-current')

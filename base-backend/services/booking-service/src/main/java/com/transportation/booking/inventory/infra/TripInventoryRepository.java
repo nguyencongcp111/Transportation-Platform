@@ -14,4 +14,12 @@ public interface TripInventoryRepository extends JpaRepository<TripInventory, UU
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select i from TripInventory i where i.tripId = :tripId")
     Optional<TripInventory> lockByTripId(UUID tripId);
+
+    /**
+     * Shared trip lock for work on single seats (holds, bookings): they do not block each other, but wait for
+     * and hold off closing the sale or cancelling the trip.
+     */
+    @Lock(LockModeType.PESSIMISTIC_READ)
+    @Query("select i from TripInventory i where i.tripId = :tripId")
+    Optional<TripInventory> lockForShare(UUID tripId);
 }

@@ -25,11 +25,22 @@ spring:
       enabled: true
 
 booking:
+  security:
+    jwt:
+      # identity-service publishes its RS256 public keys here (design §12.1).
+      jwk-set-uri: ${IDENTITY_JWKS_URI:http://localhost:8081/api/auth/jwks}
+      issuer: transportation-platform-identity
   internal:
     # Shared secret transport-service sends in X-Internal-Token. No default: required at startup.
     transport-token: ${TRANSPORT_INTERNAL_TOKEN:}
   # No new holds from this long before departure (Coach Booking Design PC13).
   sale-cutoff-before-departure: 30m
+  # How long a customer keeps the seats before paying; shorten it locally to demo a hold that runs out.
+  hold-duration: ${BOOKING_HOLD_DURATION:10m}
+  expiry-job:
+    # Tidies up holds past their deadline; they count as free before it runs.
+    enabled: true
+    interval: 30s
   # Seats one customer may pick for one booking (design §7.2, §13).
   max-passengers-per-booking: 5
 
