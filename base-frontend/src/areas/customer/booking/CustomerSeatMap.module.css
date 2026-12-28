@@ -2,6 +2,12 @@
   --tab-border-color: #e3d3d5;
 }
 
+.scroll {
+  max-width: 100%;
+  padding-bottom: 4px;
+  overflow-x: auto;
+}
+
 .seat {
   font-size: 14px;
   font-weight: 600;

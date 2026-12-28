@@ -1,4 +1,4 @@
-import { Alert, Center, Loader } from '@mantine/core'
+import { Alert, Center, Loader, Stack } from '@mantine/core'
 import { useReducer, useState } from 'react'
 import { ApiError, getErrorMessage } from '@/shared/api/ApiError'
 import { EmptyState, ErrorFallback } from '@/shared/ui'
@@ -65,7 +65,8 @@ export function TripSeatSection({ tripId }: { tripId: string }) {
       </Center>
     )
   }
-  if (query.isError) {
+  // Only a first load that fails replaces the map; a failed background refresh keeps the last map.
+  if (!query.data) {
     return query.error instanceof ApiError && query.error.status === 404 ? (
       <EmptyState
         title="Chuyến này chưa mở chọn ghế"
@@ -80,7 +81,13 @@ export function TripSeatSection({ tripId }: { tripId: string }) {
   const toggle = (seat: TripSeatView) =>
     dispatch({ type: 'toggle', seat, max: map.maxSeatsPerBooking })
 
-  const alert = !map.onSale ? (
+  const refreshFailed = query.isError ? (
+    <Alert color="orange" variant="light">
+      Không cập nhật được tình trạng ghế, đang thử lại…
+    </Alert>
+  ) : null
+
+  const message = !map.onSale ? (
     <Alert color="gray" variant="light">
       Chuyến đã ngừng bán vé.
     </Alert>
@@ -105,7 +112,14 @@ export function TripSeatSection({ tripId }: { tripId: string }) {
         selected={selected}
         onToggle={toggle}
         disabled={!map.onSale}
-        notice={alert}
+        notice={
+          refreshFailed || message ? (
+            <Stack gap="xs">
+              {refreshFailed}
+              {message}
+            </Stack>
+          ) : null
+        }
       />
       <SeatSelectionBar seats={map.seats} selected={selected} />
     </>

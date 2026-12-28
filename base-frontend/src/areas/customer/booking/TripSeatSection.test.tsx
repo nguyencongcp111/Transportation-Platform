@@ -102,6 +102,28 @@ it('ghế đang chọn bị người khác giữ thì tự bỏ', async () => {
   expect(seatButton('A01')).toBeDisabled()
 })
 
+it('tải lại lỗi thì vẫn giữ sơ đồ và báo trên sơ đồ', async () => {
+  const { user } = renderRoute(URL, backend(seatMap(), problem(400, 'BAD_REQUEST')))
+  await user.click(await screen.findByRole('button', { name: /^Ghế A01,/ }))
+  act(() => {
+    focusManager.setFocused(false)
+    focusManager.setFocused(true)
+  })
+  expect(await screen.findByRole('alert')).toHaveTextContent(
+    'Không cập nhật được tình trạng ghế, đang thử lại…',
+  )
+  expect(seatButton('A01')).toHaveAttribute('aria-pressed', 'true')
+  expect(summary().getByText('A01')).toBeInTheDocument()
+  expect(screen.queryByText('Đã có lỗi xảy ra')).not.toBeInTheDocument()
+})
+
+it('sơ đồ rộng cuộn ngang trong khung, không đẩy cả trang', async () => {
+  renderRoute(URL, backend(seatMap()))
+  const deck1 = await screen.findByRole('group', { name: 'Sơ đồ ghế tầng 1' })
+  expect(deck1).toContainElement(seatButton('A01'))
+  expect(deck1).toHaveAttribute('tabindex', '0')
+})
+
 it('chuyến ngừng bán thì không chọn được', async () => {
   renderRoute(URL, backend(seatMap({ onSale: false, inventoryStatus: 'SALE_CLOSED' })))
   expect(await screen.findByRole('alert')).toHaveTextContent('Chuyến đã ngừng bán vé.')

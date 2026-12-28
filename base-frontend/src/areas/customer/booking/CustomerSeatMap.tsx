@@ -1,11 +1,12 @@
-import { Badge, Button, Group, Stack, Tabs, Text } from '@mantine/core'
+import { Badge, Button, Group, Stack, Tabs, Text, useMatches } from '@mantine/core'
 import type { ReactNode } from 'react'
 import { formatVnd } from '@/shared/lib/format'
 import { SeatDeckGrid, seatClassColors } from '@/shared/ui'
 import classes from './CustomerSeatMap.module.css'
 import type { SeatStatus, TripSeatView } from './types'
 
-const SEAT_WIDTH = 92
+/** Seat width per screen: 4 columns still fit a 360 px phone; wider layouts scroll inside their deck. */
+const SEAT_WIDTH = { base: 64, sm: 92 }
 
 const STATUS_LABEL: Record<SeatStatus, string> = {
   AVAILABLE: 'còn trống',
@@ -31,6 +32,7 @@ export function CustomerSeatMap({ seats, selected, onToggle, disabled, notice }:
   const colors = seatClassColors(seats)
   const decks = [...new Set(seats.map((s) => s.deck))].sort((a, b) => a - b)
   const picked = new Set(selected)
+  const seatWidth = useMatches(SEAT_WIDTH)
 
   const seatButton = (seat: TripSeatView) => {
     const isPicked = picked.has(seat.tripSeatId)
@@ -45,7 +47,7 @@ export function CustomerSeatMap({ seats, selected, onToggle, disabled, notice }:
     return (
       <Button
         className={[classes.seat, stateClass].filter(Boolean).join(' ')}
-        w={SEAT_WIDTH}
+        w={seatWidth}
         h={44}
         px="xs"
         radius={9}
@@ -61,18 +63,26 @@ export function CustomerSeatMap({ seats, selected, onToggle, disabled, notice }:
     )
   }
 
+  // A deck wider than the panel scrolls on its own (keyboard too), instead of pushing the page sideways.
   const grid = (onDeck: TripSeatView[]) => (
-    <Stack gap={10} align="center" pt={4}>
-      <Text size="xs" c="dimmed">
+    <Stack gap={10} pt={4}>
+      <Text size="xs" c="dimmed" ta="center">
         ↑ Đầu xe
       </Text>
-      <SeatDeckGrid
-        seats={onDeck}
-        seatWidth={SEAT_WIDTH}
-        seatKey={(seat) => seat.tripSeatId}
-        renderSeat={seatButton}
-        showDeckTitle={false}
-      />
+      <div
+        role="group"
+        aria-label={`Sơ đồ ghế tầng ${onDeck[0]?.deck ?? 1}`}
+        tabIndex={0}
+        className={classes.scroll}
+      >
+        <SeatDeckGrid
+          seats={onDeck}
+          seatWidth={seatWidth}
+          seatKey={(seat) => seat.tripSeatId}
+          renderSeat={seatButton}
+          showDeckTitle={false}
+        />
+      </div>
     </Stack>
   )
 
