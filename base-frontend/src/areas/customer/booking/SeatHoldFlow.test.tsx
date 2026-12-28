@@ -439,6 +439,18 @@ describe('phiên đăng nhập', () => {
     expect(new URLSearchParams(router.state.location.search).get('redirectTo')).toBe(URL)
   })
 
+  it('hết phiên rồi trang vẽ lại thì lời mời đăng nhập lại vẫn còn', async () => {
+    const server = bookingServer({ hold: holdResponse(['A01']) })
+    const { router } = renderRoute(URL, { ...server, signedInAs: 'customer' })
+    await screen.findByRole('timer')
+    server.onCurrent = () => problem(401, 'UNAUTHORIZED')
+    server.onRefresh = () => problem(401, 'INVALID_REFRESH_TOKEN')
+    await comeBackToTheTab()
+    await act(() => router.navigate(URL, { replace: true }))
+    await settle()
+    expect(screen.getByRole('alert')).toHaveTextContent('Đăng nhập lại để tiếp tục')
+  })
+
   it('identity tạm lỗi thì vẫn đăng nhập và vẫn thấy lượt giữ', async () => {
     const server = bookingServer({ hold: holdResponse(['A01']) })
     renderRoute(URL, { ...server, signedInAs: 'customer' })
