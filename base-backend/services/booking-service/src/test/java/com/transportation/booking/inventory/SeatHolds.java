@@ -25,7 +25,7 @@ public final class SeatHolds {
         UUID holdId = UUID.randomUUID();
         jdbc.update("insert into inventory_hold (id, trip_id, user_id, status, expires_at, seat_count, created_at)"
                         + " values (?, ?, ?, ?, ?, ?, ?)",
-                holdId, tripId, userId, status, Timestamp.from(expiresAt), seatCodes.length,
+                holdId, tripId, userId, status, Timestamp.from(expiresAt), Math.max(1, seatCodes.length),
                 Timestamp.from(expiresAt.minusSeconds(600)));
         for (String code : seatCodes) {
             jdbc.update("update trip_seat set status = 'HELD', inventory_hold_id = ? where trip_id = ? and seat_code = ?",

@@ -8,6 +8,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import org.springframework.jdbc.core.RowMapper;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
@@ -21,6 +22,19 @@ public class HoldRepository {
     /** A seat that could not be held; the code is null when the trip has no such seat. */
     public record UnavailableSeat(UUID tripSeatId, String seatCode) {
     }
+
+    public record HoldRow(UUID id, UUID tripId, String status, Instant expiresAt) {
+
+        public boolean isLive(Instant now) {
+            return "ACTIVE".equals(status) && now.isBefore(expiresAt);
+        }
+    }
+
+    private static final String HOLD_COLUMNS = "select id, trip_id, status, expires_at from inventory_hold";
+
+    private static final RowMapper<HoldRow> HOLD = (rs, row) -> new HoldRow(rs.getObject("id", UUID.class),
+            rs.getObject("trip_id", UUID.class), rs.getString("status"),
+            rs.getObject("expires_at", OffsetDateTime.class).toInstant());
 
     private final JdbcClient jdbc;
 
@@ -36,6 +50,47 @@ public class HoldRepository {
         jdbc.sql("select pg_advisory_xact_lock(hashtextextended(:key, 0))")
                 .param("key", "hold:" + userId + ":" + tripId)
                 .query((rs, row) -> 0).single();
+    }
+
+    /** The customer's hold with this id, whatever its state; empty when it is someone else's. */
+    public Optional<HoldRow> findOwned(UUID holdId, UUID userId) {
+        return jdbc.sql(HOLD_COLUMNS + " where id = :id and user_id = :userId")
+                .param("id", holdId).param("userId", userId).query(HOLD).optional();
+    }
+
+    public Optional<HoldRow> findLive(UUID userId, UUID tripId, Instant now) {
+        return jdbc.sql(HOLD_COLUMNS + " where user_id = :userId and trip_id = :tripId and status = 'ACTIVE'"
+                        + " and expires_at > :now")
+                .param("userId", userId).param("tripId", tripId).param("now", utc(now)).query(HOLD).optional();
+    }
+
+    /** ACTIVE holds whose deadline has passed, oldest first. */
+    public List<HoldRow> findDue(Instant now, int limit) {
+        return jdbc.sql(HOLD_COLUMNS + " where status = 'ACTIVE' and expires_at <= :now"
+                        + " order by expires_at limit :limit")
+                .param("now", utc(now)).param("limit", limit).query(HOLD).list();
+    }
+
+    public HoldRow lockHold(UUID holdId) {
+        return jdbc.sql(HOLD_COLUMNS + " where id = :id for update").param("id", holdId).query(HOLD).single();
+    }
+
+    /** ACTIVE → RELEASED for one hold; false when it was not ACTIVE any more. */
+    public boolean release(UUID holdId) {
+        return jdbc.sql("update inventory_hold set status = 'RELEASED' where id = :id and status = 'ACTIVE'")
+                .param("id", holdId).update() == 1;
+    }
+
+    /** ACTIVE → EXPIRED for one overdue hold; false when someone else ended it first. */
+    public boolean expire(UUID holdId, Instant now) {
+        return jdbc.sql("update inventory_hold set status = 'EXPIRED'"
+                        + " where id = :id and status = 'ACTIVE' and expires_at <= :now")
+                .param("id", holdId).param("now", utc(now)).update() == 1;
+    }
+
+    public void setSeatCount(UUID holdId, int seatCount) {
+        jdbc.sql("update inventory_hold set seat_count = :seatCount where id = :id")
+                .param("seatCount", seatCount).param("id", holdId).update();
     }
 
     /** ACTIVE → RELEASED for the customer's hold on this trip, live or already past its deadline. */
@@ -64,6 +119,13 @@ public class HoldRepository {
         jdbc.sql("update trip_seat set status = 'AVAILABLE', inventory_hold_id = null, version = version + 1"
                         + " where inventory_hold_id = :holdId and status = 'HELD'")
                 .param("holdId", holdId).update();
+    }
+
+    /** Frees only these seats of the hold. */
+    public void freeSeats(UUID holdId, Collection<UUID> seatIds) {
+        jdbc.sql("update trip_seat set status = 'AVAILABLE', inventory_hold_id = null, version = version + 1"
+                        + " where inventory_hold_id = :holdId and status = 'HELD' and id = any(:seatIds)")
+                .param("holdId", holdId).param("seatIds", seatIds.toArray(UUID[]::new)).update();
     }
 
     public void insert(UUID holdId, UUID tripId, UUID userId, Instant expiresAt, int seatCount, Instant now) {

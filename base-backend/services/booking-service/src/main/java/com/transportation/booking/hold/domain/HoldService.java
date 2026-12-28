@@ -4,7 +4,9 @@ import com.transportation.booking.common.error.ApiException;
 import com.transportation.booking.common.error.ErrorCodes;
 import com.transportation.booking.hold.HoldErrorCodes;
 import com.transportation.booking.hold.api.HoldResponse;
+import com.transportation.booking.hold.api.HoldResponse.Seat;
 import com.transportation.booking.hold.infra.HoldRepository;
+import com.transportation.booking.hold.infra.HoldRepository.HoldRow;
 import com.transportation.booking.hold.infra.HoldRepository.UnavailableSeat;
 import com.transportation.booking.inventory.InventoryErrorCodes;
 import com.transportation.booking.inventory.domain.TripInventory;
@@ -16,7 +18,10 @@ import java.time.temporal.ChronoUnit;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -80,6 +85,63 @@ public class HoldService {
                     "Some seats are no longer available.", Map.of("unavailableSeats", missing));
         }
         return HoldResponse.of(holdId, tripId, expiresAt, now, holds.seatsOf(holdId));
+    }
+
+    /** The customer's live hold on this trip, if any. */
+    @Transactional(readOnly = true)
+    public Optional<HoldResponse> current(UUID userId, UUID tripId) {
+        Instant now = clock.instant();
+        return holds.findLive(userId, tripId, now).map(hold -> respond(hold, now));
+    }
+
+    /** Gives all seats back. Releasing a hold that already ended changes nothing. */
+    @Transactional
+    public void release(UUID userId, UUID holdId) {
+        HoldRow hold = lockOwned(userId, holdId);
+        if (holds.release(holdId)) {
+            holds.lockSeats(hold.tripId(), List.of(), holdId);
+            holds.freeSeats(holdId);
+        }
+    }
+
+    /**
+     * Gives some seats back and keeps the rest until the same deadline: dropping a seat must not buy time.
+     * Empty when no seat is left, which releases the hold.
+     */
+    @Transactional
+    public Optional<HoldResponse> releaseSeats(UUID userId, UUID holdId, List<UUID> tripSeatIds) {
+        HoldRow hold = lockOwned(userId, holdId);
+        Instant now = clock.instant();
+        if (!hold.isLive(now)) {
+            throw new ApiException(HttpStatus.CONFLICT, HoldErrorCodes.HOLD_EXPIRED, "The hold has ended.");
+        }
+        holds.lockSeats(hold.tripId(), List.of(), holdId);
+        Set<UUID> held = holds.seatsOf(holdId).stream().map(Seat::tripSeatId).collect(Collectors.toSet());
+        Set<UUID> dropped = Set.copyOf(tripSeatIds);
+        if (dropped.isEmpty() || !held.containsAll(dropped)) {
+            throw new ApiException(HttpStatus.UNPROCESSABLE_CONTENT, ErrorCodes.VALIDATION_ERROR,
+                    "Choose seats that belong to this hold.");
+        }
+        holds.freeSeats(holdId, dropped);
+        if (dropped.size() == held.size()) {
+            holds.release(holdId);
+            return Optional.empty();
+        }
+        holds.setSeatCount(holdId, held.size() - dropped.size());
+        return Optional.of(respond(hold, now));
+    }
+
+    /** Takes the locks in the usual order and returns the hold as it is then; 404 also for other people's. */
+    private HoldRow lockOwned(UUID userId, UUID holdId) {
+        UUID tripId = holds.findOwned(holdId, userId).orElseThrow(() -> new ApiException(
+                HttpStatus.NOT_FOUND, HoldErrorCodes.HOLD_NOT_FOUND, "Hold not found.")).tripId();
+        inventories.lockForShare(tripId);
+        holds.serializeCustomer(userId, tripId);
+        return holds.lockHold(holdId);
+    }
+
+    private HoldResponse respond(HoldRow hold, Instant now) {
+        return HoldResponse.of(hold.id(), hold.tripId(), hold.expiresAt(), now, holds.seatsOf(hold.id()));
     }
 
     private void requireSeatList(List<UUID> tripSeatIds) {
