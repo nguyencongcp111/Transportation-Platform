@@ -60,8 +60,9 @@ public class HoldService {
         TripInventory inventory = inventories.lockForShare(tripId).orElseThrow(() -> new ApiException(
                 HttpStatus.NOT_FOUND, InventoryErrorCodes.TRIP_INVENTORY_NOT_FOUND, "Trip inventory not found."));
         holds.serializeCustomer(userId, tripId);
-        // Read after the locks: time spent waiting for them must not count as hold time.
-        Instant now = clock.instant();
+        // Read after the locks: time spent waiting for them must not count as hold time. Whole milliseconds,
+        // because PostgreSQL drops nanoseconds: the deadline reads back exactly as it was answered.
+        Instant now = clock.instant().truncatedTo(ChronoUnit.MILLIS);
         if (!inventory.isBookable(now, saleCutoff)) {
             throw new ApiException(HttpStatus.CONFLICT, HoldErrorCodes.TRIP_NOT_ON_SALE,
                     "The trip is not on sale.");
@@ -73,8 +74,7 @@ public class HoldService {
             holds.freeSeats(previous);
         }
         UUID holdId = UUID.randomUUID();
-        // PostgreSQL keeps microseconds; whole milliseconds read back exactly as they were answered.
-        Instant expiresAt = now.plus(holdDuration).truncatedTo(ChronoUnit.MILLIS);
+        Instant expiresAt = now.plus(holdDuration);
         holds.insert(holdId, tripId, userId, expiresAt, tripSeatIds.size(), now);
         holds.takeFreeSeats(holdId, tripId, tripSeatIds, now);
 
