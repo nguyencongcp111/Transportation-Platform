@@ -30,6 +30,8 @@ booking:
     transport-token: ${TRANSPORT_INTERNAL_TOKEN:}
   # No new holds from this long before departure (Coach Booking Design PC13).
   sale-cutoff-before-departure: 30m
+  # Seats one customer may pick for one booking (design §7.2, §13).
+  max-passengers-per-booking: 5
 
 server:
   port: 8083

@@ -41,17 +41,15 @@ public class AvailabilityService {
     public AvailabilityBatchResponse availability(Set<UUID> tripIds) {
         Map<UUID, TripInventory> byTrip = inventories.findAllById(tripIds).stream()
                 .collect(Collectors.toMap(TripInventory::getTripId, Function.identity()));
-        Map<UUID, Long> available = seats.countByTripIdInAndStatus(tripIds, TripSeatStatus.AVAILABLE).stream()
-                .collect(Collectors.toMap(TripSeatCount::getTripId, TripSeatCount::getSeats));
         Instant now = clock.instant();
+        Map<UUID, Long> available = seats.countFreeByTripIdIn(tripIds, now).stream()
+                .collect(Collectors.toMap(TripSeatCount::getTripId, TripSeatCount::getSeats));
         return new AvailabilityBatchResponse(tripIds.stream().map(tripId -> {
             TripInventory inventory = byTrip.get(tripId);
             if (inventory == null) {
                 return new Item(tripId, "NOT_INITIALIZED", 0);
             }
-            boolean bookable = inventory.getStatus() == TripInventoryStatus.OPEN
-                    && now.isBefore(inventory.getDepartureTime().minus(saleCutoff));
-            int count = bookable ? available.getOrDefault(tripId, 0L).intValue() : 0;
+            int count = inventory.isBookable(now, saleCutoff) ? available.getOrDefault(tripId, 0L).intValue() : 0;
             return new Item(tripId, inventory.getStatus().name(), count);
         }).toList());
     }

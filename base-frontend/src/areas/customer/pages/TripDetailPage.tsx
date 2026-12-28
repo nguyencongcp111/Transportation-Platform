@@ -1,27 +1,24 @@
-import {
-  Badge,
-  Button,
-  Card,
-  Center,
-  Group,
-  Loader,
-  Stack,
-  Table,
-  Text,
-  Timeline,
-  Title,
-} from '@mantine/core'
-import { Link, useParams, useSearchParams } from 'react-router'
+import { Anchor, Button, Center, Divider, Group, Loader, Stack, Text, Title } from '@mantine/core'
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router'
 import { ApiError, getErrorMessage } from '@/shared/api/ApiError'
 import { formatDate, formatDuration, formatTime, formatVnd } from '@/shared/lib/format'
 import { EmptyState, ErrorFallback } from '@/shared/ui'
+import { BookingSteps } from '@/areas/customer/booking/BookingSteps'
+import { TripSeatSection } from '@/areas/customer/booking/TripSeatSection'
 import { useTripDetail } from '@/areas/customer/trips/api'
-import type { StopPoint } from '@/areas/customer/trips/types'
+import { amenitiesOf } from '@/areas/customer/trips/compareTrips'
+import type { TripDetail } from '@/areas/customer/trips/types'
+import classes from './TripDetailPage.module.css'
 
+/** The booking page of one trip ("Đặt vé"): step 1 picks seats; pick-up/drop-off and payment follow. */
 export function TripDetailPage() {
   const { tripId = '' } = useParams()
   const [params] = useSearchParams()
   const query = useTripDetail(tripId, params.get('origin') ?? '', params.get('destination') ?? '')
+  const navigate = useNavigate()
+  const location = useLocation()
+  // Back to the results the customer came from; a link opened directly goes home instead.
+  const back = () => (location.key === 'default' ? navigate('/') : navigate(-1))
 
   if (query.isPending) {
     return (
@@ -48,97 +45,90 @@ export function TripDetailPage() {
 
   const trip = query.data
   return (
-    <Stack>
-      <div>
-        <Title order={1} size="h2">
-          {trip.providerName}
-        </Title>
-        <Text c="dimmed">{trip.vehicleTypeName}</Text>
-        <Text c="dimmed" size="sm">
-          {trip.routeName}
-        </Text>
-      </div>
-
-      <Card>
-        <Stack gap="xs">
-          <Text size="sm" c="dimmed">
-            {formatDate(trip.departureTime)}
-          </Text>
-          <Group gap="xs">
-            <Text size="xl" fw={700}>
-              {formatTime(trip.departureTime)} {trip.origin.name}
+    <>
+      <div className={classes.block}>
+        <div className={classes.head}>
+          <Stack gap={2}>
+            <Anchor component="button" type="button" size="sm" fw={600} ta="left" onClick={back}>
+              ← Kết quả tìm chuyến
+            </Anchor>
+            <Title order={1} size="h2">
+              {trip.origin.name} → {trip.destination.name}
+            </Title>
+            <Text size="sm" c="dimmed">
+              {trip.providerName} · {formatTime(trip.departureTime)},{' '}
+              {formatDate(trip.departureTime)}
             </Text>
-          </Group>
-          <Text size="sm" c="dimmed">
-            {formatDuration(trip.durationMinutes)}
-          </Text>
-          <Text size="xl" fw={700}>
-            {formatTime(trip.arrivalTime)} {trip.destination.name}
-          </Text>
-          {trip.availabilityKnown ? (
-            <Badge variant="light">Còn {trip.availableSeats ?? 0} ghế</Badge>
-          ) : (
-            <Badge variant="light" color="gray">
-              Chưa rõ số ghế trống
-            </Badge>
-          )}
-        </Stack>
-      </Card>
-
-      <Card>
-        <Title order={2} size="h4" mb="sm">
-          Hạng ghế và giá vé
-        </Title>
-        <Table>
-          <Table.Thead>
-            <Table.Tr>
-              <Table.Th>Hạng ghế</Table.Th>
-              <Table.Th>Tiện ích</Table.Th>
-              <Table.Th ta="right">Giá</Table.Th>
-            </Table.Tr>
-          </Table.Thead>
-          <Table.Tbody>
-            {trip.seatClasses.map((seatClass) => (
-              <Table.Tr key={seatClass.seatClassId}>
-                <Table.Td>{seatClass.name}</Table.Td>
-                <Table.Td>{seatClass.amenities ?? '—'}</Table.Td>
-                <Table.Td ta="right">{formatVnd(seatClass.price)}</Table.Td>
-              </Table.Tr>
-            ))}
-          </Table.Tbody>
-        </Table>
-      </Card>
-
-      <Card>
-        <Title order={2} size="h4" mb="sm">
-          Điểm đón
-        </Title>
-        <StopTimeline points={trip.pickupPoints} />
-      </Card>
-      <Card>
-        <Title order={2} size="h4" mb="sm">
-          Điểm trả
-        </Title>
-        <StopTimeline points={trip.dropoffPoints} />
-      </Card>
-
-      <Button size="md" disabled>
-        Chọn ghế (sắp có)
-      </Button>
-    </Stack>
+          </Stack>
+          <BookingSteps active={1} />
+        </div>
+        <div className={classes.columns}>
+          <div className={`${classes.panel} ${classes.seats}`}>
+            <TripSeatSection tripId={trip.tripId} />
+          </div>
+          <TripSummary trip={trip} />
+        </div>
+      </div>
+      {/* Keeps the end of the page clear of the fixed selection bar. */}
+      <div className={classes.barSpace} aria-hidden />
+    </>
   )
 }
 
-function StopTimeline({ points }: { points: StopPoint[] }) {
+function TripSummary({ trip }: { trip: TripDetail }) {
+  const amenities = amenitiesOf(trip)
   return (
-    <Timeline bulletSize={14} lineWidth={2}>
-      {points.map((point) => (
-        <Timeline.Item key={point.stopId} title={point.name}>
+    <section aria-label="Thông tin chuyến" className={`${classes.panel} ${classes.info}`}>
+      <Stack gap="sm">
+        <Title order={2} size="h4">
+          Thông tin chuyến
+        </Title>
+        <div>
+          <Text fw={600}>{trip.providerName}</Text>
           <Text size="sm" c="dimmed">
-            {formatTime(point.time)}
+            {trip.vehicleTypeName}
           </Text>
-        </Timeline.Item>
-      ))}
-    </Timeline>
+        </div>
+        <Stack gap={4}>
+          <Group gap="sm" wrap="nowrap">
+            <Text fz={18} fw={700}>
+              {formatTime(trip.departureTime)}
+            </Text>
+            <Text>{trip.origin.name}</Text>
+          </Group>
+          <Text size="sm" c="dimmed">
+            {formatDuration(trip.durationMinutes)} · Ngày {formatDate(trip.departureTime)}
+          </Text>
+          <Group gap="sm" wrap="nowrap">
+            <Text fz={18} fw={700}>
+              {formatTime(trip.arrivalTime)}
+            </Text>
+            <Text>{trip.destination.name}</Text>
+          </Group>
+        </Stack>
+        <Divider color="#e3d3d5" />
+        <Stack gap={6}>
+          <Text fw={600} size="sm">
+            Hạng ghế và giá
+          </Text>
+          {trip.seatClasses.map((seatClass) => (
+            <Group key={seatClass.seatClassId} justify="space-between" wrap="nowrap">
+              <Text size="sm">{seatClass.name}</Text>
+              <Text size="sm" fw={600}>
+                {formatVnd(seatClass.price)}
+              </Text>
+            </Group>
+          ))}
+        </Stack>
+        {amenities.length > 0 && (
+          <Text size="sm" c="dimmed">
+            Tiện ích: {amenities.join(', ')}
+          </Text>
+        )}
+        <Text size="sm" c="dimmed" className={classes.tip}>
+          Mỗi đơn tối đa 5 ghế. Ghế được giữ 10 phút sau khi bạn bấm Tiếp tục.
+        </Text>
+      </Stack>
+    </section>
   )
 }

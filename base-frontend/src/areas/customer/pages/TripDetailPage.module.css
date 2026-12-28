@@ -1,0 +1,67 @@
+.block,
+.columns {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+}
+
+.panel {
+  padding: 16px 20px 20px;
+  border: 1px solid #e3d3d5;
+  border-radius: 14px;
+  background: #fff;
+}
+
+.tip {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #fbf6f6;
+}
+
+/* Height of the fixed selection bar, plus a little air. */
+.barSpace {
+  height: 104px;
+}
+
+@media (min-width: $mantine-breakpoint-sm) {
+  .barSpace {
+    height: 80px;
+  }
+}
+
+/* From here up the page is one block like the search results, seat map and trip side by side. */
+@media (min-width: 62em) {
+  .block {
+    width: 94.44vw;
+    margin-inline: auto;
+    padding: 26px 28px;
+    border: 1px solid #fff;
+    border-radius: 28px;
+    background: rgba(255, 255, 255, 0.7);
+    box-shadow: 0 8px 32px rgba(36, 20, 22, 0.14);
+  }
+
+  .columns {
+    flex-direction: row;
+    align-items: stretch;
+    gap: 24px;
+  }
+
+  .seats {
+    flex: 1.6;
+    min-width: 0;
+  }
+
+  .info {
+    flex: 1;
+    min-width: 280px;
+  }
+}
