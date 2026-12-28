@@ -66,4 +66,20 @@ class TripSeatRoutingTest {
         assertThat(transport.lastPath()).isEqualTo("/api/trips/search");
         assertThat(booking.lastPath()).isNull();
     }
+
+    @Test
+    void holdsGoToBooking() {
+        client.post().uri("/api/holds").exchange().expectStatus().isOk();
+        assertThat(booking.lastPath()).isEqualTo("/api/holds");
+        client.delete().uri("/api/holds/1/seats?tripSeatId=2").exchange().expectStatus().isOk();
+        assertThat(booking.lastPath()).isEqualTo("/api/holds/1/seats");
+        assertThat(transport.lastPath()).isNull();
+    }
+
+    @Test
+    void holdRequestsKeepTheAuthorizationHeader() {
+        client.get().uri("/api/holds/current?tripId=1").header("Authorization", "Bearer x").exchange()
+                .expectStatus().isOk();
+        assertThat(booking.lastHeader("Authorization")).isEqualTo("Bearer x");
+    }
 }
