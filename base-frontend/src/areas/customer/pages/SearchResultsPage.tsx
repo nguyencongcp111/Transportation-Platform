@@ -2,7 +2,8 @@ import { Button, Loader, Text } from '@mantine/core'
 import { useEffect, useRef } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router'
 import { getErrorMessage } from '@/shared/api/ApiError'
-import { EmptyState, ErrorFallback, PageHeader, Panel } from '@/shared/ui'
+import { usePageTitle } from '@/shared/lib/usePageTitle'
+import { EmptyState, ErrorFallback, Panel } from '@/shared/ui'
 import { useTripSearch } from '@/areas/customer/trips/api'
 import { MAX_COMPARE } from '@/areas/customer/trips/compareTrips'
 import { rememberSearch } from '@/areas/customer/trips/lastSearch'
@@ -14,8 +15,8 @@ import {
   writeFilters,
   type TripFilterValues,
 } from '@/areas/customer/trips/tripFilters'
-import { DepartureDatePicker } from '@/areas/customer/trips/DepartureDatePicker'
-import { withDepartureDate } from '@/areas/customer/trips/searchParams'
+import { RouteBar } from '@/areas/customer/trips/RouteBar'
+import { passengersFrom, withDepartureDate } from '@/areas/customer/trips/searchParams'
 import { TripFilterPanel } from '@/areas/customer/trips/TripFilterPanel'
 import { useComparedTrips } from '@/areas/customer/trips/useComparedTrips'
 import classes from './SearchResultsPage.module.css'
@@ -42,13 +43,15 @@ function SearchResults({ searchKey }: { searchKey: string }) {
     date: params.get('date') ?? '',
     passengers: Number(params.get('passengers') ?? '1'),
   }
-  const title = `${params.get('originName') ?? 'Điểm đi'} → ${params.get('destinationName') ?? 'Điểm đến'}`
+  usePageTitle(
+    `${params.get('originName') ?? 'Điểm đi'} đến ${params.get('destinationName') ?? 'Điểm đến'}`,
+  )
+  const passengers = passengersFrom(params)
   const filters = readFilters(params)
   const query = useTripSearch(search, filters)
   const [compared, setCompared] = useComparedTrips(searchKey)
   const trips = query.data?.pages.flatMap((p) => p.content) ?? []
   const first = query.data?.pages[0]
-  const [year, month, day] = search.date.split('-')
 
   // One click can change two filters (leaving a price field and ticking a box) before the page renders again:
   // each change starts from the latest URL, not from the last rendered one.
@@ -66,10 +69,13 @@ function SearchResults({ searchKey }: { searchKey: string }) {
 
   return (
     <div className={classes.block}>
-      <PageHeader
-        title={title}
-        description={`Ngày ${day}/${month}/${year} · ${search.passengers} khách`}
-        mb={0}
+      <RouteBar
+        params={params}
+        // Another day is another search: a new history entry, so Back returns to this one.
+        onDateChange={(date) =>
+          setParams(withDepartureDate(params, date), { state: { focus: DATE_BUTTON } })
+        }
+        focusDate={(location.state as { focus?: string } | null)?.focus === DATE_BUTTON}
       />
       <div className={classes.columns}>
         <div className={classes.side}>
@@ -78,14 +84,6 @@ function SearchResults({ searchKey }: { searchKey: string }) {
             facets={first?.facets}
             onChange={changeFilters}
             onClear={clearFilters}
-          />
-          {/* Another day is another search: a new history entry, so Back returns to this one. */}
-          <DepartureDatePicker
-            value={search.date}
-            onChange={(date) =>
-              setParams(withDepartureDate(params, date), { state: { focus: DATE_BUTTON } })
-            }
-            autoFocus={(location.state as { focus?: string } | null)?.focus === DATE_BUTTON}
           />
         </div>
         <div className={classes.results}>
@@ -142,6 +140,7 @@ function SearchResults({ searchKey }: { searchKey: string }) {
                   <TripCard
                     key={trip.tripId}
                     trip={trip}
+                    passengers={passengers}
                     compared={compared.some((t) => t.tripId === trip.tripId)}
                     compareFull={compared.length >= MAX_COMPARE}
                     onCompareChange={(on) =>
@@ -167,6 +166,7 @@ function SearchResults({ searchKey }: { searchKey: string }) {
           <TripComparison
             // The current results are newer than the moment a trip was chosen.
             trips={compared.map((c) => trips.find((t) => t.tripId === c.tripId) ?? c)}
+            passengers={passengers}
             onRemove={removeCompared}
             onClear={() => setCompared([])}
           />

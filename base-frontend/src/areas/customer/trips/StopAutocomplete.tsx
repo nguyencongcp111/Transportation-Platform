@@ -43,6 +43,8 @@ export function StopAutocomplete({ label, value, onChange, originStopId, error }
       label={label}
       placeholder="Nhập tên bến xe, điểm đón"
       searchable
+      // Opens on click or typing, not when a form just gave the field the focus.
+      openOnFocus={false}
       clearable
       clearSectionMode="clear"
       value={value?.stopId ?? null}

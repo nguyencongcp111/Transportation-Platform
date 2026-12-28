@@ -75,7 +75,7 @@ it('đặt vé mở trang đặt vé của chuyến', async () => {
   const link = await screen.findByRole('link', { name: /Đặt vé/ })
   expect(link).toHaveAttribute(
     'href',
-    `/trips/11111111-1111-1111-1111-111111111111?origin=${STOP_A.stopId}&destination=${STOP_B.stopId}`,
+    `/trips/11111111-1111-1111-1111-111111111111?origin=${STOP_A.stopId}&destination=${STOP_B.stopId}&passengers=2`,
   )
   expect(screen.queryByRole('link', { name: /Xem chi tiết/ })).not.toBeInTheDocument()
   await user.click(link)
@@ -328,6 +328,89 @@ it('đổi bộ lọc thì danh sách về đầu', async () => {
   expect(screen.getByRole('region', { name: 'Danh sách chuyến' }).scrollTop).toBe(0)
 })
 
+describe('thanh tuyến', () => {
+  it('tên tuyến là tiêu đề trang và tên tab', async () => {
+    renderRoute(URL, searchBackend())
+    expect(
+      await screen.findByRole('heading', {
+        level: 1,
+        name: 'Bến xe Mỹ Đình đến Bến xe Niệm Nghĩa',
+      }),
+    ).toBeInTheDocument()
+    expect(document.title).toBe('Bến xe Mỹ Đình đến Bến xe Niệm Nghĩa · Transportation Platform')
+    expect(screen.getByText('2 khách')).toBeInTheDocument()
+  })
+
+  it('bấm Sửa thì mở form điền sẵn ngay tại chỗ', async () => {
+    const { user, router } = renderRoute(URL, searchBackend())
+    await screen.findByText('Nhà xe Demo Bắc Nam')
+    await user.click(screen.getByRole('button', { name: 'Sửa' }))
+    const origin = screen.getByRole('combobox', { name: 'Điểm đi' })
+    expect(origin).toHaveValue(STOP_A.name)
+    expect(origin).toHaveFocus()
+    expect(screen.getByRole('combobox', { name: 'Điểm đến' })).toHaveValue(STOP_B.name)
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
+    expect(router.state.location.pathname).toBe('/search')
+    expect(screen.getByText('Nhà xe Demo Bắc Nam')).toBeInTheDocument()
+  })
+
+  it.each(['Đóng', 'Esc'])('đóng form bằng %s thì về thanh tuyến, focus ở Sửa', async (how) => {
+    const { user, router } = renderRoute(URL, searchBackend())
+    await screen.findByText('Nhà xe Demo Bắc Nam')
+    const before = router.state.location.key
+    await user.click(screen.getByRole('button', { name: 'Sửa' }))
+    if (how === 'Esc') await user.keyboard('{Escape}')
+    else await user.click(screen.getByRole('button', { name: 'Đóng' }))
+    expect(screen.getByRole('button', { name: 'Sửa' })).toHaveFocus()
+    expect(screen.queryByRole('combobox', { name: 'Điểm đi' })).not.toBeInTheDocument()
+    expect(router.state.location.key).toBe(before)
+  })
+
+  it('Esc khi đang mở lịch trong form chỉ đóng lịch', async () => {
+    const { user } = renderRoute(URL, searchBackend())
+    await screen.findByText('Nhà xe Demo Bắc Nam')
+    await user.click(screen.getByRole('button', { name: 'Sửa' }))
+    const date = screen.getByRole('button', { name: /^Ngày đi/ })
+    await user.click(date)
+    await user.keyboard('{Escape}')
+    expect(date).toHaveAttribute('aria-expanded', 'false')
+    expect(date).toHaveFocus()
+  })
+
+  it('tìm lại y như cũ thì form cũng đóng', async () => {
+    const { user } = renderRoute(URL.replace('2026-12-17', '2099-12-17'), searchBackend())
+    await screen.findByText('Nhà xe Demo Bắc Nam')
+    await user.click(screen.getByRole('button', { name: 'Sửa' }))
+    await user.click(screen.getByRole('button', { name: 'Tìm chuyến' }))
+    expect(await screen.findByRole('button', { name: 'Sửa' })).toBeInTheDocument()
+  })
+
+  it('đổi số khách trong form thì tìm lại', async () => {
+    const { searches, extra } = searchBackend()
+    const { user, router } = renderRoute(URL.replace('2026-12-17', '2099-12-17'), { extra })
+    await screen.findByText('Nhà xe Demo Bắc Nam')
+    await user.click(screen.getByRole('button', { name: 'Sửa' }))
+    await user.click(screen.getByRole('button', { name: 'Thêm khách' }))
+    await user.click(screen.getByRole('button', { name: 'Tìm chuyến' }))
+    expect(await screen.findByText('3 khách')).toBeInTheDocument()
+    expect(router.state.location.search).toContain('passengers=3')
+    await waitFor(() => expect(searches.at(-1)?.get('passengers')).toBe('3'))
+  })
+
+  it('lỗi tải thì thanh tuyến vẫn dùng được', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const { user } = renderRoute(URL, {
+      extra: (url) =>
+        url.includes('/trips/search') ? problem(422, 'VALIDATION_ERROR') : undefined,
+    })
+    await screen.findByRole('button', { name: 'Thử lại' })
+    await user.click(screen.getByRole('button', { name: /^Đổi ngày xuất phát/ }))
+    expect(screen.getByRole('button', { name: 'Tháng sau' })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Sửa' }))
+    expect(screen.getByRole('combobox', { name: 'Điểm đi' })).toBeInTheDocument()
+  })
+})
+
 describe('đổi ngày xuất phát', () => {
   // 10:00 on 16/12/2026 in Vietnam; the URL searches 17/12.
   beforeEach(() => {
@@ -341,7 +424,7 @@ describe('đổi ngày xuất phát', () => {
   const searchBackend = {
     extra: (url: string) => (url.includes('/trips/search') ? json(page([trip()])) : undefined),
   }
-  const dateButton = () => screen.getByRole('button', { name: 'Đổi ngày xuất phát' })
+  const dateButton = () => screen.getByRole('button', { name: /^Đổi ngày xuất phát/ })
   const day = (label: string) => screen.getByRole('button', { name: label })
 
   it('đổi ngày xuất phát ngay trên trang kết quả', async () => {
@@ -356,7 +439,7 @@ describe('đổi ngày xuất phát', () => {
 
     await user.click(day('20 tháng 12 năm 2026'))
     await waitFor(() => expect(router.state.location.search).toContain('date=2026-12-20'))
-    expect(await screen.findByText('Ngày 20/12/2026 · 2 khách')).toBeInTheDocument()
+    expect(await screen.findByText('Chủ Nhật, 20/12/2026')).toBeInTheDocument()
     await waitFor(() =>
       expect(
         fetchMock.mock.calls.some(
@@ -395,9 +478,9 @@ describe('đổi ngày xuất phát', () => {
     await screen.findByText('Nhà xe Demo Bắc Nam')
     await user.click(dateButton())
     await user.click(day('20 tháng 12 năm 2026'))
-    expect(await screen.findByText('Ngày 20/12/2026 · 2 khách')).toBeInTheDocument()
+    expect(await screen.findByText('Chủ Nhật, 20/12/2026')).toBeInTheDocument()
     await act(() => router.navigate(-1))
-    expect(await screen.findByText('Ngày 17/12/2026 · 2 khách')).toBeInTheDocument()
+    expect(await screen.findByText('Thứ Năm, 17/12/2026')).toBeInTheDocument()
   })
 
   it('hôm nay tính theo giờ Việt Nam', async () => {
@@ -438,7 +521,7 @@ describe('đổi ngày xuất phát', () => {
     await user.click(dateButton())
     day('20 tháng 12 năm 2026').focus()
     await user.keyboard('{Enter}')
-    expect(await screen.findByText('Ngày 20/12/2026 · 2 khách')).toBeInTheDocument()
+    expect(await screen.findByText('Chủ Nhật, 20/12/2026')).toBeInTheDocument()
     await waitFor(() => expect(dateButton()).toHaveFocus())
   })
 

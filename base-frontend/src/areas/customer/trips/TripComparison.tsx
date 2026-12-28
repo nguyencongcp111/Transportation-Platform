@@ -10,12 +10,13 @@ import type { TripSearchItem } from './types'
 
 type Props = {
   trips: TripSearchItem[]
+  passengers: number | null
   onRemove: (tripId: string) => void
   onClear: () => void
 }
 
 /** Bar with the chosen trips and a dialog showing them side by side. */
-export function TripComparison({ trips, onRemove, onClear }: Props) {
+export function TripComparison({ trips, passengers, onRemove, onClear }: Props) {
   const [opened, { open, close }] = useDisclosure()
   if (trips.length === 0) return null
   function remove(tripId: string) {
@@ -65,7 +66,7 @@ export function TripComparison({ trips, onRemove, onClear }: Props) {
       cell: (t) => (
         <Button
           component={Link}
-          to={tripDetailUrl(t)}
+          to={tripDetailUrl(t, passengers)}
           size="xs"
           variant="light"
           aria-label={`Đặt vé ${t.providerName} ${formatTime(t.departureTime)}`}

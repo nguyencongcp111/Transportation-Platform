@@ -8,13 +8,14 @@ import type { TripSearchItem } from './types'
 
 type Props = {
   trip: TripSearchItem
+  passengers: number | null
   compared: boolean
   /** The comparison is full; a trip already in it can still be taken out. */
   compareFull: boolean
   onCompareChange: (compared: boolean) => void
 }
 
-export function TripCard({ trip, compared, compareFull, onCompareChange }: Props) {
+export function TripCard({ trip, passengers, compared, compareFull, onCompareChange }: Props) {
   const amenities = amenitiesOf(trip)
 
   return (
@@ -73,7 +74,7 @@ export function TripCard({ trip, compared, compareFull, onCompareChange }: Props
         <Button
           className={classes.action}
           component={Link}
-          to={tripDetailUrl(trip)}
+          to={tripDetailUrl(trip, passengers)}
           variant="light"
           size="xs"
         >
