@@ -109,3 +109,20 @@ it('đã là nhà xe thì có nút vào khu vực Nhà xe', async () => {
   )
   expect(screen.queryByRole('link', { name: 'Đăng ký nhà xe' })).not.toBeInTheDocument()
 })
+
+it('chỉ Lưu thay đổi là nút đỏ đặc', async () => {
+  renderRoute('/account', { signedInAs: 'customer' })
+  await screen.findByRole('button', { name: 'Lưu thay đổi' })
+  const filled = [...screen.getByRole('main').querySelectorAll('[data-variant="filled"]')]
+  expect(filled.map((button) => button.textContent)).toEqual(['Lưu thay đổi'])
+})
+
+it('thứ tự tiêu đề đúng bậc', async () => {
+  renderRoute('/account', { signedInAs: 'customer' })
+  await screen.findByRole('button', { name: 'Lưu thay đổi' })
+  const names = (level: number) =>
+    screen.getAllByRole('heading', { level }).map((heading) => heading.textContent)
+  expect(names(1)).toEqual(['Tài khoản'])
+  expect(names(2)).toEqual(['Hồ sơ', 'Đổi mật khẩu', 'Hợp tác với chúng tôi'])
+  expect(names(3)).toEqual(['Tài xế', 'Nhà xe'])
+})

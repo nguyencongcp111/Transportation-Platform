@@ -1,8 +1,8 @@
-import { Center } from '@mantine/core'
+import { Button } from '@mantine/core'
 import { useEffect } from 'react'
 import { isRouteErrorResponse, useRouteError } from 'react-router'
 import { logger } from '@/shared/lib/logger'
-import { ErrorFallback } from '@/shared/ui'
+import { MessagePage } from './MessagePage'
 import { NotFoundPage } from './NotFoundPage'
 
 export function RouteErrorPage() {
@@ -16,11 +16,9 @@ export function RouteErrorPage() {
   if (notFound) return <NotFoundPage />
 
   return (
-    <Center mih="100dvh" p="md">
-      <ErrorFallback
-        message="Trang gặp sự cố ngoài ý muốn."
-        onRetry={() => window.location.reload()}
-      />
-    </Center>
+    <MessagePage title="Đã có lỗi xảy ra">
+      <p>Trang gặp sự cố ngoài ý muốn.</p>
+      <Button onClick={() => window.location.reload()}>Thử lại</Button>
+    </MessagePage>
   )
 }

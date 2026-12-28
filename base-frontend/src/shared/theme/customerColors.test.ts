@@ -1,4 +1,5 @@
 import { expect, it } from 'vitest'
+import { sourceFiles } from '@/test/sourceFiles'
 import { customerColors, type CustomerColor } from './customerColors'
 
 function luminance(hex: string) {
@@ -32,4 +33,11 @@ it.each<[CustomerColor, CustomerColor, number]>([
   ['brand', 'white', 3],
 ])('%s trên %s đủ tương phản (%d:1)', (front, back, least) => {
   expect(contrast(customerColors[front], customerColors[back])).toBeGreaterThanOrEqual(least)
+})
+
+it('khu khách hàng không ghi cứng mã màu', () => {
+  const files = sourceFiles(['src/areas/customer', 'src/app/pages'], /\.(css|tsx)$/)
+  expect(files.length).toBeGreaterThan(40)
+  const fixed = files.filter(({ text }) => /#[0-9a-f]{3,8}\b|rgba\(/i.test(text))
+  expect(fixed.map(({ path }) => path)).toEqual([])
 })

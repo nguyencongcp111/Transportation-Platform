@@ -1,6 +1,7 @@
-import { Alert, Badge, Button, Card, Center, Group, Loader, Stack, TextInput } from '@mantine/core'
-import { useState, type FormEvent } from 'react'
+import { Button, Skeleton, TextInput } from '@mantine/core'
+import { useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router'
+import { Message } from '@/areas/customer/message/Message'
 import {
   useProviderApplication,
   useSubmitProviderApplication,
@@ -18,84 +19,109 @@ import type {
 } from '@/areas/customer/providerApplication/types'
 import { ApiError } from '@/shared/api/ApiError'
 import { authErrorMessage, refreshSession, useAuth } from '@/shared/auth'
-import { ErrorFallback, PageHeader } from '@/shared/ui'
+import { usePageTitle } from '@/shared/lib/usePageTitle'
+import { ErrorFallback } from '@/shared/ui'
+import classes from './accountPages.module.css'
 
-const STATUS: Record<ProviderStatus, { label: string; color: string }> = {
-  PENDING: { label: 'Chờ duyệt', color: 'yellow' },
-  APPROVED: { label: 'Đã duyệt', color: 'green' },
-  REJECTED: { label: 'Bị từ chối', color: 'red' },
-  SUSPENDED: { label: 'Tạm ngừng', color: 'gray' },
+const STATUS: Record<ProviderStatus, { label: string; tone: string }> = {
+  PENDING: { label: 'Chờ duyệt', tone: 'warning' },
+  APPROVED: { label: 'Đã duyệt', tone: 'success' },
+  REJECTED: { label: 'Bị từ chối', tone: 'error' },
+  SUSPENDED: { label: 'Tạm ngừng', tone: 'neutral' },
 }
 
 const EMPTY: ProviderApplicationInput = { name: '', taxCode: '', address: '', phone: '', email: '' }
 
 /** A signed-in user applies to sell coach trips as a provider (task 15); an admin then reviews it. */
 export function ProviderApplicationPage() {
+  usePageTitle('Đăng ký nhà xe')
   const { user } = useAuth()
   const application = useProviderApplication(user !== null)
 
   if (!user) {
     return (
-      <>
-        <PageHeader title="Đăng ký nhà xe" />
-        <Card>
+      <Page>
+        <div>
           <Button component={Link} to="/login?redirectTo=%2Fprovider-application">
             Đăng nhập
           </Button>
-        </Card>
-      </>
+        </div>
+      </Page>
     )
   }
   if (application.isPending) {
     return (
-      <Center py="xl">
-        <Loader aria-label="Đang tải hồ sơ" />
-      </Center>
+      <Page>
+        <div role="status" aria-label="Đang tải hồ sơ" className={classes.fields}>
+          {Array.from({ length: 5 }, (_, i) => (
+            <Skeleton key={i} h={66} radius={10} />
+          ))}
+        </div>
+      </Page>
     )
   }
   if (application.isError) {
     return (
-      <ErrorFallback
-        message={providerErrorMessage(application.error)}
-        onRetry={() => void application.refetch()}
-      />
+      <Page>
+        <ErrorFallback
+          title="Chưa tải được hồ sơ"
+          message={providerErrorMessage(application.error)}
+          onRetry={() => void application.refetch()}
+        />
+      </Page>
     )
   }
 
   const current = application.data
   return (
-    <Stack>
-      <PageHeader
-        title="Đăng ký nhà xe"
-        actions={
-          current && (
-            <Badge color={STATUS[current.status].color} size="lg">
-              {STATUS[current.status].label}
-            </Badge>
-          )
-        }
-      />
+    <Page status={current?.status} isNew={current === null}>
       {current?.status === 'APPROVED' || current?.status === 'SUSPENDED' ? (
-        <ReviewedCard application={current} />
+        <Reviewed application={current} />
       ) : (
         <>
           {current?.status === 'REJECTED' && (
-            <Alert color="red">Hồ sơ bị từ chối: {current.rejectionReason}</Alert>
+            <Message tone="error">Hồ sơ bị từ chối: {current.rejectionReason}</Message>
           )}
           {current?.status === 'PENDING' && (
-            <Alert color="blue">
+            <Message tone="neutral">
               Hồ sơ đang chờ quản trị viên duyệt. Bạn vẫn có thể sửa và gửi lại.
-            </Alert>
+            </Message>
           )}
           <ApplicationForm key={current?.version ?? 'new'} current={current} />
         </>
       )}
-    </Stack>
+    </Page>
+  )
+}
+
+function Page({
+  status,
+  isNew,
+  children,
+}: {
+  status?: ProviderStatus
+  /** Nothing sent yet: say what this is for. */
+  isNew?: boolean
+  children: ReactNode
+}) {
+  return (
+    <div className={`${classes.page} ${classes.narrow}`}>
+      <div className={classes.head}>
+        <h1 className={classes.title}>Đăng ký nhà xe</h1>
+        {status && (
+          <span className={classes.status} data-tone={STATUS[status].tone}>
+            {STATUS[status].label}
+          </span>
+        )}
+        {isNew && <p className={classes.intro}>Gửi hồ sơ nhà xe để được duyệt trước khi bán vé.</p>}
+      </div>
+      {children}
+    </div>
   )
 }
 
 /** Approval grants the provider role on the server; a refreshed session carries it (plan P8). */
-function ReviewedCard({ application }: { application: ProviderApplication }) {
+function Reviewed({ application }: { application: ProviderApplication }) {
   const { user, applySession } = useAuth()
   const navigate = useNavigate()
   const [error, setError] = useState<string | null>(null)
@@ -123,20 +149,18 @@ function ReviewedCard({ application }: { application: ProviderApplication }) {
   }
 
   if (application.status === 'SUSPENDED') {
-    return <Alert color="gray">Nhà xe đang tạm ngừng hoạt động.</Alert>
+    return <Message tone="neutral">Nhà xe đang tạm ngừng hoạt động.</Message>
   }
   return (
-    <Card>
-      <Stack>
-        <Alert color="green">Nhà xe đã được duyệt.</Alert>
-        {error && <Alert color="red">{error}</Alert>}
-        <Group>
-          <Button onClick={() => void enterProviderArea()} loading={busy}>
-            Vào khu vực Nhà xe
-          </Button>
-        </Group>
-      </Stack>
-    </Card>
+    <div className={classes.fields}>
+      <Message tone="success">Nhà xe đã được duyệt.</Message>
+      {error && <Message tone="error">{error}</Message>}
+      <div>
+        <Button onClick={() => void enterProviderArea()} loading={busy}>
+          Vào khu vực Nhà xe
+        </Button>
+      </div>
+    </div>
   )
 }
 
@@ -215,22 +239,18 @@ function ApplicationForm({ current }: { current: ProviderApplication | null }) {
         ? 'Gửi lại hồ sơ'
         : 'Cập nhật hồ sơ'
   return (
-    <Card>
-      <form onSubmit={handleSubmit} noValidate>
-        <Stack>
-          {failure && <Alert color="red">{failure}</Alert>}
-          {field('name', 'Tên nhà xe')}
-          {field('taxCode', 'Mã số thuế')}
-          {field('address', 'Địa chỉ')}
-          {field('phone', 'Số điện thoại liên hệ', 'tel')}
-          {field('email', 'Email liên hệ', 'email')}
-          <Group justify="flex-end">
-            <Button type="submit" loading={saving}>
-              {action}
-            </Button>
-          </Group>
-        </Stack>
+    <div className={classes.card}>
+      <form onSubmit={handleSubmit} noValidate className={classes.fields}>
+        {failure && <Message tone="error">{failure}</Message>}
+        {field('name', 'Tên nhà xe')}
+        {field('taxCode', 'Mã số thuế')}
+        {field('address', 'Địa chỉ')}
+        {field('phone', 'Số điện thoại liên hệ', 'tel')}
+        {field('email', 'Email liên hệ', 'email')}
+        <Button type="submit" loading={saving} className={classes.submit}>
+          {action}
+        </Button>
       </form>
-    </Card>
+    </div>
   )
 }
