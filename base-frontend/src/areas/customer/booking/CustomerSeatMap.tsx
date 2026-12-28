@@ -1,6 +1,6 @@
-import { Tabs } from '@mantine/core'
+import { FloatingIndicator, Tabs } from '@mantine/core'
 import { IconArrowUp } from '@tabler/icons-react'
-import type { ReactNode } from 'react'
+import { type ReactNode, useState } from 'react'
 import { formatVnd } from '@/shared/lib/format'
 import { usePhone } from '@/shared/lib/usePhone'
 import { SeatDeckGrid } from '@/shared/ui'
@@ -36,7 +36,10 @@ function faresOf(seats: TripSeatView[]): Fare[] {
  */
 export function CustomerSeatMap({ seats, selected, onToggle, disabled, locked, notice }: Props) {
   const phone = usePhone()
+  const [tabList, setTabList] = useState<HTMLElement | null>(null)
+  const [openedTab, setOpenedTab] = useState<HTMLElement | null>(null)
   const decks = [...new Set(seats.map((s) => s.deck))].sort((a, b) => a - b)
+  const [opened, setOpened] = useState(decks[0])
   const picked = new Set(selected)
   // One size for the whole vehicle: seats do not change size between tabs.
   const size = seatSize(Math.max(...seats.map((s) => s.colNo)), phone)
@@ -103,16 +106,21 @@ export function CustomerSeatMap({ seats, selected, onToggle, disabled, locked, n
     <div className={classes.map}>
       {notice}
       <Tabs
-        defaultValue={String(decks[0])}
+        value={String(opened)}
+        onChange={(deck) => setOpened(Number(deck))}
         classNames={{ list: classes.tabs, tab: classes.tab, tabLabel: classes.tabLabel }}
       >
-        <Tabs.List>
+        <Tabs.List ref={setTabList}>
           {decks.map((deck) => {
             const onDeck = seats.filter((s) => s.deck === deck)
             const count = onDeck.filter((s) => picked.has(s.tripSeatId)).length
             const fares = faresOf(onDeck)
             return (
-              <Tabs.Tab key={deck} value={String(deck)}>
+              <Tabs.Tab
+                key={deck}
+                value={String(deck)}
+                ref={deck === opened ? setOpenedTab : undefined}
+              >
                 <span>Tầng {deck}</span>{' '}
                 {fares.length === 1 && (
                   <span className={classes.tabFare}>
@@ -124,6 +132,12 @@ export function CustomerSeatMap({ seats, selected, onToggle, disabled, locked, n
               </Tabs.Tab>
             )
           })}
+          <FloatingIndicator
+            target={openedTab}
+            parent={tabList}
+            transitionDuration={200}
+            className={classes.underline}
+          />
         </Tabs.List>
         <SeatLegend closed={disabled} />
         {decks.map((deck) => (

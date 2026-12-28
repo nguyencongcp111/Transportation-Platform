@@ -1,4 +1,5 @@
 import { Button, Drawer } from '@mantine/core'
+import { useReducedMotion } from '@mantine/hooks'
 import type { ReactNode } from 'react'
 import { filterCount, type TripFilterValues } from '@/areas/customer/trips/tripFilters'
 import type { TripFacets } from '@/areas/customer/trips/types'
@@ -28,6 +29,7 @@ export function FilterSheet({
   onChange: (changes: Partial<TripFilterValues>) => void
   onClear: () => void
 }) {
+  const reducedMotion = useReducedMotion()
   const providers = facets?.providers ?? []
   return (
     <Drawer
@@ -35,6 +37,12 @@ export function FilterSheet({
       onClose={onClose}
       position="bottom"
       title="Bộ lọc"
+      transitionProps={{
+        transition: reducedMotion ? 'fade' : 'slide-up',
+        duration: 240,
+        exitDuration: 180,
+        timingFunction: 'var(--tp-ease-drawer)',
+      }}
       classNames={{
         content: classes.sheet,
         header: classes.header,
@@ -42,6 +50,8 @@ export function FilterSheet({
         body: classes.body,
       }}
       closeButtonProps={{ 'aria-label': 'Đóng', size: 44, iconSize: 22 }}
+      // On its way out it no longer catches taps meant for the page.
+      styles={{ content: { pointerEvents: opened ? undefined : 'none' } }}
     >
       <div className={classes.filters}>
         <Section title="Loại xe">

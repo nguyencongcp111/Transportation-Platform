@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { formatVnd } from '@/shared/lib/format'
 import classes from './CustomerSeatMap.module.css'
 import { SeatIcon, type SeatState } from './SeatIcon'
@@ -38,16 +39,26 @@ export function SeatButton({
   onClick: () => void
 }) {
   const state = stateOf(seat, picked, closed)
+  // The sign fades in after a tap or a click only; with the keyboard the seat changes at once.
+  const [tapped, setTapped] = useState(false)
   return (
     <button
       type="button"
       className={classes.seat}
       style={{ width }}
       data-state={state}
+      data-tapped={tapped || undefined}
       aria-pressed={picked}
       aria-label={`Ghế ${seat.seatCode}, ${seat.seatClassName}, ${formatVnd(seat.price)}, ${STATUS_LABEL[seat.status]}`}
       disabled={seat.status !== 'AVAILABLE' || closed || locked}
-      onClick={onClick}
+      onClick={(event) => {
+        setTapped(event.detail > 0)
+        onClick()
+      }}
+      // Done: the sign must not play again when its deck comes back into view.
+      onTransitionEnd={(event) => {
+        if (event.target !== event.currentTarget) setTapped(false)
+      }}
     >
       <span className={classes.code}>
         <SeatIcon state={state} />

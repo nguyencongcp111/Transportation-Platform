@@ -4,6 +4,9 @@
  * follow it too, and the other areas keep their look.
  */
 :root[data-area='customer'] {
+  --tp-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --tp-ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --tp-ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
   --tp-label-size: 14px;
   --tp-calendar-day-size: min(44px, (100vw - 58px) / 7);
   --tp-calendar-width: calc(7 * var(--tp-calendar-day-size));

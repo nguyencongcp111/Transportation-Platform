@@ -1,5 +1,5 @@
 import { Button, Modal } from '@mantine/core'
-import { useDisclosure } from '@mantine/hooks'
+import { useDisclosure, useReducedMotion } from '@mantine/hooks'
 import type { CSSProperties, ReactNode } from 'react'
 import { Link } from 'react-router'
 import { formatDuration, formatTime, formatVnd } from '@/shared/lib/format'
@@ -24,6 +24,7 @@ const nameOf = (trip: TripSearchItem) => `${trip.providerName} ${formatTime(trip
 export function TripComparison({ trips, passengers, onRemove, onClear }: Props) {
   const [opened, { open, close }] = useDisclosure()
   const phone = usePhone()
+  const reducedMotion = useReducedMotion()
   if (trips.length === 0) return null
   function remove(tripId: string) {
     if (trips.length <= 2) close() // one trip is not a comparison
@@ -55,6 +56,7 @@ export function TripComparison({ trips, passengers, onRemove, onClear }: Props) 
         title="So sánh chuyến"
         size={920}
         fullScreen={phone}
+        transitionProps={reducedMotion ? { transition: 'fade' } : undefined}
         classNames={{ header: classes.header, title: classes.title, body: classes.body }}
         closeButtonProps={{ 'aria-label': 'Đóng', size: 44, iconSize: 22 }}
       >
