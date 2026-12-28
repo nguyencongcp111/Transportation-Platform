@@ -1,7 +1,7 @@
 package com.transportation.booking.inventory.infra;
 
 import com.transportation.booking.inventory.domain.TripSeat;
-import com.transportation.booking.inventory.domain.TripSeatStatus;
+import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
@@ -13,11 +13,18 @@ public interface TripSeatRepository extends JpaRepository<TripSeat, UUID> {
 
     long countByTripId(UUID tripId);
 
-    /** Seat counts per trip for one status, in a single query for the whole batch. */
-    @Query("select s.tripId as tripId, count(s) as seats from TripSeat s"
-            + " where s.tripId in :tripIds and s.status = :status group by s.tripId")
-    List<TripSeatCount> countByTripIdInAndStatus(@Param("tripIds") Collection<UUID> tripIds,
-            @Param("status") TripSeatStatus status);
+    /**
+     * Free seats per trip, in a single query for the whole batch. A seat is free when AVAILABLE, or HELD by a
+     * hold that is no longer ACTIVE or whose deadline has passed (design §6.3); {@code now} comes from the
+     * application's Clock, never the database's now().
+     */
+    @Query(value = "select s.trip_id as tripId, count(*) as seats"
+            + " from trip_seat s left join inventory_hold h on h.id = s.inventory_hold_id"
+            + " where s.trip_id in (:tripIds)"
+            + " and (s.status = 'AVAILABLE'"
+            + " or (s.status = 'HELD' and (h.id is null or h.status <> 'ACTIVE' or h.expires_at <= :now)))"
+            + " group by s.trip_id", nativeQuery = true)
+    List<TripSeatCount> countFreeByTripIdIn(@Param("tripIds") Collection<UUID> tripIds, @Param("now") Instant now);
 
     interface TripSeatCount {
         UUID getTripId();

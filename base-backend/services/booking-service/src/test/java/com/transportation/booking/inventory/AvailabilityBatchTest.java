@@ -3,6 +3,7 @@ package com.transportation.booking.inventory;
 import static com.transportation.booking.inventory.InventoryRequests.TOKEN;
 import static com.transportation.booking.inventory.InventoryRequests.init;
 import static com.transportation.booking.inventory.InventoryRequests.seat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.http.MediaType.APPLICATION_JSON;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -11,6 +12,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.transportation.booking.FixedClockConfig;
 import com.transportation.booking.TestcontainersConfiguration;
+import java.sql.Timestamp;
 import java.time.Duration;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -20,6 +22,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
@@ -74,6 +77,34 @@ class AvailabilityBatchTest {
                 .andExpect(jsonPath(item(a, "availableSeats")).value(2))
                 .andExpect(jsonPath(item(a, "inventoryStatus")).value("OPEN"))
                 .andExpect(jsonPath(item(b, "availableSeats")).value(2));
+    }
+
+    @Test
+    void heldSeatWithLiveHoldIsNotFree() throws Exception {
+        UUID trip = openTrip(Duration.ofDays(1), 3);
+        SeatHolds.hold(jdbc, trip, FixedClockConfig.NOW.plusSeconds(60), "ACTIVE", "A01");
+        batch(ids(trip)).andExpect(jsonPath(item(trip, "availableSeats")).value(2));
+    }
+
+    @Test
+    void heldSeatWithExpiredHoldCountsAsFree() throws Exception {
+        UUID trip = openTrip(Duration.ofDays(1), 3);
+        // expires_at == now is already expired (design §6.3: expiresAt <= now no longer holds the seat).
+        SeatHolds.hold(jdbc, trip, FixedClockConfig.NOW, "ACTIVE", "A01");
+        SeatHolds.hold(jdbc, trip, FixedClockConfig.NOW.plusSeconds(60), "RELEASED", "A02");
+        batch(ids(trip)).andExpect(jsonPath(item(trip, "availableSeats")).value(3));
+    }
+
+    @Test
+    void secondActiveHoldForSameCustomerAndTripIsRejectedBySchema() throws Exception {
+        UUID trip = openTrip(Duration.ofDays(1), 1);
+        UUID customer = UUID.randomUUID();
+        String insert = "insert into inventory_hold (id, trip_id, user_id, status, expires_at, seat_count, created_at)"
+                + " values (?, ?, ?, 'ACTIVE', ?, 1, ?)";
+        Timestamp at = Timestamp.from(FixedClockConfig.NOW);
+        jdbc.update(insert, UUID.randomUUID(), trip, customer, at, at);
+        assertThatThrownBy(() -> jdbc.update(insert, UUID.randomUUID(), trip, customer, at, at))
+                .isInstanceOf(DataIntegrityViolationException.class);
     }
 
     @Test

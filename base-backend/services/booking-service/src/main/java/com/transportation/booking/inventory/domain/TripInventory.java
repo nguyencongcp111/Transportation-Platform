@@ -6,6 +6,7 @@ import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.UUID;
 import org.hibernate.annotations.JdbcTypeCode;
@@ -83,6 +84,11 @@ public class TripInventory {
             status = target;
             updatedAt = now;
         }
+    }
+
+    /** Seats can be held only while the inventory is OPEN and departure is more than the sale cutoff away. */
+    public boolean isBookable(Instant now, Duration saleCutoff) {
+        return status == TripInventoryStatus.OPEN && now.isBefore(departureTime.minus(saleCutoff));
     }
 
     public UUID getTripId() {
