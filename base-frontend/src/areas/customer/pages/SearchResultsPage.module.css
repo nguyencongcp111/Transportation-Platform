@@ -6,6 +6,9 @@
 
 .page {
   gap: 16px;
+
+  /* Down to the bottom navigation, so the comparison bar has the same place on a short page. */
+  min-height: calc(100dvh - var(--tp-nav-height) - 24px);
 }
 
 .list {
@@ -19,4 +22,11 @@
 .more {
   align-self: center;
   margin-top: 8px;
+}
+
+@media (min-width: $mantine-breakpoint-sm) {
+  .page {
+    /* The site's header and the space around the page. */
+    min-height: calc(100dvh - 73px - 48px);
+  }
 }

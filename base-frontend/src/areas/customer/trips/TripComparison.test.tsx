@@ -18,11 +18,11 @@ const trips = [
   }),
 ]
 
-function setup() {
+function setup(chosen = trips) {
   const onRemove = vi.fn()
   const view = renderWithProviders(
     <MemoryRouter>
-      <TripComparison trips={trips} passengers={2} onRemove={onRemove} onClear={() => {}} />
+      <TripComparison trips={chosen} passengers={2} onRemove={onRemove} onClear={() => {}} />
     </MemoryRouter>,
   )
   const openDialog = async () => {
@@ -38,6 +38,12 @@ it('thanh so sánh ghi tên và giờ các chuyến', () => {
   expect(
     screen.getByText('Nhà xe Demo Bắc Nam 08:00, Limousine Hà Thành 09:00'),
   ).toBeInTheDocument()
+})
+
+it('mới chọn một chuyến thì nói cần chọn thêm', () => {
+  setup(trips.slice(0, 1))
+  expect(screen.getByRole('button', { name: 'So sánh' })).toBeDisabled()
+  expect(screen.getByText('Chọn thêm 1 chuyến nữa để so sánh.')).toBeInTheDocument()
 })
 
 it('máy tính: nhãn ở đầu mỗi hàng, giờ đi đứng đầu', async () => {

@@ -15,7 +15,7 @@ export function ErrorFallback({
 }: ErrorFallbackProps) {
   return (
     <Stack align="center" gap="sm" py="xl" ta="center">
-      <Title order={titleOrder} size="h3">
+      <Title order={titleOrder} size="h3" data-message-title>
         {title}
       </Title>
       <Text c="dimmed">{message}</Text>

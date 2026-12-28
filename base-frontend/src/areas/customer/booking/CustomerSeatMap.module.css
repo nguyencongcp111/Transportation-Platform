@@ -109,8 +109,6 @@
 }
 
 .scroll {
-  max-width: 100%;
-
   /* Room for the focus ring of the seats at the edge. */
   margin: -4px;
   padding: 4px;
@@ -191,9 +189,9 @@
 }
 
 .seatPrice {
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 500;
-  line-height: 14px;
+  line-height: 16px;
 }
 
 .swatch {

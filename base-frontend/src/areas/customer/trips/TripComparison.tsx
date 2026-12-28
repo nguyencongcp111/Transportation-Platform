@@ -37,7 +37,9 @@ export function TripComparison({ trips, passengers, onRemove, onClear }: Props) 
         <p className={classes.count} aria-live="polite">
           Đã chọn {trips.length} chuyến
         </p>
-        <p className={classes.names}>{trips.map(nameOf).join(', ')}</p>
+        <p className={classes.names}>
+          {trips.length < 2 ? 'Chọn thêm 1 chuyến nữa để so sánh.' : trips.map(nameOf).join(', ')}
+        </p>
         <div className={classes.actions}>
           <Button variant="subtle" onClick={onClear}>
             Bỏ chọn

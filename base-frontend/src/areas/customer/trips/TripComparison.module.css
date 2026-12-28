@@ -1,6 +1,9 @@
 /* Stays above the phone bottom navigation (--tp-nav-height, see CustomerLayout). */
 .bar {
   position: sticky;
+
+  /* On a page shorter than the window it still sits at the bottom. */
+  margin-top: auto;
   bottom: calc(var(--tp-nav-height) + 12px);
   z-index: 50;
   display: grid;
@@ -10,7 +13,7 @@
   grid-template-columns: 1fr auto;
   gap: 0 8px;
   align-items: center;
-  padding: 8px 12px 10px 16px;
+  padding: 8px 8px 10px 12px;
   border: 1px solid var(--tp-c-line);
   border-radius: 14px;
   background: var(--tp-c-white);
@@ -154,7 +157,7 @@
   border-radius: 6px;
   background: var(--tp-c-green-pale);
   color: var(--tp-c-green);
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
 }
 

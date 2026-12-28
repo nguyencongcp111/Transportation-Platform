@@ -88,7 +88,8 @@
   flex: none;
   place-items: center;
   width: 44px;
-  height: 42px;
+  height: 44px;
+  margin-block: -1px;
   padding: 0;
   border: 0;
   border-radius: 9px;

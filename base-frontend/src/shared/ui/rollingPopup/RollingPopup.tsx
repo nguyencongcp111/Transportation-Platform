@@ -58,7 +58,8 @@ export function RollingPopup({
   const panelRef = useRef<HTMLDivElement>(null)
   const panelId = useId()
   const [measured, setMeasured] = useState<'above' | 'below'>('below')
-  const [measuredAlign, setMeasuredAlign] = useState<'start' | 'end'>('start')
+  // `end` until the first opening: the hidden panel then cannot widen the page.
+  const [measuredAlign, setMeasuredAlign] = useState<'start' | 'end'>('end')
 
   // On the document, not the root: focus may have left the popup (a control inside it turned disabled,
   // or the browser does not focus buttons on click) and Esc must still close it.

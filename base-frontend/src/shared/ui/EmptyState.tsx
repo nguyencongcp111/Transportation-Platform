@@ -25,7 +25,7 @@ export function EmptyState({
           <StateIcon size={28} stroke={1.6} aria-hidden />
         </ThemeIcon>
       )}
-      <Text component={titleOrder ? `h${titleOrder}` : 'p'} fw={600} size="lg">
+      <Text component={titleOrder ? `h${titleOrder}` : 'p'} fw={600} size="lg" data-message-title>
         {title}
       </Text>
       {description && <Text c="dimmed">{description}</Text>}

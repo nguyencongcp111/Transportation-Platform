@@ -121,6 +121,12 @@ it('side auto: còn chỗ bên dưới thì mở xuống', async () => {
   expect(root()).toHaveAttribute('data-side', 'below')
 })
 
+it('align auto: trước lần mở đầu, bảng ẩn không làm trang rộng thêm', () => {
+  renderWithProviders(<Harness align="auto" />)
+  // Hanging to the left of its button it can never add a sideways scroll.
+  expect(root()).toHaveAttribute('data-align', 'end')
+})
+
 it.each([
   [100, 'start'],
   [900, 'end'],

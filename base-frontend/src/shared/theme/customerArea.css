@@ -45,9 +45,41 @@
     font-size: 15px;
   }
 
-  .mantine-Button-root[data-variant='default'] {
+  /* One look for every second-rank button, also those of shared components ("Thử lại", "Đăng xuất"). */
+  .mantine-Button-root[data-variant='default'],
+  .mantine-Button-root[data-variant='light'] {
     border-color: var(--tp-c-control);
+    background: var(--tp-c-white);
     color: var(--tp-c-brand-dark);
+
+    &:hover:not([data-disabled], :disabled) {
+      background: var(--tp-c-brand-pale);
+    }
+  }
+
+  /* Nothing found and something broke: the same size. */
+  [data-message-title] {
+    font-size: 20px;
+    font-weight: 600;
+    line-height: 28px;
+  }
+
+  .mantine-Skeleton-root::after {
+    background: var(--tp-c-held);
+  }
+
+  /* The eye fills the end of the field instead of floating in it. */
+  .mantine-PasswordInput-wrapper {
+    --input-right-section-width: 44px;
+  }
+
+  .mantine-PasswordInput-visibilityToggle {
+    --psi-button-size: 44px;
+  }
+
+  p {
+    /* Only the style: `text-wrap` would also undo `white-space: nowrap`. */
+    text-wrap-style: pretty;
   }
 
   .mantine-Button-root[data-disabled]:not([data-loading]),

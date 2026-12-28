@@ -67,6 +67,9 @@
 }
 
 .bottomNav {
+  /* The account tab, drawn by a shared component, takes the size of the links beside it. */
+  --mantine-font-size-xs: 13px;
+
   position: fixed;
   inset-inline: 0;
   bottom: 0;
@@ -145,6 +148,11 @@
     display: flex;
     align-items: center;
     gap: 24px;
+
+    button {
+      height: 44px;
+      font-size: 15px;
+    }
   }
 
   .bottomNav {
