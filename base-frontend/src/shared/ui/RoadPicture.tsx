@@ -1,3 +1,4 @@
+import classes from './RoadPicture.module.css'
 import tallLarge from '@/shared/assets/road/road-tall-960.webp'
 import tallSmall from '@/shared/assets/road/road-tall-480.webp'
 import wideLarge from '@/shared/assets/road/road-wide-1152.webp'
@@ -24,4 +25,13 @@ export function RoadPicture({
   className?: string
 }) {
   return <img {...crops[crop]} sizes={sizes} alt="" className={className} fetchPriority="high" />
+}
+
+/** A band of the scene across the page; on phones close enough to make out the bus and its passengers. */
+export function RoadStrip({ className }: { className?: string }) {
+  return (
+    <div className={[classes.strip, className].filter(Boolean).join(' ')}>
+      <RoadPicture crop="wide" sizes="(max-width: 47.9375em) 155vw, 100vw" />
+    </div>
+  )
 }

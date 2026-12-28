@@ -1,8 +1,14 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react'
-import { expect, it } from 'vitest'
+import { screen, waitFor } from '@testing-library/react'
+import { afterEach, expect, it, vi } from 'vitest'
 import { todayInVietnam } from '@/shared/lib/format'
+import { problem } from '@/test/authServer'
 import { renderRoute } from '@/test/render'
+import { rememberSearch } from './lastSearch'
 import { json, STOP_A, STOP_B } from './testData'
+
+afterEach(() => {
+  vi.useRealTimers()
+})
 
 /** Fake suggestions: one stop per typed text, so the first option is the wanted one. */
 const suggestions = (url: string) => {
@@ -14,10 +20,15 @@ const suggestions = (url: string) => {
 type Rendered = ReturnType<typeof renderRoute>
 
 /** A travel date a week ahead of today in Vietnam, so the form never rejects it as past. */
-function weekAhead(): string {
+function weekAhead() {
   const day = new Date(`${todayInVietnam()}T00:00:00Z`)
   day.setUTCDate(day.getUTCDate() + 7)
-  return day.toISOString().slice(0, 10)
+  const [year, month, date] = day.toISOString().slice(0, 10).split('-')
+  return {
+    iso: `${year}-${month}-${date}`,
+    name: `${Number(date)} tháng ${Number(month)} năm ${year}`,
+    otherMonth: month !== todayInVietnam().slice(5, 7),
+  }
 }
 
 async function pick({ user, fetchMock }: Rendered, label: string, typed: string, name: string) {
@@ -66,17 +77,17 @@ it('điểm đi và điểm đến phải khác nhau', async () => {
 it('điền sẵn điều kiện cũ và chuyển sang trang kết quả', async () => {
   const { user, router } = renderRoute(prefilled(), { extra: suggestions })
   expect(await screen.findByRole('combobox', { name: 'Điểm đến' })).toHaveValue(STOP_B.name)
-  const date = screen.getByLabelText(/Ngày đi/)
-  // jsdom does not support typing into <input type="date">; set the value like a date picker would.
   const travelDate = weekAhead()
-  fireEvent.change(date, { target: { value: travelDate } })
+  await user.click(screen.getByRole('button', { name: /^Ngày đi/ }))
+  if (travelDate.otherMonth) await user.click(screen.getByRole('button', { name: 'Tháng sau' }))
+  await user.click(screen.getByRole('button', { name: travelDate.name }))
   await user.click(screen.getByRole('button', { name: 'Tìm chuyến' }))
   // /search is a lazy route: the router commits the location once the page module has loaded.
   await waitFor(() => expect(router.state.location.pathname).toBe('/search'))
   const params = new URLSearchParams(router.state.location.search)
   expect(params.get('origin')).toBe(STOP_A.stopId)
   expect(params.get('destination')).toBe(STOP_B.stopId)
-  expect(params.get('date')).toBe(travelDate)
+  expect(params.get('date')).toBe(travelDate.iso)
   expect(params.get('passengers')).toBe('2')
   expect(params.get('originName')).toBe(STOP_A.name)
 })
@@ -104,4 +115,88 @@ it('hai điểm cùng tên phân biệt bằng phường/xã', async () => {
   expect(screen.getByText('P. Đồng Văn, Hà Nam')).toBeInTheDocument()
   await user.keyboard('{ArrowDown}{ArrowDown}{Enter}')
   expect(screen.getByRole('combobox', { name: 'Điểm đi' })).toHaveValue('Bến xe Trung tâm')
+})
+
+it('chưa gõ đủ 2 ký tự thì hướng dẫn, không báo không có điểm', async () => {
+  const { user } = renderRoute('/', { extra: suggestions })
+  // jsdom keeps both closed lists in the page: one hint for each stop field.
+  const hints = () => screen.getAllByText('Gõ ít nhất 2 ký tự để tìm điểm.')
+  await user.click(await screen.findByRole('combobox', { name: 'Điểm đi' }))
+  expect(hints()).toHaveLength(2)
+  await user.keyboard('m')
+  await new Promise((resolve) => setTimeout(resolve, 300))
+  expect(hints()).toHaveLength(2)
+  expect(screen.queryByText('Không có điểm phù hợp')).not.toBeInTheDocument()
+})
+
+it('gõ xong mà chưa có trả lời thì báo đang tìm', async () => {
+  const { user } = renderRoute('/', {
+    extra: (url) => (url.includes('/stops/suggestions') ? new Promise(() => {}) : undefined),
+  })
+  await user.type(await screen.findByRole('combobox', { name: 'Điểm đi' }), 'my')
+  // At once, before the 250 ms pause ends and the request goes out.
+  expect(screen.getByText('Đang tìm…')).toBeInTheDocument()
+  await new Promise((resolve) => setTimeout(resolve, 300))
+  expect(screen.getByText('Đang tìm…')).toBeInTheDocument()
+})
+
+it('gợi ý lỗi thì nói là lỗi', async () => {
+  const { user } = renderRoute('/', {
+    extra: (url) =>
+      url.includes('/stops/suggestions') ? problem(503, 'SERVICE_UNAVAILABLE') : undefined,
+  })
+  await user.type(await screen.findByRole('combobox', { name: 'Điểm đi' }), 'my')
+  expect(await screen.findByText('Chưa tải được gợi ý, vui lòng gõ lại.')).toBeInTheDocument()
+})
+
+it('không có điểm nào khớp thì báo không có', async () => {
+  const { user } = renderRoute('/', {
+    extra: (url) => (url.includes('/stops/suggestions') ? json([]) : undefined),
+  })
+  await user.type(await screen.findByRole('combobox', { name: 'Điểm đi' }), 'zzz')
+  expect(await screen.findByText('Không có điểm phù hợp')).toBeInTheDocument()
+})
+
+it('đã chọn điểm đi thì mở điểm đến thấy ngay gợi ý', async () => {
+  const rendered = renderRoute('/', {
+    extra: (url) =>
+      url.includes('/stops/suggestions')
+        ? json(url.includes('originStopId') ? [STOP_B] : [STOP_A])
+        : undefined,
+  })
+  await pick(rendered, 'Điểm đi', 'my', STOP_A.name)
+  await rendered.user.click(screen.getByRole('combobox', { name: 'Điểm đến' }))
+  expect(await screen.findByText('P. Lê Chân, Hải Phòng')).toBeInTheDocument()
+})
+
+it('quay về trang chủ thì điền lại lần tìm vừa rồi', async () => {
+  rememberSearch(prefilled().slice(1).replace('passengers=2', 'passengers=3'))
+  renderRoute('/')
+  expect(await screen.findByRole('combobox', { name: 'Điểm đi' })).toHaveValue(STOP_A.name)
+  expect(screen.getByRole('combobox', { name: 'Điểm đến' })).toHaveValue(STOP_B.name)
+  expect(screen.getByRole('status')).toHaveTextContent(/^3$/)
+})
+
+it('URL có điều kiện thì ưu tiên URL hơn lần tìm cũ', async () => {
+  rememberSearch(prefilled(STOP_B, STOP_A).slice(1))
+  renderRoute(prefilled())
+  expect(await screen.findByRole('combobox', { name: 'Điểm đi' })).toHaveValue(STOP_A.name)
+})
+
+it.each([
+  ['9', '5'],
+  ['0', '1'],
+  ['abc', '1'],
+])('số khách %s trong link thành %s', async (given, shown) => {
+  renderRoute(prefilled().replace('passengers=2', `passengers=${given}`))
+  expect(await screen.findByRole('status')).toHaveTextContent(new RegExp(`^${shown}$`))
+})
+
+it('không chọn được ngày đã qua', async () => {
+  vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-16T03:00:00Z') })
+  const { user } = renderRoute('/')
+  await user.click(await screen.findByRole('button', { name: 'Ngày đi 16/12/2026' }))
+  expect(screen.getByRole('button', { name: '15 tháng 12 năm 2026' })).toBeDisabled()
+  await user.click(screen.getByRole('button', { name: '18 tháng 12 năm 2026' }))
+  expect(screen.getByRole('button', { name: 'Ngày đi 18/12/2026' })).toHaveFocus()
 })

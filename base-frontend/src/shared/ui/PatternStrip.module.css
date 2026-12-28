@@ -2,7 +2,7 @@
   position: relative;
   height: 180px;
   overflow: hidden;
-  opacity: 0.16;
+  opacity: 0.2;
   pointer-events: none;
   mask: linear-gradient(transparent, #000 70%);
 
@@ -11,6 +11,6 @@
     inset: 0;
     background: var(--tp-c-brand);
     content: '';
-    mask: url('../assets/triangle-pattern.svg') center bottom / 420px auto repeat-x;
+    mask: url('../assets/triangle-pattern.svg') center bottom / auto 100% repeat-x;
   }
 }

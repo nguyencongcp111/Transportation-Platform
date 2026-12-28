@@ -16,6 +16,8 @@ export function useStopSuggestions(query: string, originStopId?: string) {
     },
     enabled,
     staleTime: 5 * 60_000,
+    // The field says it itself; no extra toast.
+    meta: { errorHandledByPage: true },
   })
 }
 

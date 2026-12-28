@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 import { Link, ScrollRestoration } from 'react-router'
 import { usePhone } from '@/shared/lib/usePhone'
 import { useCustomerArea } from '@/shared/theme/useCustomerArea'
-import { RoadPicture } from '@/shared/ui'
+import { RoadPicture, RoadStrip } from '@/shared/ui'
 import classes from './AuthLayout.module.css'
 
 interface Props {
@@ -22,15 +22,12 @@ export function AuthLayout({ title, intro, phonePicture = true, children }: Prop
 
   return (
     <div className={classes.page}>
-      {(!phone || phonePicture) && (
+      {!phone && (
         <div className={classes.picture}>
-          {phone ? (
-            <RoadPicture crop="wide" sizes="155vw" />
-          ) : (
-            <RoadPicture crop="tall" sizes="max(50vw, 104vh)" />
-          )}
+          <RoadPicture crop="tall" sizes="max(50vw, 104vh)" />
         </div>
       )}
+      {phone && phonePicture && <RoadStrip />}
       <main className={classes.side}>
         <span className={classes.brand}>Transportation Platform</span>
         <div className={classes.form}>

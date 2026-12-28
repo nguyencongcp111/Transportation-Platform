@@ -68,7 +68,7 @@ it('đóng khi bấm lại nút, bấm ra ngoài, nhấn Esc hoặc Tab ra khỏ
   expectClosed()
 
   await user.click(button)
-  await user.click(screen.getByRole('heading', { name: 'Tìm chuyến xe' }))
+  await user.click(screen.getByRole('heading', { name: 'Bạn muốn đi đâu?' }))
   expectClosed()
 
   await user.click(button)

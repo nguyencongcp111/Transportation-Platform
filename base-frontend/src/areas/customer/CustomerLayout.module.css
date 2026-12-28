@@ -60,9 +60,10 @@
 
 /* The search page draws edge to edge and lines its own content up. */
 .main[data-bleed] {
+  display: flex;
+  flex-direction: column;
   max-width: none;
-  padding-inline: 0;
-  padding-top: 0;
+  padding: 0 0 var(--tp-nav-height);
 }
 
 .bottomNav {

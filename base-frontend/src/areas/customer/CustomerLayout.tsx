@@ -7,6 +7,8 @@ import classes from './CustomerLayout.module.css'
 
 const navItems = [{ label: 'Trang chủ', to: '/', icon: IconHome }]
 
+const GUEST_HINT = 'Đăng nhập để giữ ghế và xem hồ sơ.'
+
 // Consumer experience: mobile-first, header + bottom nav on phones, no sidebar.
 export function CustomerLayout() {
   useCustomerArea()
@@ -43,7 +45,7 @@ export function CustomerLayout() {
                   {label}
                 </NavLink>
               ))}
-              <AccountMenu active={pathname === '/account'} />
+              <AccountMenu active={pathname === '/account'} guestHint={GUEST_HINT} />
             </nav>
           </Group>
         </div>
@@ -66,7 +68,7 @@ export function CustomerLayout() {
             {label}
           </NavLink>
         ))}
-        <AccountMenu variant="tab" active={pathname === '/account'} />
+        <AccountMenu variant="tab" active={pathname === '/account'} guestHint={GUEST_HINT} />
       </nav>
       {/* The page itself scrolls: a new page starts at the top, Back returns to where the customer was. */}
       <ScrollRestoration />

@@ -58,7 +58,7 @@ it('bỏ qua redirectTo không an toàn', async () => {
     extra: loginAs(['customer']),
   })
   await submit(user)
-  await screen.findByRole('heading', { name: 'Tìm chuyến xe' })
+  await screen.findByRole('heading', { name: 'Bạn muốn đi đâu?' })
   expect(router.state.location.pathname).toBe('/')
 })
 
