@@ -6,6 +6,8 @@ export type Draft = {
   holdId: string
   /** Sent with every attempt to create this booking, so a repeated request cannot make a second one. */
   key: string
+  /** The stops of the search the customer came from; another search starts from its own stops. */
+  searched: { pickupStopId: string; dropoffStopId: string }
   pickupStopId: string
   dropoffStopId: string
   /** By tripSeatId. */
@@ -50,6 +52,7 @@ function isDraft(value: unknown): value is Draft {
   return (
     isRecord(value) &&
     hasStrings(value, 'holdId', 'key', 'pickupStopId', 'dropoffStopId') &&
+    hasStrings(value.searched, 'pickupStopId', 'dropoffStopId') &&
     isRecord(value.passengers) &&
     Object.values(value.passengers).every((p) => hasStrings(p, 'fullName', 'phone'))
   )
@@ -64,15 +67,20 @@ export function draftFor(
   start: { holdId: string; seatIds: string[]; pickupStopId: string; dropoffStopId: string },
   account: { fullName: string; phone: string | null },
 ): Draft {
-  if (saved?.holdId === start.holdId) return saved
   const { holdId, seatIds, pickupStopId, dropoffStopId } = start
+  const sameSearch =
+    saved?.searched.pickupStopId === pickupStopId && saved.searched.dropoffStopId === dropoffStopId
+  const stops = sameSearch
+    ? { pickupStopId: saved.pickupStopId, dropoffStopId: saved.dropoffStopId }
+    : { pickupStopId, dropoffStopId }
+  const searched = { pickupStopId, dropoffStopId }
+  if (saved?.holdId === holdId) return { ...saved, searched, ...stops }
   const passengers = saved?.passengers ?? {}
   const known = seatIds.some((id) => passengers[id])
   return {
-    pickupStopId,
-    dropoffStopId,
-    ...saved,
     holdId,
+    searched,
+    ...stops,
     key: newIdempotencyKey(),
     passengers: known
       ? passengers

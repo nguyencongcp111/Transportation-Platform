@@ -4,6 +4,7 @@ import { clearDraft, draftFor, newIdempotencyKey, readDraft, saveDraft, type Dra
 const draft: Draft = {
   holdId: 'hold-1',
   key: 'k1',
+  searched: { pickupStopId: 'p1', dropoffStopId: 'd1' },
   pickupStopId: 'p1',
   dropoffStopId: 'd1',
   passengers: { 'seat-A01': { fullName: 'Nguyễn Văn An', phone: '0901234567' } },
@@ -29,7 +30,8 @@ it('dữ liệu hỏng hoặc trình duyệt chặn lưu trữ thì coi như ch�
     '[]',
     '{"key":"k1"}',
     '{"key":"k","pickupStopId":"p","dropoffStopId":"d","passengers":{}}',
-    '{"holdId":"h","key":"k","pickupStopId":"p","dropoffStopId":"d","passengers":{"s":null}}',
+    '{"holdId":"h","key":"k","pickupStopId":"p","dropoffStopId":"d","passengers":{}}',
+    '{"holdId":"h","key":"k","searched":{"pickupStopId":"p","dropoffStopId":"d"},"pickupStopId":"p","dropoffStopId":"d","passengers":{"s":null}}',
   ]) {
     sessionStorage.setItem(key, broken)
     expect(readDraft('user-1:trip-1')).toBeNull()
@@ -78,6 +80,25 @@ describe('draftFor', () => {
     expect(next.key).not.toBe(saved.key)
     expect(next.holdId).toBe('hold-2')
     expect(next.passengers).toEqual(passengers)
+  })
+
+  it.each(['hold-1', 'hold-2'])(
+    'tìm lại với bến khác thì theo bến mới, giữ tên khách (%s)',
+    (holdId) => {
+      const saved = { ...draftFor(null, start, account), pickupStopId: 'p2' }
+      const again = { ...start, holdId, pickupStopId: 'p3' }
+      const next = draftFor(saved, again, account)
+      expect(next).toMatchObject({ pickupStopId: 'p3', dropoffStopId: 'd1' })
+      expect(next.passengers).toEqual(saved.passengers)
+      // The stops picked after that search are kept in turn.
+      const picked = { ...next, dropoffStopId: 'd2' }
+      expect(draftFor(picked, again, account)).toEqual(picked)
+    },
+  )
+
+  it('lượt giữ mới, cùng bến đã tìm thì giữ bến khách đã chọn', () => {
+    const saved = { ...draftFor(null, start, account), pickupStopId: 'p2' }
+    expect(draftFor(saved, { ...start, holdId: 'hold-2' }, account).pickupStopId).toBe('p2')
   })
 
   it('đổi hết ghế thì lại điền khách đầu tiên', () => {
