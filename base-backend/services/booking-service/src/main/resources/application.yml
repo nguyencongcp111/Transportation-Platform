@@ -47,6 +47,15 @@ booking:
   # Seats one customer may pick for one booking (design §7.2, §13).
   max-passengers-per-booking: 5
 
+  payment:
+    # The payment gateway (simulated, ADR-002 §8), called directly; it reports results through the API gateway.
+    gateway-url: ${PAYMENT_SIMULATOR_URL:http://localhost:8090}
+    callback-url: ${PAYMENT_CALLBACK_URL:http://localhost:8080/api/payment-callbacks/simulator}
+    # Per attempt; a lost answer is asked for once more, still within the gateway's 10s response timeout.
+    timeout: 3s
+    # Signs the callbacks; the same value as in the simulator. No default: required at startup.
+    secret: ${PAYMENT_SIMULATOR_SECRET:}
+
 server:
   port: 8083
 

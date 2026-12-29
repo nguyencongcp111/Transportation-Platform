@@ -18,6 +18,9 @@ import com.transportation.booking.order.api.CreateBookingRequest;
 import com.transportation.booking.order.api.CreateBookingRequest.Passenger;
 import com.transportation.booking.order.infra.BookingRepository;
 import com.transportation.booking.order.infra.BookingRepository.BookingRow;
+import com.transportation.booking.payment.domain.PaymentService;
+import com.transportation.booking.payment.infra.PaymentRepository;
+import com.transportation.booking.refund.infra.RefundRepository;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -47,15 +50,20 @@ public class BookingService {
     private final TripInventoryRepository inventories;
     private final HoldRepository holds;
     private final BookingRepository bookings;
+    private final PaymentRepository payments;
+    private final RefundRepository refunds;
     private final PaymentWindow paymentWindow;
     private final JsonMapper json;
     private final Clock clock;
 
     public BookingService(TripInventoryRepository inventories, HoldRepository holds, BookingRepository bookings,
-            PaymentWindow paymentWindow, JsonMapper json, Clock clock) {
+            PaymentRepository payments, RefundRepository refunds, PaymentWindow paymentWindow, JsonMapper json,
+            Clock clock) {
         this.inventories = inventories;
         this.holds = holds;
         this.bookings = bookings;
+        this.payments = payments;
+        this.refunds = refunds;
         this.paymentWindow = paymentWindow;
         this.json = json;
         this.clock = clock;
@@ -129,7 +137,9 @@ public class BookingService {
                 booking.departureTime(), booking.pickup(), booking.dropoff(), bookings.itemsOf(booking.id()),
                 booking.subtotal(), booking.discountAmount(), booking.totalAmount(), booking.createdAt(),
                 booking.expiresAt(), waiting ? Duration.between(now, booking.expiresAt()).toSeconds() : 0,
-                waiting ? paymentWindow.secondsLeft(booking.expiresAt(), now) : 0, booking.confirmedAt());
+                waiting ? paymentWindow.secondsLeft(booking.expiresAt(), now) : 0, booking.confirmedAt(),
+                payments.findLatest(booking.id()).map(payment -> PaymentService.describe(payment, now)).orElse(null),
+                refunds.findLatest(booking.id()).orElse(null));
     }
 
     /** One passenger for every held seat, in the seats' order; the first one listed is whom the provider calls. */

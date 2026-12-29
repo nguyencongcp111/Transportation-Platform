@@ -69,6 +69,12 @@ public class BookingRepository {
                 .param("id", bookingId).param("userId", userId).query(BOOKING).optional();
     }
 
+    /** The same, locked until the transaction ends. */
+    public Optional<BookingRow> lockOwned(UUID bookingId, UUID userId) {
+        return jdbc.sql(COLUMNS + " where id = :id and user_id = :userId for update")
+                .param("id", bookingId).param("userId", userId).query(BOOKING).optional();
+    }
+
     /** The customer's booking on this trip that still waits for payment; an overdue one does not count. */
     public Optional<UUID> findPending(UUID userId, UUID tripId, Instant now) {
         return jdbc.sql("select id from booking where user_id = :userId and trip_id = :tripId"

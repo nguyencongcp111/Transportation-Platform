@@ -12,6 +12,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.jayway.jsonpath.JsonPath;
 import com.transportation.booking.FixedClockConfig;
 import com.transportation.booking.TestcontainersConfiguration;
+import com.transportation.booking.support.StubGateway;
 import com.transportation.booking.support.TestJwtConfig;
 import com.transportation.booking.support.TestTokens;
 import java.time.Duration;
@@ -26,6 +27,8 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
@@ -35,6 +38,14 @@ import org.springframework.test.web.servlet.ResultActions;
 @ActiveProfiles("test")
 @Import({TestcontainersConfiguration.class, FixedClockConfig.class, TestJwtConfig.class})
 public abstract class HoldTestSupport {
+
+    /** One for all tests, declared here so that they share one application context. */
+    protected static final StubGateway GATEWAY = new StubGateway();
+
+    @DynamicPropertySource
+    static void paymentGateway(DynamicPropertyRegistry registry) {
+        registry.add("booking.payment.gateway-url", GATEWAY::url);
+    }
 
     @Autowired
     protected MockMvc mvc;
