@@ -581,7 +581,8 @@ Phân loại lỗi khi Transport gọi Booking: `400`, `401`, `403`, `404`, `409
 | Method | Path | Ghi chú |
 |---|---|---|
 | POST | `/simulator/payments` | Key = `paymentId`; trả `gatewayTransactionRef`, QR payload; từ chối sau `deadline` |
-| POST | `/api/simulator/payments/{gatewayTransactionRef}/result` | Frontend chọn kết quả (`SUCCEEDED`, `FAILED`); tuỳ chọn `delaySeconds`, `duplicateCallbacks` để demo |
+| POST | `/api/simulator/payments/{gatewayTransactionRef}/result` | Trang ngân hàng mô phỏng chọn kết quả (`SUCCEEDED`, `FAILED`, `EXPIRED`); tuỳ chọn `delaySeconds`, `duplicateCallbacks` để demo |
+| GET | `/api/simulator/payments/{gatewayTransactionRef}` | Số tiền, nội dung, trạng thái cho trang ngân hàng mô phỏng |
 | POST | `/simulator/refunds` | `Idempotency-Key` bắt buộc; cùng key trả kết quả cũ |
 | GET | `/simulator/refunds/{refundId}` | Tra kết quả theo key |
 
@@ -594,16 +595,20 @@ Simulator tự gửi callback `EXPIRED` khi quá `deadline` mà chưa có kết 
 | `TRIP_NOT_ON_SALE` | 409 | Kho không `OPEN`, quá mốc 30 phút |
 | `SEAT_UNAVAILABLE` | 409 | Ghế đã bị giữ/bán (kèm danh sách ghế) |
 | `TOO_MANY_PASSENGERS` | 422 | > 5 khách |
-| `BOOKING_PENDING` | 409 | Khách đã có đơn chờ thanh toán cho chuyến |
-| `HOLD_EXPIRED` | 409 | Lượt giữ quá hạn hoặc không còn `ACTIVE` |
+| `BOOKING_PENDING` | 409 | Khách đã có đơn chờ thanh toán cho chuyến (kèm `bookingId`); cũng trả khi đổi hoặc nhả ghế của đơn |
+| `HOLD_EXPIRED` | 409 | Lượt giữ quá hạn, không còn `ACTIVE`, hoặc đã qua hạn trả tiền (`expiresAt − payment-deadline-margin`) |
 | `BOOKING_EXPIRED` | 409 | Đơn đã hết hạn |
 | `BOOKING_NOT_PAYABLE` | 409 | Đơn không ở `PENDING_PAYMENT` |
-| `PAYMENT_IN_PROGRESS` | 409 | Đã có lượt thanh toán `PENDING` |
+| `BOOKING_NOT_FOUND` | 404 | Không có đơn, hoặc đơn của người khác |
+| `PAYMENT_GATEWAY_UNAVAILABLE` | 503 | Cổng thanh toán không phản hồi; lượt vẫn `PENDING`, gọi lại dùng đúng lượt đó |
 | `CANCELLATION_NOT_ALLOWED` | 409 | Quá hạn huỷ, đơn không `CONFIRMED` |
 | `TRIP_NOT_CANCELLABLE` | 409 | Chuyến đã khởi hành, đã huỷ |
 | `TRIP_INVENTORY_CANCELLED` | 409 | Khởi tạo/mở bán chuyến đã huỷ |
 | `PROVIDER_MISMATCH` | 409 | `providerId` không khớp `TripInventory` |
 | `INVALID_CALLBACK_SIGNATURE` | 401 | Chữ ký callback sai hoặc hết hạn |
+| `CALLBACK_MISMATCH` | 400 | Callback đúng chữ ký nhưng không khớp lượt thanh toán (id, số tiền, mã giao dịch) |
+
+Đã có lượt thanh toán `PENDING` thì `POST /api/bookings/{id}/payments` trả lại đúng lượt đó (`200`, §10), không báo lỗi.
 
 ---
 
@@ -661,7 +666,7 @@ Quản trị viên tìm, khoá/mở khoá tài khoản và gán vai trò ở ide
 | Thuộc tính | Mặc định | Ghi chú |
 |---|---|---|
 | `booking.hold-duration` | `10m` | Accepted |
-| `booking.payment-deadline-margin` | `1m` | Accepted |
+| `booking.payment-deadline-margin` | `1m` | Accepted. Phải nhỏ hơn `hold-duration`, nếu không service dừng khi khởi động. Biến `BOOKING_PAYMENT_DEADLINE_MARGIN` |
 | `booking.sale-cutoff-before-departure` | `30m` | Accepted (PC13) |
 | `booking.max-passengers-per-booking` | `5` | Accepted |
 | `booking.expiry-job.interval` | `30s` | Designer call |
