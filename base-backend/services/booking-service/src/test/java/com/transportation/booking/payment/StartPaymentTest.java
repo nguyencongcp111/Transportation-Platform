@@ -31,7 +31,7 @@ class StartPaymentTest extends PaymentTestSupport {
         assertThat((Integer) JsonPath.read(request, "$.amount")).isEqualTo(550_000);
         assertThat((String) JsonPath.read(request, "$.deadline")).isEqualTo(NOW.plusSeconds(540).toString());
         assertThat((String) JsonPath.read(request, "$.description")).isEqualTo(
-                jdbc.queryForObject("select booking_code from booking where id = ?", String.class, booking));
+                "Dat ve " + jdbc.queryForObject("select booking_code from booking where id = ?", String.class, booking));
         assertThat((String) JsonPath.read(request, "$.callbackUrl"))
                 .isEqualTo("http://localhost:8080/api/payment-callbacks/simulator");
         assertThat(jdbc.queryForObject("select http_status from payment_transaction where payment_id = ?"

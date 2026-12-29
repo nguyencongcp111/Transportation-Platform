@@ -60,7 +60,8 @@ public class PaymentService {
         Attempt attempt = transaction.execute(tx -> open(userId, bookingId, method));
         PaymentRow payment = attempt.payment();
         if (payment.gatewayTransactionRef() == null) {
-            Answer answer = gateway.create(payment.id(), payment.amount(), attempt.bookingCode(),
+            // The payment page shows the customer the same words.
+            Answer answer = gateway.create(payment.id(), payment.amount(), "Dat ve " + attempt.bookingCode(),
                     payment.gatewayDeadline());
             payment = transaction.execute(tx -> store(attempt.payment().id(), answer));
             if (answer instanceof Answer.Unavailable) {
