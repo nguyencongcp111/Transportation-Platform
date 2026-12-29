@@ -93,6 +93,18 @@ public class HoldRepository {
                 .param("id", holdId).param("now", utc(now)).update() == 1;
     }
 
+    /** The booking was paid: ACTIVE → CONVERTED, and every seat of the hold is sold. */
+    public void convert(UUID holdId) {
+        int converted = jdbc.sql("update inventory_hold set status = 'CONVERTED' where id = :id and status = 'ACTIVE'")
+                .param("id", holdId).update();
+        if (converted != 1) {
+            throw new IllegalStateException("Hold " + holdId + " is not active any more");
+        }
+        jdbc.sql("update trip_seat set status = 'SOLD', version = version + 1"
+                        + " where inventory_hold_id = :holdId and status = 'HELD'")
+                .param("holdId", holdId).update();
+    }
+
     public void setSeatCount(UUID holdId, int seatCount) {
         jdbc.sql("update inventory_hold set seat_count = :seatCount where id = :id")
                 .param("seatCount", seatCount).param("id", holdId).update();

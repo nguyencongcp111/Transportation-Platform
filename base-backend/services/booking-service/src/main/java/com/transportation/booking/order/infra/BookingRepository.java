@@ -75,6 +75,16 @@ public class BookingRepository {
                 .param("id", bookingId).param("userId", userId).query(BOOKING).optional();
     }
 
+    /** The trip never changes, so it can be read before the locks. */
+    public UUID tripOf(UUID bookingId) {
+        return jdbc.sql("select trip_id from booking where id = :id").param("id", bookingId)
+                .query(UUID.class).single();
+    }
+
+    public BookingRow lock(UUID bookingId) {
+        return jdbc.sql(COLUMNS + " where id = :id for update").param("id", bookingId).query(BOOKING).single();
+    }
+
     /** The customer's booking on this trip that still waits for payment; an overdue one does not count. */
     public Optional<UUID> findPending(UUID userId, UUID tripId, Instant now) {
         return jdbc.sql("select id from booking where user_id = :userId and trip_id = :tripId"
@@ -101,6 +111,25 @@ public class BookingRepository {
     public boolean expire(UUID bookingId) {
         return jdbc.sql("update booking set status = 'EXPIRED' where id = :id and status = 'PENDING_PAYMENT'")
                 .param("id", bookingId).update() == 1;
+    }
+
+    /** PENDING_PAYMENT → CONFIRMED; the caller has the booking locked and checked. */
+    public void confirm(UUID bookingId, Instant now) {
+        mustChange(1, jdbc.sql("update booking set status = 'CONFIRMED', confirmed_at = :now"
+                        + " where id = :id and status = 'PENDING_PAYMENT'")
+                .param("now", utc(now)).param("id", bookingId).update());
+    }
+
+    public void giveTicket(UUID bookingId, UUID tripSeatId, String ticketCode) {
+        mustChange(1, jdbc.sql("update booking_item set ticket_code = :code"
+                        + " where booking_id = :bookingId and trip_seat_id = :seatId and ticket_code is null")
+                .param("code", ticketCode).param("bookingId", bookingId).param("seatId", tripSeatId).update());
+    }
+
+    private static void mustChange(int expected, int changed) {
+        if (changed != expected) {
+            throw new IllegalStateException("Expected to change " + expected + " rows, but changed " + changed);
+        }
     }
 
     public void insert(BookingRow booking, UUID idempotencyKey, List<Item> items) {

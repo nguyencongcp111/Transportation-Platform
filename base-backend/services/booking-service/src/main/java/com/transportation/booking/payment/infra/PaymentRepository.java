@@ -14,6 +14,7 @@ import org.springframework.stereotype.Repository;
 public class PaymentRepository {
 
     public static final String CREATE_REQUEST = "CREATE_REQUEST";
+    public static final String CALLBACK = "CALLBACK";
 
     public record PaymentRow(UUID id, UUID bookingId, String method, long amount, String status,
             String gatewayTransactionRef, String qrPayload, Instant gatewayDeadline, String failureReason) {
@@ -69,6 +70,21 @@ public class PaymentRepository {
         return jdbc.sql("update payment set status = 'FAILED', failure_reason = :reason"
                         + " where id = :id and status = 'PENDING'")
                 .param("reason", reason).param("id", paymentId).update() == 1;
+    }
+
+    /** PENDING or EXPIRED → SUCCEEDED: money may arrive after the gateway gave up. False when already ended. */
+    public boolean succeed(UUID paymentId, Instant paidAt, Instant now) {
+        return jdbc.sql("update payment set status = 'SUCCEEDED', paid_at = :paidAt, callback_received_at = :now"
+                        + " where id = :id and status in ('PENDING', 'EXPIRED')")
+                .param("paidAt", utc(paidAt)).param("now", utc(now)).param("id", paymentId).update() == 1;
+    }
+
+    /** PENDING → FAILED or EXPIRED, as reported by the gateway; false when the payment already had a result. */
+    public boolean end(UUID paymentId, String status, String reason, Instant now) {
+        return jdbc.sql("update payment set status = :status, failure_reason = :reason, callback_received_at = :now"
+                        + " where id = :id and status = 'PENDING'")
+                .param("status", status).param("reason", reason).param("now", utc(now)).param("id", paymentId)
+                .update() == 1;
     }
 
     /** Logs one exchange with the gateway; false when this event id is already there. */
