@@ -18,6 +18,8 @@ type Props = {
   disabled: boolean
   /** A hold is on its way to the server: the seats keep their look but do not react. */
   locked: boolean
+  /** The free seats are out of reach until something else is done; they step back. */
+  dimmed?: boolean
   /** Shown above the decks (one message at a time). */
   notice?: ReactNode
 }
@@ -34,7 +36,15 @@ function faresOf(seats: TripSeatView[]): Fare[] {
  * The customer's seat map: one tab per deck. A deck with one fare names it on its tab; with several,
  * every seat carries its own price.
  */
-export function CustomerSeatMap({ seats, selected, onToggle, disabled, locked, notice }: Props) {
+export function CustomerSeatMap({
+  seats,
+  selected,
+  onToggle,
+  disabled,
+  locked,
+  dimmed,
+  notice,
+}: Props) {
   const phone = usePhone()
   const [tabList, setTabList] = useState<HTMLElement | null>(null)
   const [openedTab, setOpenedTab] = useState<HTMLElement | null>(null)
@@ -89,7 +99,7 @@ export function CustomerSeatMap({ seats, selected, onToggle, disabled, locked, n
   if (decks.length < 2) {
     const fares = faresOf(seats)
     return (
-      <div className={classes.map}>
+      <div className={classes.map} data-dimmed={dimmed || undefined}>
         {notice}
         {fares.length === 1 && (
           <p className={classes.onlyFare}>
@@ -103,7 +113,7 @@ export function CustomerSeatMap({ seats, selected, onToggle, disabled, locked, n
   }
 
   return (
-    <div className={classes.map}>
+    <div className={classes.map} data-dimmed={dimmed || undefined}>
       {notice}
       <Tabs
         value={String(opened)}

@@ -1,6 +1,7 @@
 import type { Notice } from './picking'
 import type { SeatHold, TripSeatView } from './types'
 
+export const HELD_NOTE = 'Chưa thanh toán. Hết giờ giữ, ghế sẽ mở lại cho khách khác.'
 const UNPAID = 'Chưa thanh toán. Ghế được giữ 10 phút sau khi bấm Tiếp tục.'
 
 /** What the ticket says about the seats: never leaves the customer thinking they are already bought. */
@@ -15,16 +16,16 @@ export function ticketState({
   notice: Notice | null
   onSale: boolean
 }): { status: string; note: string } {
+  if (hold?.bookingId) {
+    return { status: 'Chờ thanh toán', note: 'Ghế đang nằm trong đơn chờ thanh toán.' }
+  }
   if (hold) {
     const held = new Set(hold.seats.map((s) => s.tripSeatId))
     const picked = new Set(selected.map((s) => s.tripSeatId))
     const added = selected.filter((s) => !held.has(s.tripSeatId)).map((s) => s.seatCode)
     const dropped = hold.seats.filter((s) => !picked.has(s.tripSeatId)).map((s) => s.seatCode)
     if (!added.length && !dropped.length) {
-      return {
-        status: 'Đang giữ',
-        note: 'Chưa thanh toán. Hết giờ giữ, ghế sẽ mở lại cho khách khác.',
-      }
+      return { status: 'Đang giữ', note: HELD_NOTE }
     }
     return { status: 'Có thay đổi', note: changeNote(added, dropped, selected.length === 0) }
   }

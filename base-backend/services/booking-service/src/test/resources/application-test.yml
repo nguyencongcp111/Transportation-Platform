@@ -10,3 +10,6 @@ booking:
     enabled: false
   internal:
     transport-token: test-internal-token
+  payment:
+    secret: test-simulator-secret
+    timeout: 1s

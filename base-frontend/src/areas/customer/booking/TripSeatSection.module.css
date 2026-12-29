@@ -21,6 +21,13 @@
   gap: 8px;
 }
 
+/* Phones: the review itself says everything the ticket would. */
+@media (max-width: 47.9375em) {
+  .ticket[data-reviewing] {
+    display: none;
+  }
+}
+
 @media (min-width: $mantine-breakpoint-sm) {
   .columns,
   .columns[data-holding] {

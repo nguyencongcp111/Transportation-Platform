@@ -44,6 +44,8 @@ export class ApiError extends Error {
   }
 }
 
+export const isNotFound = (error: unknown) => error instanceof ApiError && error.status === 404
+
 const GENERIC_MESSAGE = 'Đã có lỗi xảy ra, vui lòng thử lại.'
 
 /** User-facing Vietnamese message; never exposes technical details of server errors. */

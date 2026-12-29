@@ -1,25 +1,38 @@
 import { formatDate, formatTime } from '@/shared/lib/format'
 import { usePhone } from '@/shared/lib/usePhone'
 import { RouteName } from '@/areas/customer/route/RouteLine'
-import type { TripDetail } from '@/areas/customer/trips/types'
+import { BackLink } from './BackLink'
 import { BackToResults } from './BackToResults'
 import classes from './BookingHeader.module.css'
 import { BookingSteps } from './BookingSteps'
 
+type Props = {
+  trip: {
+    origin: { name: string }
+    destination: { name: string }
+    departureTime: string
+    /** Missing while the trip service cannot say. */
+    providerName?: string
+  }
+  step: 1 | 2 | 3
+  /** The results when missing. */
+  back?: { to: string; label: string }
+}
+
 /** Way back, the route and the step. On a phone it replaces the site's header and stays on top. */
-export function BookingHeader({ trip }: { trip: TripDetail }) {
+export function BookingHeader({ trip, step, back }: Props) {
   const phone = usePhone()
   return (
     <header className={classes.header}>
-      <BackToResults />
+      {back ? <BackLink {...back} /> : <BackToResults />}
       <h1 className={classes.route}>
         <RouteName from={trip.origin.name} to={trip.destination.name} short={phone} />
       </h1>
-      <BookingSteps active={1} />
+      <BookingSteps active={step} />
       {phone && (
         <p className={classes.trip}>
-          {formatTime(trip.departureTime)}, {formatDate(trip.departureTime).slice(0, 5)} ·{' '}
-          {trip.providerName}
+          {formatTime(trip.departureTime)}, {formatDate(trip.departureTime).slice(0, 5)}
+          {trip.providerName && ` · ${trip.providerName}`}
         </p>
       )}
     </header>

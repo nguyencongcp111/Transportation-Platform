@@ -1,10 +1,11 @@
 import { Button } from '@mantine/core'
-import { Link } from 'react-router'
+import { Link, useLocation, useNavigate } from 'react-router'
 import { getErrorMessage } from '@/shared/api/ApiError'
 import { EmptyState, ErrorFallback } from '@/shared/ui'
 import { Message } from '@/areas/customer/message/Message'
 import { lastSearchUrl } from '@/areas/customer/trips/lastSearch'
 import type { TripDetail } from '@/areas/customer/trips/types'
+import { bookingUrl, detailsUrl } from './bookingLinks'
 import { CustomerSeatMap } from './CustomerSeatMap'
 import { ReleaseSeatsPopup } from './ReleaseSeatsPopup'
 import { SeatNotice } from './SeatNotice'
@@ -75,17 +76,36 @@ function ReadySeats({
   passengers,
   booking,
 }: Props & { booking: Extract<SeatBooking, { status: 'ready' }> }) {
-  const { map, selected, notice, hold, holding, releasing, stale } = booking
+  const { map, selected, notice, hold, holding, releasing, stale, pendingBookingId } = booking
+  const navigate = useNavigate()
+  const { search } = useLocation()
   const seatOf = new Map(map.seats.map((s) => [s.tripSeatId, s]))
   const seats = selected.flatMap((id) => seatOf.get(id) ?? [])
 
-  const message = !map.onSale ? (
+  const message = pendingBookingId ? (
+    <Message tone="warning">Bạn có đơn đang chờ thanh toán.</Message>
+  ) : !map.onSale ? (
     <Message tone="neutral">
       Chuyến đã ngừng bán vé.{hold && ' Các ghế bạn đang giữ vẫn còn hiệu lực.'}
     </Message>
   ) : notice ? (
     <SeatNotice notice={notice} onClose={booking.dismiss} onSignIn={booking.signIn} />
   ) : null
+
+  const next = pendingBookingId
+    ? { label: 'Thanh toán tiếp', onClick: () => void navigate(bookingUrl(pendingBookingId)) }
+    : booking.holdsSelection
+      ? {
+          label: 'Tiếp tục',
+          disabled: releasing,
+          onClick: () => void navigate(detailsUrl(trip.tripId, search)),
+        }
+      : {
+          label: hold ? 'Giữ lại' : 'Tiếp tục',
+          disabled: !booking.canHold,
+          loading: holding,
+          onClick: booking.holdSelected,
+        }
 
   return (
     <>
@@ -95,7 +115,8 @@ function ReadySeats({
           selected={selected}
           onToggle={booking.toggle}
           disabled={!map.onSale}
-          locked={holding}
+          locked={holding || pendingBookingId !== null}
+          dimmed={pendingBookingId !== null}
           notice={
             stale || message ? (
               <div className={classes.messages}>
@@ -123,15 +144,11 @@ function ReadySeats({
         selected={selected}
         passengers={passengers}
         secondsLeft={booking.secondsLeft}
-        next={{
-          // Day 8 opens step 2 ("Đón/trả") for the seats being held.
-          label: booking.holdsSelection ? 'Tiếp tục (sắp có)' : hold ? 'Giữ lại' : 'Tiếp tục',
-          disabled: !booking.canHold,
-          loading: holding,
-          onClick: booking.holdSelected,
-        }}
-        release={
-          hold && (
+        clockLabel={pendingBookingId ? 'Thanh toán trong' : undefined}
+        next={next}
+        secondary={
+          hold &&
+          !pendingBookingId && (
             <ReleaseSeatsPopup
               seats={hold.seats}
               busy={releasing || holding}

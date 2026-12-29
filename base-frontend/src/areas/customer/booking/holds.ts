@@ -1,15 +1,12 @@
 import { ApiError, getErrorMessage } from '@/shared/api/ApiError'
+import { steadyDeadline } from './deadline'
 import type { SeatHold, SeatHoldResponse, TripSeatMap } from './types'
 
 // Rules around the customer's own hold. Pure functions; none changes its arguments.
 
-/** The server rounds seconds down, so its answers for one hold differ by up to a second plus the network. */
-const JITTER_MS = 2_000
-
 /**
  * Puts a server answer about the current hold on the page's clock (`now` = performance.now()).
  *
- * The deadline of a known hold only moves when it is off by more than rounding, e.g. after the device slept.
  * When the server has no hold any more and the last one is past its time, that hold is returned as just
  * expired, so the page can say so; one that ended early (released in another tab) is simply gone.
  */
@@ -23,12 +20,11 @@ export function receiveHold(
     const ranOut = previous && wallClock >= Date.parse(previous.expiresAt)
     return ranOut ? { ...previous, deadline: Math.min(previous.deadline, now - 1_000) } : null
   }
-  const deadline = now + answer.remainingSeconds * 1_000
-  const same = previous?.holdId === answer.holdId
+  const same = previous?.holdId === answer.holdId ? previous : null
   return {
     ...answer,
-    deadline:
-      same && Math.abs(previous.deadline - deadline) < JITTER_MS ? previous.deadline : deadline,
+    deadline: steadyDeadline(same?.deadline ?? null, answer.remainingSeconds, now),
+    payDeadline: steadyDeadline(same?.payDeadline ?? null, answer.paySecondsLeft, now),
   }
 }
 
@@ -63,6 +59,7 @@ export function formatCountdown(seconds: number): string {
 const MESSAGES: Record<string, string> = {
   TRIP_NOT_ON_SALE: 'Chuyến đã ngừng bán vé.',
   TRIP_INVENTORY_NOT_FOUND: 'Chuyến này chưa mở chọn ghế.',
+  BOOKING_PENDING: 'Bạn có đơn đang chờ thanh toán.',
   TOO_MANY_PASSENGERS: 'Số ghế vượt quá giới hạn của một đơn.',
 }
 

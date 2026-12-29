@@ -6,9 +6,9 @@ import { setAccessToken } from '@/shared/auth/tokenStore'
 import { stubAuthServer } from './authServer'
 import { setViewport } from './viewport'
 
-// Pages are lazy routes: on a cold or busy machine (many test files in parallel) loading a page module can
-// take longer than Testing Library's default 1 s wait for findBy*/waitFor.
-configure({ asyncUtilTimeout: 5000 })
+// Pages are lazy routes: on a cold or busy machine (many test files in parallel) loading a page module or
+// rendering a large form can take several seconds; Testing Library waits only 1 s in findBy*/waitFor by default.
+configure({ asyncUtilTimeout: 10_000 })
 
 // jsdom lacks a few browser APIs that Mantine relies on.
 if (typeof window !== 'undefined') {

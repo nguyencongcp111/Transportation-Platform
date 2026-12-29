@@ -68,6 +68,8 @@ export function holdResponse(
     remainingSeconds: 600,
     seats,
     subtotal: seats.reduce((sum, s) => sum + s.price, 0),
+    paySecondsLeft: Math.max(0, (overrides.remainingSeconds ?? 600) - 60),
+    bookingId: null,
     ...overrides,
   }
 }

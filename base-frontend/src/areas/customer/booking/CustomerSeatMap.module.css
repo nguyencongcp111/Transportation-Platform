@@ -276,3 +276,7 @@
     }
   }
 }
+
+.map[data-dimmed] .seat[data-state='free'] {
+  opacity: 0.45;
+}

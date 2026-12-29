@@ -2,86 +2,16 @@ import { focusManager } from '@tanstack/react-query'
 import { act, screen, waitFor, within } from '@testing-library/react'
 import { notifications } from '@mantine/notifications'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { authResponse, fakeUser, problem } from '@/test/authServer'
+import { problem } from '@/test/authServer'
 import { renderRoute } from '@/test/render'
-import { detail, json, page, STOP_A, STOP_B, trip } from '@/areas/customer/trips/testData'
+import { json, STOP_A, STOP_B } from '@/areas/customer/trips/testData'
 import { readPendingSelection, savePendingSelection } from './pendingSelection'
-import { holdResponse, seatMap, withStatus } from './testData'
-import type { SeatHoldResponse } from './types'
+import { holdResponse } from './testData'
+import { bookingServer, live, noContent } from '@/test/bookingServer'
 
 const TRIP = '11111111-1111-1111-1111-111111111111'
 const URL = `/trips/${TRIP}?origin=${STOP_A.stopId}&destination=${STOP_B.stopId}`
-const noContent = () => new Response(null, { status: 204 })
-const codeOf = (id: string) => id.replace('seat-', '')
 const settle = () => act(() => new Promise<void>((resolve) => setTimeout(resolve, 50)))
-/** As the server sends it now: the deadline fits the seconds left. */
-const live = (hold: SeatHoldResponse) => ({
-  ...hold,
-  expiresAt: new Date(Date.now() + hold.remainingSeconds * 1_000).toISOString(),
-})
-
-/** A booking-service that remembers the customer's hold; each part can be replaced by a test. */
-function bookingServer(start: { hold?: SeatHoldResponse; onSale?: boolean } = {}) {
-  const server = {
-    hold: start.hold ?? null,
-    onSale: start.onSale ?? true,
-    others: [] as string[],
-    calls: [] as { method: string; url: string; body?: unknown }[],
-    onHold: null as (() => Response | Promise<Response>) | null,
-    onCurrent: null as (() => Response | Promise<Response>) | null,
-    onSeats: null as (() => Promise<void>) | null,
-    onRefresh: null as (() => Response) | null,
-    called: (method: string, part: string) =>
-      server.calls.filter((c) => c.method === method && c.url.includes(part)),
-    extra: async (url: string, init: RequestInit) => {
-      const method = init.method ?? 'GET'
-      if (url.endsWith('/auth/refresh')) return server.onRefresh?.()
-      if (url.endsWith('/auth/login')) return json(authResponse(fakeUser(['customer'])))
-      if (url.includes('/trips/search')) return json(page([trip()]))
-      if (url.includes('/holds')) {
-        const body = init.body
-          ? (JSON.parse(String(init.body)) as { tripSeatIds: string[] })
-          : undefined
-        server.calls.push({ method, url, body })
-        if (method === 'POST') {
-          if (server.onHold) return server.onHold()
-          server.hold = holdResponse(body!.tripSeatIds.map(codeOf), {
-            holdId: `hold-${server.called('POST', '/holds').length}`,
-          })
-          return json(live(server.hold), 201)
-        }
-        if (method === 'DELETE') {
-          const dropped = new globalThis.URL(url, 'http://x').searchParams.getAll('tripSeatId')
-          const left = dropped.length
-            ? server.hold!.seats.filter((s) => !dropped.includes(s.tripSeatId))
-            : []
-          server.hold = left.length
-            ? holdResponse(
-                left.map((s) => s.seatCode),
-                {
-                  holdId: server.hold!.holdId,
-                  remainingSeconds: server.hold!.remainingSeconds,
-                },
-              )
-            : null
-          return server.hold ? json(live(server.hold)) : noContent()
-        }
-        if (server.onCurrent) return server.onCurrent()
-        return server.hold ? json(live(server.hold)) : noContent()
-      }
-      if (url.endsWith('/seats')) {
-        await server.onSeats?.()
-        const mine = server.hold?.seats.map((s) => s.seatCode) ?? []
-        return json(
-          withStatus(seatMap({ onSale: server.onSale }), 'HELD', ...mine, ...server.others),
-        )
-      }
-      return url.includes('/trips/1111') ? json(detail()) : undefined
-    },
-  }
-  return server
-}
-
 const seatButton = (code: string) =>
   screen.getByRole('button', { name: new RegExp(`^Ghế ${code},`) })
 const seatsReady = () => screen.findByRole('button', { name: /^Ghế A01,/ })
@@ -153,7 +83,7 @@ describe('giữ chỗ', () => {
       tripId: TRIP,
       tripSeatIds: ['seat-A01'],
     })
-    expect(button('Tiếp tục (sắp có)')).toBeDisabled()
+    expect(button('Tiếp tục')).toBeEnabled()
     await pass(1_000)
     expect(clock()).toHaveTextContent('09:59')
     expect(clock()).not.toHaveAttribute('data-urgent')
@@ -287,7 +217,7 @@ describe('đang giữ chỗ', () => {
     await user.click(seatButton('A01'))
     await user.click(seatButton('A03'))
     await user.click(button('Giữ lại'))
-    await waitFor(() => expect(button('Tiếp tục (sắp có)')).toBeDisabled())
+    await waitFor(() => expect(button('Tiếp tục')).toBeEnabled())
     expect(server.called('POST', '/holds')[0].body).toEqual({
       tripId: TRIP,
       tripSeatIds: ['seat-A02', 'seat-A03'],
@@ -370,7 +300,7 @@ describe('bỏ ghế', () => {
     expect(button(/^Bỏ ghế/)).toHaveAttribute('aria-expanded', 'false')
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
     await waitFor(() => expect(seatButton('A01')).toBeEnabled())
-    expect(button('Tiếp tục (sắp có)')).toBeDisabled()
+    expect(button('Tiếp tục')).toBeEnabled()
   })
 
   it('bỏ toàn bộ', async () => {

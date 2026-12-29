@@ -124,11 +124,12 @@ flowchart LR
     FE["base-frontend (React SPA) :5173"] -->|"/api/**"| GW["api-gateway :8080"]
     GW -->|"/api/auth/**, /api/users/**"| ID["identity-service :8081"]
     GW -->|"/api/trips/**, /api/stops/**, /api/providers/**, /api/routes/**, /api/vehicles/**"| TS["transport-service :8082"]
-    GW -.->|"/api/trips/*/seats, /api/holds/**, /api/bookings/**, /api/payments/** (Sprint 2)"| BS["booking-service :8083"]
+    GW -->|"/api/trips/*/seats, /api/holds/**, /api/bookings/**, /api/payment-callbacks/**"| BS["booking-service :8083"]
     GW -->|"/api/drivers/**, /api/taxi/**"| RS["ride-service :8084"]
     TS -->|"/internal/** + X-Internal-Token"| BS
-    BS -.->|"tạo thanh toán, hoàn tiền (Sprint 2)"| SIM["payment-gateway-simulator :8090"]
-    SIM -.->|"callback có chữ ký qua gateway"| GW
+    GW -->|"/api/simulator/**"| SIM
+    BS -->|"tạo thanh toán"| SIM["payment-gateway-simulator :8090"]
+    SIM -->|"callback có chữ ký qua gateway"| GW
     ID -. "JWKS" .-> TS
     ID -. "JWKS" .-> BS
     ID -->|"JWKS"| RS
@@ -147,9 +148,9 @@ flowchart LR
 | `api-gateway` | 8080 | Không có | Điểm vào duy nhất `/api/**`, định tuyến theo resource, request ID, lỗi tại gateway | Đã có |
 | `identity-service` | 8081 | `identity_db` | Đăng ký, đăng nhập (JWT RS256), refresh token, hồ sơ, vai trò, JWKS | Đã có |
 | `transport-service` | 8082 | `transport_db` | Nhà xe, tuyến, điểm dừng, xe và sơ đồ ghế, chuyến, mở bán, tìm chuyến, gợi ý điểm, huỷ chuyến | Đã có (tìm chuyến, chi tiết, gợi ý) |
-| `booking-service` | 8083 | `booking_db` | Kho ghế theo chuyến (`TripInventory`, `TripSeat`, `InventoryHold`), đơn, thanh toán, hoàn tiền | Đã có (kho ghế, đếm ghế trống) |
+| `booking-service` | 8083 | `booking_db` | Kho ghế theo chuyến (`TripInventory`, `TripSeat`, `InventoryHold`), đơn, thanh toán, hoàn tiền | Đã có (kho ghế, giữ chỗ, đơn, thanh toán; hoàn tiền mới ghi nhận) |
 | `ride-service` | 8084 | `ride_db` | Taxi: hồ sơ tài xế và xe, duyệt tài xế, sẵn sàng, loại xe chuẩn và bảng giá; sau này cuốc xe, điều phối, vị trí, thanh toán cuốc | Đã có (taxi base) |
-| `payment-gateway-simulator` | 8090 | Lưu trong bộ nhớ | Giả lập cổng thanh toán: tạo thanh toán, hoàn tiền, gửi callback có chữ ký | Sprint 2 |
+| `payment-gateway-simulator` | 8090 | Lưu trong bộ nhớ | Giả lập cổng thanh toán: tạo thanh toán, hoàn tiền, gửi callback có chữ ký | Đã có (chưa có hoàn tiền) |
 
 ### Quy tắc giao tiếp giữa các service
 
@@ -210,6 +211,7 @@ TransportationPlatform/
 │   ├── docker-compose.yml           # Chỉ PostgreSQL cho môi trường local
 │   ├── docker/postgres/init/        # Tạo database và user cho từng service
 │   ├── api-gateway/
+│   ├── payment-gateway-simulator/   # Cổng thanh toán giả lập
 │   └── services/
 │       ├── identity-service/        # com.transportation.identity
 │       ├── transport-service/       # com.transportation.transport
@@ -268,6 +270,7 @@ Chạy mỗi service trong một terminal riêng, **theo thứ tự booking → 
 .\mvnw.cmd -pl services/ride-service spring-boot:run         # terminal 3
 .\mvnw.cmd -pl services/identity-service spring-boot:run     # terminal 4
 .\mvnw.cmd -pl api-gateway spring-boot:run                   # terminal 5
+.\mvnw.cmd -pl payment-gateway-simulator spring-boot:run     # terminal 6, cần khi thanh toán
 ```
 
 Kiểm tra (trong PowerShell phải gõ `curl.exe`, vì `curl` là alias của `Invoke-WebRequest`):
@@ -277,6 +280,7 @@ curl.exe -i http://localhost:8080/api/health/identity
 curl.exe -i http://localhost:8080/api/health/transport
 curl.exe -i http://localhost:8080/api/health/booking
 curl.exe -i http://localhost:8080/api/health/ride
+curl.exe -i http://localhost:8080/api/health/simulator
 ```
 
 Kết quả mong đợi: `HTTP/1.1 200 OK`, có header `X-Request-Id` và body `{"status":"UP",...}`.
@@ -305,7 +309,7 @@ Biến môi trường, migration và các lưu ý khác xem tại [base-backend/
 | Frontend (Vite) | 5173 (proxy `/api` về gateway) |
 | API Gateway | 8080 |
 | identity / transport / booking / ride | 8081 / 8082 / 8083 / 8084 |
-| payment-gateway-simulator (Sprint 2) | 8090 |
+| payment-gateway-simulator | 8090 |
 | PostgreSQL | 5433 (chỉ `127.0.0.1`, tránh trùng PostgreSQL cài sẵn ở 5432) |
 
 ## 8. Quy ước phát triển

@@ -6,6 +6,8 @@ export type Notice =
   | { kind: 'lost'; codes: string[] }
   | { kind: 'limit'; max: number }
   | { kind: 'expired' }
+  /** Step 2 ran out of time and gave the seats back; they are still picked here. */
+  | { kind: 'holdEnded' }
   | { kind: 'signedOut' }
   | { kind: 'error'; text: string }
 
