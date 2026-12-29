@@ -1,0 +1,40 @@
+spring:
+  application:
+    name: payment-gateway-simulator
+  jackson:
+    time-zone: UTC
+  mvc:
+    problemdetails:
+      enabled: true
+  task:
+    scheduling:
+      pool:
+        # Callbacks wait for the merchant's answer; one slow merchant must not hold up the others.
+        size: 4
+
+simulator:
+  # Shared with every merchant service that receives callbacks. No default: required at startup.
+  secret: ${PAYMENT_SIMULATOR_SECRET:}
+  # The page where someone plays the bank; the QR code holds its address plus the transaction.
+  bank-page-url: ${SIMULATOR_BANK_PAGE_URL:http://localhost:5173/bank-simulator}
+  # Callbacks go nowhere else.
+  allowed-callback-prefix: ${SIMULATOR_CALLBACK_PREFIX:http://localhost:8080/api/}
+  callback:
+    # Waits between attempts while the merchant is unreachable or answers 5xx.
+    retry-delays: 1s,3s,10s,30s,60s
+  # How often payments past their deadline are reported as EXPIRED.
+  expiry-interval: 1s
+
+server:
+  port: 8090
+
+logging:
+  pattern:
+    # Adds service name and request id to every log line: [payment-gateway-simulator,<requestId>]
+    level: "%5p [${spring.application.name:},%X{requestId:-}]"
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health

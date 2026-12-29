@@ -27,6 +27,7 @@
         <module>services/transport-service</module>
         <module>services/booking-service</module>
         <module>services/ride-service</module>
+        <module>payment-gateway-simulator</module>
     </modules>
 
     <properties>
