@@ -44,6 +44,18 @@ spring:
               uri: ${RIDE_SERVICE_URL:http://localhost:8084}
               predicates:
                 - Path=/api/drivers/**,/api/taxi/**
+            # Stands in for a bank in development and demos (ADR-002 §8). Only the bank page's API is routed: services
+            # call /simulator/** directly.
+            - id: payment-simulator-health
+              uri: ${PAYMENT_SIMULATOR_URL:http://localhost:8090}
+              predicates:
+                - Path=/api/health/simulator
+              filters:
+                - SetPath=/actuator/health
+            - id: payment-simulator
+              uri: ${PAYMENT_SIMULATOR_URL:http://localhost:8090}
+              predicates:
+                - Path=/api/simulator/**
             # Must stay before "transport": /api/trips/** matches the seat map too.
             - id: booking-trip-seats
               uri: ${BOOKING_SERVICE_URL:http://localhost:8083}
@@ -52,7 +64,7 @@ spring:
             - id: booking
               uri: ${BOOKING_SERVICE_URL:http://localhost:8083}
               predicates:
-                - Path=/api/holds/**
+                - Path=/api/holds/**,/api/bookings/**,/api/payment-callbacks/**
             - id: transport
               uri: ${TRANSPORT_SERVICE_URL:http://localhost:8082}
               predicates:
