@@ -1,6 +1,6 @@
 import { act, screen, waitFor, within } from '@testing-library/react'
 import { focusManager } from '@tanstack/react-query'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { problem } from '@/test/authServer'
 import { renderRoute } from '@/test/render'
 import { detail, STOP_A, STOP_B } from '@/areas/customer/trips/testData'
@@ -39,6 +39,9 @@ async function review(view: View) {
 }
 const at = ({ router }: View, path: string) =>
   waitFor(() => expect(router.state.location.pathname).toBe(path))
+
+// The page is loaded on demand; in a full run that alone can outlast the wait of the first test.
+beforeAll(async () => void (await import('./BookingDetailsPage')), 30_000)
 
 afterEach(() => {
   act(() => focusManager.setFocused(undefined))

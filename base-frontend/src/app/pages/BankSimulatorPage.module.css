@@ -1,31 +1,26 @@
-/* Grey ink on white: neither this site's red nor any real bank's look. */
 .page {
-  --ink: #30353c;
-  --edge: #868d96;
-  --ground: #eeeff3;
-
   display: flex;
   align-items: flex-start;
   justify-content: center;
   min-height: 100dvh;
-  background: #fff;
-  color: var(--ink);
+  background: var(--tp-c-white);
+  color: var(--tp-c-bank-ink);
 
   @media (min-width: $mantine-breakpoint-sm) {
     align-items: center;
     padding: 40px 24px;
-    background: var(--ground);
+    background: var(--tp-c-bank-ground);
   }
 }
 
 .card {
   width: 100%;
   overflow: hidden;
-  background: #fff;
+  background: var(--tp-c-white);
 
   @media (min-width: $mantine-breakpoint-sm) {
     max-width: 480px;
-    border: 1px solid var(--edge);
+    border: 1px solid var(--tp-c-bank-edge);
     border-radius: 14px;
   }
 }
@@ -36,8 +31,8 @@
   gap: 10px;
   margin: 0;
   padding: 12px 24px;
-  background: #fff1d6;
-  color: #7a4b00;
+  background: var(--tp-c-amber-pale);
+  color: var(--tp-c-amber);
   font-size: 15px;
   font-weight: 700;
 }
@@ -64,17 +59,17 @@
     width: 100%;
     min-height: 48px;
     padding: 8px 16px;
-    border: 1px solid var(--edge);
+    border: 1px solid var(--tp-c-bank-edge);
     border-radius: 10px;
-    background: #fff;
-    color: var(--ink);
+    background: var(--tp-c-white);
+    color: var(--tp-c-bank-ink);
     font: inherit;
     font-weight: 700;
     cursor: pointer;
     transition: background-color 160ms ease;
 
     &:hover {
-      background: var(--ground);
+      background: var(--tp-c-bank-ground);
     }
 
     &:disabled {
@@ -86,7 +81,7 @@
   button:focus-visible,
   summary:focus-visible,
   label:has(:focus-visible) {
-    outline: 2px solid var(--ink);
+    outline: 2px solid var(--tp-c-bank-ink);
     outline-offset: 2px;
   }
 }
@@ -134,12 +129,12 @@
   gap: 12px;
 
   > button:first-child {
-    border-color: var(--ink);
-    background: var(--ink);
-    color: #fff;
+    border-color: var(--tp-c-bank-ink);
+    background: var(--tp-c-bank-ink);
+    color: var(--tp-c-white);
 
     &:hover:not(:disabled) {
-      background: #1f2328;
+      opacity: 0.9;
     }
   }
 }
@@ -150,7 +145,7 @@
   gap: 10px;
   padding: 12px 14px;
   border-radius: 10px;
-  background: var(--ground);
+  background: var(--tp-c-bank-ground);
   font-size: 15px;
   font-weight: 600;
 
@@ -201,16 +196,16 @@
     align-items: center;
     min-height: 44px;
     padding: 0 14px;
-    border: 1px solid var(--edge);
+    border: 1px solid var(--tp-c-bank-edge);
     border-radius: 22px;
     font-size: 15px;
     font-weight: 600;
     cursor: pointer;
 
     &:has(:checked) {
-      border-color: var(--ink);
-      background: var(--ink);
-      color: #fff;
+      border-color: var(--tp-c-bank-ink);
+      background: var(--tp-c-bank-ink);
+      color: var(--tp-c-white);
     }
   }
 

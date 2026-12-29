@@ -24,6 +24,10 @@ export const customerColors = {
   /** Something good: the cheapest or fastest trip. */
   green: '#1B6B33',
   greenPale: '#E3F5E7',
+  /** The simulated bank: neither this site's red nor any real bank's look. */
+  bankInk: '#30353C',
+  bankEdge: '#868D96',
+  bankGround: '#EEEFF3',
   white: '#FFFFFF',
 } as const
 

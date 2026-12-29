@@ -1,6 +1,6 @@
 import { act, screen, waitFor, within } from '@testing-library/react'
 import { focusManager } from '@tanstack/react-query'
-import { afterEach, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, expect, it, vi } from 'vitest'
 import { problem } from '@/test/authServer'
 import { bookingServer } from '@/test/bookingServer'
 import { renderRoute } from '@/test/render'
@@ -48,6 +48,8 @@ const paid = () =>
       bookingItem('A02', { passengerName: 'Trần Thị Bình', ticketCode: 'VEH8P3WN6YJ5' }),
     ],
   })
+
+beforeAll(async () => void (await import('./BookingPage')), 30_000)
 
 afterEach(() => {
   act(() => focusManager.setFocused(undefined))
