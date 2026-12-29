@@ -5,14 +5,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.transportation.booking.common.error.ApiException;
 import com.transportation.booking.hold.api.HoldResponse;
 import com.transportation.booking.hold.domain.HoldService;
-import java.util.ArrayList;
+import com.transportation.booking.support.Together;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.Callable;
-import java.util.concurrent.CyclicBarrier;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
-import java.util.concurrent.Future;
 import org.junit.jupiter.api.RepeatedTest;
 import org.springframework.beans.factory.annotation.Autowired;
 
@@ -22,27 +18,8 @@ class HoldConcurrencyTest extends HoldTestSupport {
     @Autowired
     HoldService holds;
 
-    /** Each result is a HoldResponse or the exception the call threw. */
     private static List<Object> together(List<Callable<HoldResponse>> calls) throws Exception {
-        CyclicBarrier start = new CyclicBarrier(calls.size());
-        try (ExecutorService pool = Executors.newFixedThreadPool(calls.size())) {
-            List<Future<Object>> futures = new ArrayList<>();
-            for (Callable<HoldResponse> call : calls) {
-                futures.add(pool.submit(() -> {
-                    start.await();
-                    try {
-                        return (Object) call.call();
-                    } catch (Exception e) {
-                        return e;
-                    }
-                }));
-            }
-            List<Object> results = new ArrayList<>();
-            for (Future<Object> future : futures) {
-                results.add(future.get());
-            }
-            return results;
-        }
+        return Together.run(calls);
     }
 
     private static HoldResponse onlyWinner(List<Object> results) {

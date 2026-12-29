@@ -103,6 +103,11 @@ public class TripInventory {
         return departureTime;
     }
 
+    /** The stops as JSON, an array in the shape of InitInventoryRequest.RouteStopDto. */
+    public String getRouteStops() {
+        return routeStops;
+    }
+
     public TripInventoryStatus getStatus() {
         return status;
     }

@@ -37,6 +37,9 @@ booking:
   sale-cutoff-before-departure: 30m
   # How long a customer keeps the seats before paying; shorten it locally to demo a hold that runs out.
   hold-duration: ${BOOKING_HOLD_DURATION:10m}
+  # Paying closes this long before the hold ends, so a last-second payment still finds its seats held.
+  # Must be shorter than hold-duration.
+  payment-deadline-margin: ${BOOKING_PAYMENT_DEADLINE_MARGIN:1m}
   expiry-job:
     # Tidies up holds past their deadline; they count as free before it runs.
     enabled: true

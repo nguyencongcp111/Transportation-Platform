@@ -21,7 +21,7 @@ import org.springframework.security.web.util.matcher.RequestMatcher;
 
 /**
  * Stateless JSON API: the seat map and health are public, /internal/** is guarded by {@link InternalTokenFilter},
- * holding seats needs a customer, everything else needs an access token issued by identity-service (design
+ * holding and booking seats needs a customer, everything else needs an access token issued by identity-service (design
  * §12.1). CSRF is disabled because the API uses bearer tokens.
  */
 @Configuration(proxyBeanMethods = false)
@@ -40,7 +40,7 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/actuator/health", "/actuator/health/**").permitAll()
                         .requestMatchers(TOKEN_FREE).permitAll()
-                        .requestMatchers("/api/holds", "/api/holds/**").hasRole("CUSTOMER")
+                        .requestMatchers("/api/holds", "/api/holds/**", "/api/bookings", "/api/bookings/**").hasRole("CUSTOMER")
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(rs -> rs
                         .bearerTokenResolver(ignoreTokensWhereNotNeeded())
