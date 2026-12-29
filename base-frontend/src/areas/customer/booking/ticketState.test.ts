@@ -3,7 +3,7 @@ import { holdResponse, seatView } from './testData'
 import { ticketState } from './ticketState'
 
 const seats = (...codes: string[]) => codes.map((seatCode) => seatView({ seatCode }))
-const hold = (...codes: string[]) => ({ ...holdResponse(codes), deadline: 0 })
+const hold = (...codes: string[]) => ({ ...holdResponse(codes), deadline: 0, payDeadline: 0 })
 const UNPAID = 'Chưa thanh toán. Ghế được giữ 10 phút sau khi bấm Tiếp tục.'
 const base = { hold: null, selected: seats(), notice: null, onSale: true }
 

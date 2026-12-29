@@ -7,8 +7,8 @@ import type { SeatHold, SeatHoldResponse, TripSeatMap } from './types'
 /** Seats change while the customer looks, so the map is reloaded every 15 s and on return to the tab. */
 export const SEAT_MAP_REFRESH_MS = 15_000
 
-const seatMapKey = (tripId: string) => ['trips', 'seats', tripId]
-const currentHoldKey = (tripId: string) => ['holds', 'current', tripId]
+export const seatMapKey = (tripId: string) => ['trips', 'seats', tripId]
+export const currentHoldKey = (tripId: string) => ['holds', 'current', tripId]
 
 export function useTripSeatMap(tripId: string) {
   return useQuery({

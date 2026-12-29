@@ -7,7 +7,7 @@ const status = (map: ReturnType<typeof seatMap>, code: string) =>
   map.seats.find((s) => s.seatCode === code)?.status
 
 describe('withMyHold', () => {
-  const hold = { ...holdResponse(['A01']), deadline: 0 }
+  const hold = { ...holdResponse(['A01']), deadline: 0, payDeadline: 0 }
 
   it('ghế mình đang giữ hiện là trống để vẫn được chọn', () => {
     const map = withMyHold(withStatus(seatMap(), 'HELD', 'A01'), hold)
