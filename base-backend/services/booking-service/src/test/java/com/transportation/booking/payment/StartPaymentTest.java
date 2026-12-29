@@ -9,8 +9,12 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.jayway.jsonpath.JsonPath;
 import com.transportation.booking.payment.infra.PaymentProperties;
+import com.transportation.booking.support.Together;
 import java.time.Duration;
+import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.Callable;
+import org.junit.jupiter.api.RepeatedTest;
 import org.junit.jupiter.api.Test;
 
 class StartPaymentTest extends PaymentTestSupport {
@@ -58,6 +62,18 @@ class StartPaymentTest extends PaymentTestSupport {
         GATEWAY.down(false);
         assertThat(paymentId(pay(customer, booking).andExpect(status().isOk())
                 .andExpect(jsonPath("$.qrPayload").value("http://bank.test/SIM-" + payment)))).isEqualTo(payment);
+    }
+
+    @RepeatedTest(10)
+    void twoTabsRetryingTogetherShareOnePayment() throws Exception {
+        UUID booking = booked(customer, openTrip(), "A01");
+        GATEWAY.down(true);
+        pay(customer, booking).andExpect(status().isServiceUnavailable());
+        GATEWAY.down(false);
+        Callable<Integer> tab = () -> pay(customer, booking).andReturn().getResponse().getStatus();
+        assertThat(Together.run(List.of(tab, tab))).containsExactly(200, 200);
+        assertThat(jdbc.queryForObject("select count(*) from payment where booking_id = ?", Integer.class, booking))
+                .isEqualTo(1);
     }
 
     @Test

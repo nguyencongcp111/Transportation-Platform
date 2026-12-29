@@ -97,6 +97,7 @@ public class BookingService {
             throw new ApiException(HttpStatus.CONFLICT, HoldErrorCodes.HOLD_EXPIRED,
                     "The hold has ended, or ends too soon to pay.");
         }
+        holds.lockSeats(tripId, List.of(), holdId); // the items below refer to them
         List<Item> items = items(holds.seatsOf(holdId), request.passengers());
         List<RouteStopDto> route = List.of(json.readValue(inventory.getRouteStops(), RouteStopDto[].class));
         RouteStopDto pickup = stop(route, request.pickupStopId(), RouteStopDto::isPickup, "pickup");

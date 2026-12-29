@@ -102,8 +102,6 @@ public class PaymentService {
     }
 
     private PaymentRow store(UUID paymentId, Answer answer) {
-        payments.addTransaction(paymentId, PaymentRepository.CREATE_REQUEST, null, json.writeValueAsString(answer),
-                answer.httpStatus(), now());
         switch (answer) {
             case Answer.Accepted accepted ->
                     payments.accept(paymentId, accepted.gatewayTransactionRef(), accepted.qrPayload());
@@ -112,6 +110,9 @@ public class PaymentService {
                 // Stays PENDING: the next request asks again.
             }
         }
+        // After the payment itself: logging first locks it weakly, and two tabs doing so would deadlock.
+        payments.addTransaction(paymentId, PaymentRepository.CREATE_REQUEST, null, json.writeValueAsString(answer),
+                answer.httpStatus(), now());
         return payments.find(paymentId).orElseThrow();
     }
 
