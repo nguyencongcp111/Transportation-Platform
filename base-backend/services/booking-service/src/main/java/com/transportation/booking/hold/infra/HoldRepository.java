@@ -64,9 +64,14 @@ public class HoldRepository {
                 .param("userId", userId).param("tripId", tripId).param("now", utc(now)).query(HOLD).optional();
     }
 
-    /** ACTIVE holds whose deadline has passed, oldest first. */
+    /**
+     * ACTIVE holds whose deadline has passed, oldest first. A hold behind a booking that waits for payment ends
+     * with that booking, whose lock comes first (design §9.1).
+     */
     public List<HoldRow> findDue(Instant now, int limit) {
-        return jdbc.sql(HOLD_COLUMNS + " where status = 'ACTIVE' and expires_at <= :now"
+        return jdbc.sql(HOLD_COLUMNS + " where status = 'ACTIVE' and expires_at <= :now and not exists"
+                        + " (select 1 from booking b where b.inventory_hold_id = inventory_hold.id"
+                        + " and b.status = 'PENDING_PAYMENT')"
                         + " order by expires_at limit :limit")
                 .param("now", utc(now)).param("limit", limit).query(HOLD).list();
     }

@@ -77,6 +77,26 @@ public class BookingRepository {
                 .query(UUID.class).optional();
     }
 
+    /** Bookings still waiting for payment although their deadline has passed, oldest first. */
+    public List<BookingRow> findDue(Instant now, int limit) {
+        return jdbc.sql(COLUMNS + " where status = 'PENDING_PAYMENT' and expires_at <= :now"
+                        + " order by expires_at limit :limit")
+                .param("now", utc(now)).param("limit", limit).query(BOOKING).list();
+    }
+
+    /** Locks an overdue booking; false when it is not overdue any more or someone else has it locked. */
+    public boolean lockDue(UUID bookingId, Instant now) {
+        return jdbc.sql("select id from booking where id = :id and status = 'PENDING_PAYMENT'"
+                        + " and expires_at <= :now for update skip locked")
+                .param("id", bookingId).param("now", utc(now)).query(UUID.class).optional().isPresent();
+    }
+
+    /** PENDING_PAYMENT → EXPIRED; false when the booking was not waiting any more. */
+    public boolean expire(UUID bookingId) {
+        return jdbc.sql("update booking set status = 'EXPIRED' where id = :id and status = 'PENDING_PAYMENT'")
+                .param("id", bookingId).update() == 1;
+    }
+
     public void insert(BookingRow booking, UUID idempotencyKey, List<Item> items) {
         jdbc.sql("""
                         insert into booking (id, booking_code, user_id, trip_id, provider_id, inventory_hold_id,
