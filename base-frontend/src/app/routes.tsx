@@ -22,6 +22,12 @@ export const routes: RouteObject[] = [
       { path: 'register', element: <RegisterPage /> },
       { errorElement: <RouteErrorPage />, children: [customerRoutes] },
       {
+        path: 'bank-simulator/:ref',
+        lazy: async () => ({
+          Component: (await import('./pages/BankSimulatorPage')).BankSimulatorPage,
+        }),
+      },
+      {
         path: 'provider',
         element: <RequireRole allow={['provider']} />,
         errorElement: <RouteErrorPage />,

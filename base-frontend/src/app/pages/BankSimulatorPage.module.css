@@ -1,0 +1,225 @@
+/* Grey ink on white: neither this site's red nor any real bank's look. */
+.page {
+  --ink: #30353c;
+  --edge: #868d96;
+  --ground: #eeeff3;
+
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  min-height: 100dvh;
+  background: #fff;
+  color: var(--ink);
+
+  @media (min-width: $mantine-breakpoint-sm) {
+    align-items: center;
+    padding: 40px 24px;
+    background: var(--ground);
+  }
+}
+
+.card {
+  width: 100%;
+  overflow: hidden;
+  background: #fff;
+
+  @media (min-width: $mantine-breakpoint-sm) {
+    max-width: 480px;
+    border: 1px solid var(--edge);
+    border-radius: 14px;
+  }
+}
+
+.notice {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 12px 24px;
+  background: #fff1d6;
+  color: #7a4b00;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 24px;
+  font-size: 16px;
+
+  h1 {
+    margin: 0;
+    font-size: 22px;
+    font-weight: 700;
+    line-height: 30px;
+  }
+
+  p {
+    margin: 0;
+  }
+
+  button {
+    width: 100%;
+    min-height: 48px;
+    padding: 8px 16px;
+    border: 1px solid var(--edge);
+    border-radius: 10px;
+    background: #fff;
+    color: var(--ink);
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background-color 160ms ease;
+
+    &:hover {
+      background: var(--ground);
+    }
+
+    &:disabled {
+      opacity: 0.6;
+      cursor: default;
+    }
+  }
+
+  button:focus-visible,
+  summary:focus-visible,
+  label:has(:focus-visible) {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+  }
+}
+
+.facts {
+  margin: 0;
+
+  > div {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 8px 0;
+    font-size: 15px;
+  }
+
+  dd {
+    min-width: 0;
+    margin: 0;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+    overflow-wrap: anywhere;
+  }
+
+  > .amount {
+    display: block;
+    padding-top: 0;
+
+    dt {
+      font-size: 14px;
+    }
+
+    dd {
+      font-size: 30px;
+      font-weight: 700;
+      line-height: 40px;
+      text-align: left;
+    }
+  }
+}
+
+.results {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+
+  > button:first-child {
+    border-color: var(--ink);
+    background: var(--ink);
+    color: #fff;
+
+    &:hover:not(:disabled) {
+      background: #1f2328;
+    }
+  }
+}
+
+.body .outcome {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--ground);
+  font-size: 15px;
+  font-weight: 600;
+
+  svg {
+    flex: none;
+  }
+}
+
+.more {
+  summary {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+    border-radius: 6px;
+    font-weight: 600;
+    cursor: pointer;
+    list-style: none;
+
+    &::-webkit-details-marker {
+      display: none;
+    }
+  }
+
+  &[open] summary svg {
+    transform: rotate(180deg);
+  }
+}
+
+.choice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 8px 0 0;
+  padding: 0;
+  border: 0;
+
+  legend {
+    margin-bottom: 8px;
+    padding: 0;
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  label {
+    position: relative;
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 14px;
+    border: 1px solid var(--edge);
+    border-radius: 22px;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+
+    &:has(:checked) {
+      border-color: var(--ink);
+      background: var(--ink);
+      color: #fff;
+    }
+  }
+
+  /* The pill itself shows the choice. */
+  input {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+}
