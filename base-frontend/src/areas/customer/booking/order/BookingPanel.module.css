@@ -57,10 +57,18 @@
 
 .qr {
   align-self: center;
+  width: 232px;
   padding: 16px;
   border: 1px solid var(--tp-c-line);
   border-radius: 14px;
   background: var(--tp-c-white);
+
+  > * {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1;
+  }
 }
 
 .sums,
@@ -92,6 +100,11 @@
   }
 }
 
+/* On a phone the ticket right below already says it. */
+.numbers .wide {
+  display: none;
+}
+
 .done {
   display: grid;
   place-items: center;
@@ -117,6 +130,7 @@
 
   .qr {
     align-self: auto;
+    width: 298px;
   }
 
   .facts {
@@ -136,5 +150,9 @@
 
   .numbers {
     gap: 16px 48px;
+
+    .wide {
+      display: block;
+    }
   }
 }

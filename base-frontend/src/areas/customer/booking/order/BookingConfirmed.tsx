@@ -36,7 +36,7 @@ export function BookingConfirmed({ booking }: { booking: Booking }) {
             {formatTime(pickup.time)}, {day?.long}
           </dd>
         </div>
-        <div>
+        <div className={classes.wide}>
           <dt>Điểm đón</dt>
           <dd>{pickup.name}</dd>
         </div>

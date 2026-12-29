@@ -60,12 +60,11 @@ export function PaymentPanel({ booking, stage, secondsLeft, error, onRetry }: Pr
               role="img"
               aria-label="Mã QR để thanh toán"
               value={ready}
-              size={264}
               margin={0}
               color="var(--tp-c-text)"
             />
           ) : (
-            <Skeleton h={264} w={264} role="img" aria-label="Đang lấy mã thanh toán" />
+            <Skeleton role="img" aria-label="Đang lấy mã thanh toán" />
           )}
         </div>
         <div className={classes.facts}>
