@@ -26,7 +26,7 @@ export function seatCount(count: number, passengers: number | null): string {
 
 /** Sum of each picked seat's own price: seat classes on one trip cost different amounts. */
 export function selectionTotal(
-  seats: readonly TripSeatView[],
+  seats: readonly Pick<TripSeatView, 'tripSeatId' | 'price'>[],
   selected: readonly string[],
 ): number {
   const price = new Map(seats.map((s) => [s.tripSeatId, s.price]))

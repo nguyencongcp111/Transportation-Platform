@@ -59,6 +59,7 @@ export function formatCountdown(seconds: number): string {
 const MESSAGES: Record<string, string> = {
   TRIP_NOT_ON_SALE: 'Chuyến đã ngừng bán vé.',
   TRIP_INVENTORY_NOT_FOUND: 'Chuyến này chưa mở chọn ghế.',
+  BOOKING_PENDING: 'Bạn có đơn đang chờ thanh toán.',
   TOO_MANY_PASSENGERS: 'Số ghế vượt quá giới hạn của một đơn.',
 }
 

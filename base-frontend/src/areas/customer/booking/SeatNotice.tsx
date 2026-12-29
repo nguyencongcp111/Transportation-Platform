@@ -10,6 +10,8 @@ function textOf(notice: Notice): string {
       return `Mỗi đơn tối đa ${notice.max} ghế.`
     case 'expired':
       return 'Hết thời gian giữ chỗ, vui lòng chọn lại ghế.'
+    case 'holdEnded':
+      return 'Hết thời gian giữ chỗ. Bấm Tiếp tục để giữ lại các ghế này.'
     case 'signedOut':
       return 'Phiên đăng nhập đã hết. Đăng nhập lại để tiếp tục với các ghế bạn đang giữ.'
     case 'error':

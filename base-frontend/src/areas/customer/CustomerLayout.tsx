@@ -14,17 +14,19 @@ export function CustomerLayout() {
   useCustomerArea()
   const { pathname } = useLocation()
   const isSearch = useMatch('/search') !== null
-  const isTrip = useMatch('/trips/:tripId') !== null
-  // Results and trip details belong to the search that starts on the home page.
-  const isActive = (to: string) => pathname === to || (to === '/' && (isSearch || isTrip))
+  const isTrip = useMatch('/trips/:tripId/*') !== null
+  const isBooking = useMatch('/bookings/:bookingId') !== null
+  const isStep = isTrip || isBooking
+  // Results and the booking steps belong to the search that starts on the home page.
+  const isActive = (to: string) => pathname === to || (to === '/' && (isSearch || isStep))
 
   return (
     <div
       className={classes.layout}
       data-layout="customer"
-      // On phones these two pages bring a header of their own, and picking seats needs the whole height.
-      data-phone-header={isSearch || isTrip ? 'hidden' : undefined}
-      data-phone-nav={isTrip ? 'hidden' : undefined}
+      // On phones these pages bring a header of their own, and picking seats needs the whole height.
+      data-phone-header={isSearch || isStep ? 'hidden' : undefined}
+      data-phone-nav={isStep ? 'hidden' : undefined}
     >
       <header className={classes.header}>
         <div className={classes.headerInner}>

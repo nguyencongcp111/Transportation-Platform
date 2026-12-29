@@ -2,9 +2,9 @@ import { VisuallyHidden } from '@mantine/core'
 import { usePhone } from '@/shared/lib/usePhone'
 import classes from './BookingSteps.module.css'
 
-const STEPS = ['Chọn ghế', 'Đón/trả', 'Thanh toán']
+const STEPS = ['Chọn ghế', 'Thông tin', 'Thanh toán']
 
-/** Where the customer is in booking a ticket. Later steps open as their days ship (day 8: Đón/trả). */
+/** Where the customer is in booking a ticket. */
 export function BookingSteps({ active }: { active: 1 | 2 | 3 }) {
   if (usePhone()) {
     return (

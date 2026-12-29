@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { detail } from '@/areas/customer/trips/testData'
-import { cleanPhone, passengerErrors, stopChoices } from './passengerRules'
+import { cleanPhone, formatPhone, passengerErrors, stopChoices } from './passengerRules'
 
 describe('passengerErrors', () => {
   it('đòi họ tên cho mọi khách', () => {
@@ -65,4 +65,10 @@ describe('stopChoices', () => {
     const choices = stopChoices(trip, 'x', 'y')
     expect([choices.pickupStopId, choices.dropoffStopId]).toEqual(['p1', 'd1'])
   })
+})
+
+it('hiện số điện thoại theo nhóm', () => {
+  expect(formatPhone('0901234567')).toBe('0901 234 567')
+  expect(formatPhone('+84 901234567')).toBe('0901 234 567')
+  expect(formatPhone('02253123456')).toBe('0225 312 3456')
 })

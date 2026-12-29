@@ -147,6 +147,7 @@
 
   li {
     display: flex;
+    flex-wrap: wrap;
     align-items: baseline;
     gap: 10px;
     padding: 4px 0;
@@ -169,6 +170,44 @@
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+}
+
+.passenger,
+.code {
+  flex: 0 0 100%;
+  overflow-wrap: anywhere;
+}
+
+.code {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 6px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--tp-c-brand-pale);
+  color: var(--tp-c-brand-dark);
+  font-size: 14px;
+}
+
+.total {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--tp-c-line);
+  color: var(--tp-c-muted);
+  font-size: 14px;
+
+  strong {
+    color: var(--tp-c-brand);
+    font-size: 22px;
+    font-variant-numeric: tabular-nums;
+    line-height: 28px;
+  }
 }
 
 .empty {

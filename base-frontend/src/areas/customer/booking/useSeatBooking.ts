@@ -3,13 +3,14 @@ import { useLocation, useNavigate } from 'react-router'
 import { ApiError } from '@/shared/api/ApiError'
 import { useAuth } from '@/shared/auth'
 import { useCurrentHold, useForgetHold, useHoldSeats, useReleaseSeats, useTripSeatMap } from './api'
+import { isHoldEnded } from './bookingLinks'
 import { holdErrorMessage, unavailableFrom, withMyHold } from './holds'
 import {
   clearPendingSelection,
   readPendingSelection,
   savePendingSelection,
 } from './pendingSelection'
-import { picking, type Notice } from './picking'
+import { picking, type Notice, type Picking } from './picking'
 import type { SeatHold, TripSeatMap, TripSeatView } from './types'
 import { useCountdown } from './useCountdown'
 
@@ -27,7 +28,9 @@ export type SeatBooking =
       /** The last reload failed: the map may be out of date. */
       stale: boolean
       hold: SeatHold | null
-      /** Of the hold; null without one. */
+      /** The hold's seats wait in this booking for payment: nothing here can change until it ends. */
+      pendingBookingId: string | null
+      /** Of the hold, or of the time to pay once there is a booking; null without a hold. */
       secondsLeft: number | null
       /** The picked seats are exactly the held ones. */
       holdsSelection: boolean
@@ -50,7 +53,7 @@ export function useSeatBooking(tripId: string): SeatBooking {
   const { status, user } = useAuth()
   const isCustomer = user?.roles.includes('customer') ?? false
   const navigate = useNavigate()
-  const { pathname, search } = useLocation()
+  const { pathname, search, state } = useLocation()
 
   const query = useTripSeatMap(tripId)
   const current = useCurrentHold(tripId, isCustomer)
@@ -62,10 +65,17 @@ export function useSeatBooking(tripId: string): SeatBooking {
   const expired = secondsLeft !== null && secondsLeft < 0
   const hold = current.data && !expired ? current.data : null
 
-  const [{ selected, notice }, dispatch] = useReducer(picking, tripId, (id) => ({
-    selected: readPendingSelection(id),
-    notice: null,
-  }))
+  const paySecondsLeft = useCountdown((hold?.bookingId && hold.payDeadline) || null)
+
+  const [{ selected: picked, notice }, dispatch] = useReducer(picking, tripId, (id): Picking => {
+    const selected = readPendingSelection(id)
+    // The navigation state outlives a reload, the saved picks do not: the news is told once.
+    return {
+      selected,
+      notice: selected.length && isHoldEnded(state) ? { kind: 'holdEnded' } : null,
+    }
+  })
+  const selected = hold?.bookingId ? hold.seats.map((s) => s.tripSeatId) : picked
   const [seen, setSeen] = useState<{ map?: TripSeatMap; hold: SeatHold | null }>({ hold: null })
   const [endedHoldId, setEndedHoldId] = useState<string | null>(null)
 
@@ -96,6 +106,8 @@ export function useSeatBooking(tripId: string): SeatBooking {
   // Each new answer from the server is checked against the selection while rendering, not in an effect.
   if (query.data && holdKnown && (query.data !== seen.map || hold !== seen.hold)) {
     setSeen({ map: query.data, hold })
+    // Paid in another tab: the seats left the hold as the customer's own, nobody took them.
+    if (seen.hold?.bookingId && !hold) dispatch({ type: 'released', tripSeatIds: null })
     dispatch({
       type: 'sync',
       map: withMyHold(query.data, hold),
@@ -176,7 +188,8 @@ export function useSeatBooking(tripId: string): SeatBooking {
     notice,
     stale: query.isError,
     hold,
-    secondsLeft: hold && secondsLeft,
+    pendingBookingId: hold?.bookingId ?? null,
+    secondsLeft: hold && (paySecondsLeft ?? secondsLeft),
     holdsSelection,
     canHold:
       !holdsSelection &&

@@ -1,0 +1,75 @@
+.title {
+  outline: none;
+}
+
+.subtitle {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 26px;
+}
+
+.rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--tp-c-line);
+  font-size: 16px;
+
+  dt {
+    flex: none;
+    width: 72px;
+  }
+
+  dd {
+    display: flex;
+    gap: 16px;
+    margin: 0;
+  }
+
+  time {
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.seat {
+  flex: none;
+  width: 44px;
+  font-size: 17px;
+}
+
+.who {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+
+  p {
+    margin: 0;
+    font-weight: 600;
+    line-height: 23px;
+  }
+
+  .muted {
+    font-weight: 400;
+  }
+}
+
+.price {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.muted {
+  margin: 0;
+  color: var(--tp-c-muted);
+  font-size: 15px;
+}

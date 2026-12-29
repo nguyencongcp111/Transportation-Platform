@@ -197,6 +197,6 @@ it('chưa chọn ghế thì chưa tiếp tục được, bước 2 và 3 chưa t
   expect(await screen.findByRole('button', { name: 'Tiếp tục' })).toBeDisabled()
   const steps = within(screen.getByRole('list', { name: 'Các bước đặt vé' }))
   expect(steps.getByText('Chọn ghế').closest('li')).toHaveAttribute('aria-current', 'step')
-  expect(steps.getByText('Đón/trả').closest('li')).not.toHaveAttribute('aria-current')
+  expect(steps.getByText('Thông tin').closest('li')).not.toHaveAttribute('aria-current')
   expect(steps.getByText('Thanh toán').closest('li')).not.toHaveAttribute('aria-current')
 })

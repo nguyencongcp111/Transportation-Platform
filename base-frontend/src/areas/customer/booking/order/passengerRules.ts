@@ -9,6 +9,11 @@ export function cleanPhone(value: string): string {
   return value.replace(/[\s.-]/g, '').replace(/^\+84/, '0')
 }
 
+/** 0901234567 → "0901 234 567" */
+export function formatPhone(value: string): string {
+  return cleanPhone(value).replace(/^(\d{4})(\d{3})(\d+)$/, '$1 $2 $3')
+}
+
 export function passengerErrors(
   passenger: PassengerInput,
   { phoneRequired }: { phoneRequired: boolean },
