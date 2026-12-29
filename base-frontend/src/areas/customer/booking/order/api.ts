@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { currentHoldKey, seatMapKey } from '@/areas/customer/booking/api'
 import { steadyDeadline } from '@/areas/customer/booking/deadline'
+import type { SeatHold } from '@/areas/customer/booking/types'
 import { apiFetch } from '@/shared/api/client'
 import type { Booking, BookingResponse, CreateBookingInput, PaymentResponse } from './types'
 
@@ -27,6 +28,12 @@ export function bookingRefreshMs(
 
 function receiveBooking(client: QueryClient, answer: BookingResponse): Booking {
   const previous = client.getQueryData<Booking>(bookingKey(answer.bookingId))
+  if (answer.status !== 'PENDING_PAYMENT') {
+    // Otherwise the seat page would open on the old hold, and say it ran out even when its seats were bought.
+    client.setQueryData<SeatHold | null>(currentHoldKey(answer.tripId), (hold) =>
+      hold?.bookingId === answer.bookingId ? null : hold,
+    )
+  }
   return {
     ...answer,
     payDeadline: steadyDeadline(

@@ -5,6 +5,7 @@ import { afterEach, expect, it, vi } from 'vitest'
 import { json } from '@/areas/customer/trips/testData'
 import { ApiError } from '@/shared/api/ApiError'
 import { createQueryClient } from '@/shared/api/queryClient'
+import { currentHoldKey } from '@/areas/customer/booking/api'
 import { bookingRefreshMs, useBooking, useCreateBooking } from './api'
 import { bookingErrorMessage, pendingBookingFrom } from './bookingErrors'
 import { bookingResponse, paymentResponse } from './testData'
@@ -36,6 +37,29 @@ it('gửi khoá chống tạo trùng, xong thì có sẵn đơn để mở', asy
   expect(JSON.parse(String(post[1]!.body))).toEqual(input)
   await waitFor(() => expect(result.current.booking.data?.bookingCode).toBe('XK7M2Q9P'))
   expect(result.current.booking.data?.payDeadline).toBeGreaterThan(performance.now())
+})
+
+it('đơn không còn chờ tiền thì quên lượt giữ của nó', async () => {
+  let status: 'PENDING_PAYMENT' | 'CONFIRMED' = 'PENDING_PAYMENT'
+  const fetchMock = vi.fn<typeof fetch>(async () => json(bookingResponse({ status })))
+  vi.stubGlobal('fetch', fetchMock)
+  const client = createQueryClient()
+  const holdKey = currentHoldKey(bookingResponse().tripId)
+  client.setQueryData(holdKey, { bookingId: 'booking-1' })
+  const { result } = renderHook(() => useBooking('booking-1'), {
+    wrapper: ({ children }) => (
+      <QueryClientProvider client={client}>{children}</QueryClientProvider>
+    ),
+  })
+  await waitFor(() => expect(result.current.data).toBeDefined())
+  expect(client.getQueryData(holdKey)).toEqual({ bookingId: 'booking-1' })
+  status = 'CONFIRMED'
+  await act(() => result.current.refetch())
+  expect(client.getQueryData(holdKey)).toBeNull()
+  // A newer hold on the same trip is none of this booking's business.
+  client.setQueryData(holdKey, { bookingId: null })
+  await act(() => result.current.refetch())
+  expect(client.getQueryData(holdKey)).toEqual({ bookingId: null })
 })
 
 it('hỏi lại đúng nhịp', () => {

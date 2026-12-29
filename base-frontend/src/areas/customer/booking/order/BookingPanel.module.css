@@ -1,0 +1,140 @@
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 28px;
+}
+
+.hint {
+  margin: 0;
+  color: var(--tp-c-muted);
+  font-size: 15px;
+  line-height: 22px;
+}
+
+.title + .hint {
+  margin-top: -12px;
+}
+
+.small {
+  margin: 8px 0 0;
+  color: var(--tp-c-muted);
+  font-size: 14px;
+}
+
+/* On a phone the clock comes first and everything is as wide as the page. */
+.actions,
+.open {
+  display: flex;
+  flex-direction: column;
+}
+
+.actions {
+  gap: 12px;
+}
+
+/* The clock leaves this group to stand above the code. */
+.facts {
+  display: contents;
+}
+
+.pay {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.clock {
+  order: -1;
+}
+
+.qr {
+  align-self: center;
+  padding: 16px;
+  border: 1px solid var(--tp-c-line);
+  border-radius: 14px;
+  background: var(--tp-c-white);
+}
+
+.sums,
+.numbers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px 32px;
+  margin: 0;
+
+  dt {
+    color: var(--tp-c-muted);
+    font-size: 14px;
+    line-height: 20px;
+  }
+
+  dd {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 24px;
+  }
+
+  .amount {
+    color: var(--tp-c-brand);
+    font-size: 26px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    line-height: 34px;
+  }
+}
+
+.done {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: var(--tp-c-green-pale);
+  color: var(--tp-c-green);
+}
+
+@media (min-width: $mantine-breakpoint-sm) {
+  .actions {
+    flex-direction: row;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .pay {
+    flex-direction: row;
+    gap: 40px;
+    align-items: flex-start;
+  }
+
+  .qr {
+    align-self: auto;
+  }
+
+  .facts {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    align-items: flex-start;
+  }
+
+  .clock {
+    order: 0;
+  }
+
+  .sums {
+    flex-direction: column;
+  }
+
+  .numbers {
+    gap: 16px 48px;
+  }
+}
