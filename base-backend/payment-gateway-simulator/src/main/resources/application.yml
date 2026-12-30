@@ -20,8 +20,9 @@ simulator:
   # Callbacks go nowhere else.
   allowed-callback-prefix: ${SIMULATOR_CALLBACK_PREFIX:http://localhost:8080/api/}
   callback:
-    # Waits between attempts while the merchant is unreachable or answers 5xx.
-    retry-delays: 1s,3s,10s,30s,60s
+    # Waits between attempts while the merchant is unreachable or answers 5xx: about 19 minutes in all, so that
+    # money paid while booking-service was down is still confirmed or refunded.
+    retry-delays: 1s,3s,10s,30s,60s,2m,5m,10m
   # How often payments past their deadline are reported as EXPIRED.
   expiry-interval: 1s
 
