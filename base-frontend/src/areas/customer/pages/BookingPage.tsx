@@ -6,6 +6,7 @@ import { usePageTitle } from '@/shared/lib/usePageTitle'
 import { EmptyState, ErrorFallback } from '@/shared/ui'
 import { BackLink } from '@/areas/customer/booking/BackLink'
 import { BookingHeader } from '@/areas/customer/booking/BookingHeader'
+import { MY_BOOKINGS } from '@/areas/customer/booking/bookingLinks'
 import { useBooking, useStartPayment } from '@/areas/customer/booking/order/api'
 import { BookingConfirmed } from '@/areas/customer/booking/order/BookingConfirmed'
 import { BookingEnded } from '@/areas/customer/booking/order/BookingEnded'
@@ -102,7 +103,8 @@ function BookingView({ booking }: { booking: Booking }) {
           providerName: trip?.providerName,
         }}
         step={3}
-        back={HOME}
+        // A finished booking is looked up again from the list; one being paid came from the search.
+        back={waiting ? HOME : MY_BOOKINGS}
       />
       <VisuallyHidden role="status">{title}</VisuallyHidden>
       <div className={layout.columns} data-no-bar>

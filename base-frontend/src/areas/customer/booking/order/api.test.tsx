@@ -80,6 +80,23 @@ it('đơn hết hạn thì không hỏi mãi về khoản tiền không bao gi�
   expect(bookingRefreshMs({ ...pending, payment: neverSent }, ended)).toBe(false)
 })
 
+it('còn hỏi lại khi tiền đang được hoàn', () => {
+  const ended = Date.parse(bookingResponse().expiresAt)
+  const withRefund = (status: 'PENDING' | 'SUCCEEDED' | 'MANUAL_REVIEW') =>
+    bookingRefreshMs(
+      bookingResponse({
+        status: 'EXPIRED',
+        payment: paymentResponse({ status: 'SUCCEEDED' }),
+        refund: { status, reason: 'LATE_PAYMENT', amount: 550000 },
+      }),
+      ended + 60 * 60_000,
+    )
+  expect(withRefund('PENDING')).toBe(5_000)
+  expect(withRefund('SUCCEEDED')).toBe(false)
+  // A person has to look at it; that takes longer than anyone waits on the page.
+  expect(withRefund('MANUAL_REVIEW')).toBe(false)
+})
+
 it('đọc đơn đang chờ từ lỗi 409', () => {
   const error = (code: string, body: unknown) =>
     new ApiError({ status: 409, title: 'Conflict', code, body })

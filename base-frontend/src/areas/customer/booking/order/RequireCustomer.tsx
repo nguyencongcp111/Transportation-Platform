@@ -6,11 +6,18 @@ import { EmptyState } from '@/shared/ui'
 import { SeatPageSkeleton } from '@/areas/customer/booking/SeatPageSkeleton'
 
 /** Pages about a customer's own booking. Signing in comes back to the same address. */
-export function RequireCustomer({ children }: { children: (user: AuthUser) => ReactNode }) {
+export function RequireCustomer({
+  children,
+  loading = <SeatPageSkeleton label="Đang tải" withHeader />,
+}: {
+  children: (user: AuthUser) => ReactNode
+  /** Shown while the session is being restored; the outline of a booking step unless the page has its own. */
+  loading?: ReactNode
+}) {
   const { status, user } = useAuth()
   const { pathname, search } = useLocation()
 
-  if (status === 'loading') return <SeatPageSkeleton label="Đang tải" withHeader />
+  if (status === 'loading') return loading
   if (!user) {
     return <Navigate replace to={`/login?redirectTo=${encodeURIComponent(pathname + search)}`} />
   }

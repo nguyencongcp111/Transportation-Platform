@@ -240,3 +240,18 @@ it('không tải được chuyến thì trang vẫn chạy', async () => {
   expect(ticket().getByText('08:00')).toBeInTheDocument()
   expect(ticket().queryByText(/Nhà xe/)).not.toBeInTheDocument()
 })
+
+it('đơn đã xong thì nút quay lại về Vé của tôi', async () => {
+  const ended = waiting({ status: 'EXPIRED', payment: paymentResponse({ status: 'EXPIRED' }) })
+  for (const booking of [paid(), ended]) {
+    const { unmount } = open(booking)
+    const main = within(await screen.findByRole('main'))
+    const back = await main.findByRole('link', { name: 'Vé của tôi' })
+    expect(back).toHaveAttribute('href', '/bookings')
+    unmount()
+  }
+  open(waiting())
+  await waitFor(() => expect(qr()).toBeInTheDocument())
+  const back = within(screen.getByRole('main')).getByRole('link', { name: 'Trang chủ' })
+  expect(back).toHaveAttribute('href', '/')
+})

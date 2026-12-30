@@ -1,5 +1,11 @@
 import { STOP_A, STOP_B } from '@/areas/customer/trips/testData'
-import type { BookingItem, BookingResponse, PaymentResponse } from './types'
+import type {
+  BookingItem,
+  BookingResponse,
+  BookingSummary,
+  BookingSummaryPage,
+  PaymentResponse,
+} from './types'
 
 export function bookingItem(seatCode: string, overrides: Partial<BookingItem> = {}): BookingItem {
   return {
@@ -54,6 +60,39 @@ export function paymentResponse(overrides: Partial<PaymentResponse> = {}): Payme
     qrPayload: 'http://localhost:5173/bank-simulator/SIM-1',
     paySecondsLeft: 540,
     failureReason: null,
+    ...overrides,
+  }
+}
+
+/** The same trip as `bookingResponse()`, as the list shows it. */
+export function bookingSummary(overrides: Partial<BookingSummary> = {}): BookingSummary {
+  const { bookingId, bookingCode, pickup, dropoff, totalAmount, createdAt } = bookingResponse()
+  return {
+    bookingId,
+    bookingCode,
+    status: 'CONFIRMED',
+    pickup,
+    dropoff,
+    seatCodes: ['A01', 'A02'],
+    totalAmount,
+    createdAt,
+    refund: null,
+    ...overrides,
+  }
+}
+
+export function summaryPage(
+  content: BookingSummary[],
+  overrides: Partial<BookingSummaryPage> = {},
+): BookingSummaryPage {
+  return {
+    content,
+    page: 0,
+    size: 10,
+    totalElements: content.length,
+    totalPages: 1,
+    first: true,
+    last: true,
     ...overrides,
   }
 }

@@ -1,4 +1,5 @@
 // /api/bookings (booking-service). Money in VND, integer; times are ISO-8601 UTC.
+import type { Page } from '@/areas/customer/trips/types'
 
 export type BookingStatus = 'PENDING_PAYMENT' | 'CONFIRMED' | 'EXPIRED' | 'CANCELLED'
 export type PaymentStatus = 'PENDING' | 'SUCCEEDED' | 'FAILED' | 'EXPIRED'
@@ -57,6 +58,27 @@ export type BookingResponse = {
   payment: PaymentResponse | null
   refund: RefundResponse | null
 }
+
+/** The tabs of the customer's bookings: still to travel, travelled, and never or no longer travelling. */
+export type BookingGroup = 'UPCOMING' | 'PAST' | 'ENDED'
+
+/** A booking in the customer's list. */
+export type BookingSummary = Pick<
+  BookingResponse,
+  | 'bookingId'
+  | 'bookingCode'
+  | 'status'
+  | 'pickup'
+  | 'dropoff'
+  | 'totalAmount'
+  | 'createdAt'
+  | 'refund'
+> & {
+  /** In layout order. */
+  seatCodes: string[]
+}
+
+export type BookingSummaryPage = Page<BookingSummary>
 
 /** `payDeadline` is on the page's own `performance.now()` clock, like a hold's `deadline`. */
 export type Booking = BookingResponse & { payDeadline: number }

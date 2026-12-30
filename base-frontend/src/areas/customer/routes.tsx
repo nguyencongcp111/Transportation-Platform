@@ -28,6 +28,10 @@ export const customerRoutes: RouteObject = {
       }),
     },
     {
+      path: 'bookings',
+      lazy: async () => ({ Component: (await import('./pages/MyBookingsPage')).MyBookingsPage }),
+    },
+    {
       path: 'bookings/:bookingId',
       lazy: async () => ({ Component: (await import('./pages/BookingPage')).BookingPage }),
     },

@@ -1,4 +1,4 @@
-import { act, screen, waitFor } from '@testing-library/react'
+import { act, screen, waitFor, within } from '@testing-library/react'
 import { expect, it } from 'vitest'
 import { renderRoute } from '@/test/render'
 
@@ -16,9 +16,36 @@ it.each([
   ['/', null, null],
   ['/search', 'hidden', null],
   ['/trips/t1', 'hidden', 'hidden'],
+  ['/bookings', null, null],
+  ['/bookings/b1', 'hidden', 'hidden'],
 ])('điện thoại ở %s: đầu trang %s, thanh dưới %s', async (path, header, nav) => {
-  renderRoute(path)
+  renderRoute(path, { signedInAs: 'customer' })
   await screen.findByRole('main')
   expect(layout()?.getAttribute('data-phone-header')).toBe(header)
   expect(layout()?.getAttribute('data-phone-nav')).toBe(nav)
+})
+
+it.each([
+  ['/', 'Trang chủ'],
+  ['/bookings', 'Vé của tôi'],
+  ['/bookings?tab=ended', 'Vé của tôi'],
+  // Paying is still part of the search that started on the home page.
+  ['/bookings/b1', 'Trang chủ'],
+])('Vé của tôi nằm trên cả hai thanh điều hướng; ở %s mục %s sáng', async (path, active) => {
+  renderRoute(path, { signedInAs: 'customer' })
+  await screen.findByRole('main')
+  for (const name of ['Điều hướng chính', 'Điều hướng dưới']) {
+    const nav = within(screen.getByRole('navigation', { name, hidden: true }))
+    const links = nav
+      .getAllByRole('link', { hidden: true })
+      // The closed account menu has a link of its own.
+      .filter((link) => link.getAttribute('href') !== '/account')
+    expect(links.map((link) => [link.textContent, link.getAttribute('href')])).toEqual([
+      ['Trang chủ', '/'],
+      ['Vé của tôi', '/bookings'],
+    ])
+    expect(
+      links.filter((link) => link.hasAttribute('data-active')).map((l) => l.textContent),
+    ).toEqual([active])
+  }
 })
