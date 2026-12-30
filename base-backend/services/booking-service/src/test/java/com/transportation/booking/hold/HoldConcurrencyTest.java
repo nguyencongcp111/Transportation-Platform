@@ -1,10 +1,13 @@
 package com.transportation.booking.hold;
 
+import static com.transportation.booking.FixedClockConfig.NOW;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.transportation.booking.common.error.ApiException;
 import com.transportation.booking.hold.api.HoldResponse;
+import com.transportation.booking.hold.domain.HoldExpiryService;
 import com.transportation.booking.hold.domain.HoldService;
+import com.transportation.booking.inventory.SeatHolds;
 import com.transportation.booking.support.Together;
 import java.util.List;
 import java.util.UUID;
@@ -17,6 +20,9 @@ class HoldConcurrencyTest extends HoldTestSupport {
 
     @Autowired
     HoldService holds;
+
+    @Autowired
+    HoldExpiryService expiry;
 
     private static List<Object> together(List<Callable<HoldResponse>> calls) throws Exception {
         return Together.run(calls);
@@ -38,6 +44,25 @@ class HoldConcurrencyTest extends HoldTestSupport {
                 () -> holds.hold(UUID.randomUUID(), trip, seat),
                 () -> holds.hold(UUID.randomUUID(), trip, seat))));
         assertThat(seatHold(trip, "A01")).isEqualTo(winner.holdId());
+    }
+
+    /** The seat of a hold that just ended is free at once, while the expiry job tidies up the same hold. */
+    @RepeatedTest(20)
+    void aSeatWhoseHoldEndedGoesToOnePerson() throws Exception {
+        UUID trip = openTrip();
+        UUID ended = SeatHolds.hold(jdbc, trip, NOW, "ACTIVE", "A01");
+        List<UUID> seat = seatIds(trip, "A01");
+        List<Object> results = Together.<Object>run(List.of(
+                () -> holds.hold(UUID.randomUUID(), trip, seat),
+                () -> holds.hold(UUID.randomUUID(), trip, seat),
+                () -> expiry.expireDue(1000)));
+        assertThat(results.get(2)).isInstanceOf(Integer.class);
+        HoldResponse winner = onlyWinner(results.subList(0, 2));
+        assertThat(seatStatus(trip, "A01")).isEqualTo("HELD");
+        assertThat(seatHold(trip, "A01")).isEqualTo(winner.holdId());
+        expiry.expireDue(1000);
+        assertThat(holdStatus(ended)).isEqualTo("EXPIRED");
+        assertThat(seatHold(trip, "A01")).as("the job leaves the new hold alone").isEqualTo(winner.holdId());
     }
 
     @RepeatedTest(20)
