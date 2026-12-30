@@ -148,9 +148,9 @@ flowchart LR
 | `api-gateway` | 8080 | Không có | Điểm vào duy nhất `/api/**`, định tuyến theo resource, request ID, lỗi tại gateway | Đã có |
 | `identity-service` | 8081 | `identity_db` | Đăng ký, đăng nhập (JWT RS256), refresh token, hồ sơ, vai trò, JWKS | Đã có |
 | `transport-service` | 8082 | `transport_db` | Nhà xe, tuyến, điểm dừng, xe và sơ đồ ghế, chuyến, mở bán, tìm chuyến, gợi ý điểm, huỷ chuyến | Đã có (tìm chuyến, chi tiết, gợi ý) |
-| `booking-service` | 8083 | `booking_db` | Kho ghế theo chuyến (`TripInventory`, `TripSeat`, `InventoryHold`), đơn, thanh toán, hoàn tiền | Đã có (kho ghế, giữ chỗ, đơn, thanh toán; hoàn tiền mới ghi nhận) |
+| `booking-service` | 8083 | `booking_db` | Kho ghế theo chuyến (`TripInventory`, `TripSeat`, `InventoryHold`), đơn, thanh toán, hoàn tiền | Đã có (kho ghế, giữ chỗ, đơn, thanh toán, hoàn tiền) |
 | `ride-service` | 8084 | `ride_db` | Taxi: hồ sơ tài xế và xe, duyệt tài xế, sẵn sàng, loại xe chuẩn và bảng giá; sau này cuốc xe, điều phối, vị trí, thanh toán cuốc | Đã có (taxi base) |
-| `payment-gateway-simulator` | 8090 | Lưu trong bộ nhớ | Giả lập cổng thanh toán: tạo thanh toán, hoàn tiền, gửi callback có chữ ký | Đã có (chưa có hoàn tiền) |
+| `payment-gateway-simulator` | 8090 | Lưu trong bộ nhớ | Giả lập cổng thanh toán: tạo thanh toán, hoàn tiền, gửi callback có chữ ký | Đã có |
 
 ### Quy tắc giao tiếp giữa các service
 
@@ -427,7 +427,7 @@ Chi tiết từng task nằm trong [`docs/product/task-de-tai-transportation-pla
 ### Cần chốt
 
 1. Vị trí nhân viên nhà xe được phép huỷ chuyến (mặc định đề xuất `MANAGER`).
-2. Số lần và khoảng cách thử lại hoàn tiền (mặc định đề xuất 5 lần: 1, 2, 4, 8, 16 phút).
+2. Số lần và khoảng cách thử lại hoàn tiền (mặc định đề xuất 5 lần, cách nhau 1, 2, 4, 8 phút).
 3. Tỷ lệ hoa hồng, kỳ đối soát và cách chi trả cho nhà xe và tài xế.
 4. Cổng thanh toán thật và chính sách hoàn tiền khi ra khỏi giả lập.
 5. Chiến lược điều phối taxi và điều kiện để tài xế nhận cuốc.

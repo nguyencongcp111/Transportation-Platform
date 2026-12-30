@@ -209,6 +209,7 @@ trực tiếp, kèm header `X-Internal-Token`. `/simulator/**` của cổng gi�
 | Method và path | Quyền | Mô tả |
 | --- | --- | --- |
 | `POST /api/bookings` | `customer` | Tạo đơn từ lượt giữ chỗ. Header `Idempotency-Key` (UUID) bắt buộc: `201` đơn mới, `200` khi gửi lặp |
+| `GET /api/bookings?group=&page=&size=` | `customer` | Đơn của chính khách theo nhóm: `UPCOMING` (sắp đi, chờ thanh toán trước), `PAST` (đã đi), `ENDED` (đã huỷ, hết hạn); `size` 1–50, mặc định 10 |
 | `GET /api/bookings/{bookingId}` | `customer` | Đơn của chính khách, kèm lượt thanh toán mới nhất và lệnh hoàn (nếu có) |
 | `POST /api/bookings/{bookingId}/payments` | `customer` | `{"method": "QR"}`: `201` lượt mới, `200` lượt đang chờ |
 | `POST /api/payment-callbacks/simulator` | chữ ký | Cổng thanh toán báo kết quả; `X-Simulator-Signature` = HMAC-SHA256(secret, `X-Simulator-Timestamp` + `.` + body) |
@@ -216,6 +217,8 @@ trực tiếp, kèm header `X-Internal-Token`. `/simulator/**` của cổng gi�
 | `POST /api/simulator/payments/{ref}/result` | công khai | `{"result": "SUCCEEDED"\|"FAILED"\|"EXPIRED", "delaySeconds": 0–900, "duplicateCallbacks": 0–3}` |
 
 - Tiền về sau khi đơn hết hạn không làm đơn sống lại: booking ghi lệnh hoàn 100% (`refund`, trạng thái `PENDING`).
+- Mỗi 30 giây booking gửi các lệnh hoàn đang chờ sang cổng (`POST /simulator/refunds`, `Idempotency-Key` = mã lệnh hoàn) và ghi từng lần thử vào `refund_transaction`. Cổng không phản hồi: thử lại sau 1, 2, 4, 8 phút. Hết 5 lần, hoặc cổng từ chối: `MANUAL_REVIEW`.
+- Cổng giả lập lưu trong bộ nhớ: khởi động lại là quên các giao dịch cũ, nên lệnh hoàn của chúng chuyển `MANUAL_REVIEW`.
 - Demo tiền về trễ: chọn kết quả kèm `delaySeconds` dài hơn thời gian còn lại của đơn.
 
 ### Endpoint taxi base ([ADR-003](../docs/architecture/decisions/ADR-003-ride-service-and-taxi-base.md))
