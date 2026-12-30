@@ -36,6 +36,10 @@ export const customerRoutes: RouteObject = {
       lazy: async () => ({ Component: (await import('./pages/BookingPage')).BookingPage }),
     },
     {
+      path: 'bookings/:bookingId/ticket',
+      lazy: async () => ({ Component: (await import('./pages/TicketPage')).TicketPage }),
+    },
+    {
       path: 'provider-application',
       lazy: async () => ({
         Component: (await import('./pages/ProviderApplicationPage')).ProviderApplicationPage,

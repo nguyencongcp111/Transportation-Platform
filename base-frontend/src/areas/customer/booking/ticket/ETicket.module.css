@@ -1,0 +1,218 @@
+/* The ticket follows the room it has, not the screen: on paper it is wide whatever printed it. */
+.frame {
+  container-type: inline-size;
+}
+
+.ticket {
+  /* Radius of the notches where the ticket would be torn. */
+  --notch: 11px;
+
+  position: relative;
+  display: grid;
+  grid-template-areas:
+    'head'
+    'stub'
+    'trip';
+  overflow: hidden;
+  border: 1px solid var(--tp-c-line);
+  border-radius: 14px;
+  background: var(--tp-c-white);
+  color: var(--tp-c-text);
+
+  /* Browsers leave out backgrounds when printing unless told to keep them. */
+  print-color-adjust: exact;
+}
+
+.head {
+  composes: head from '../TicketCard.module.css';
+  grid-area: head;
+}
+
+.title {
+  composes: title from '../TicketCard.module.css';
+  white-space: nowrap;
+}
+
+.kind {
+  composes: status from '../TicketCard.module.css';
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px 10px;
+  text-align: right;
+}
+
+.used {
+  padding: 0 8px;
+  border-radius: 6px;
+  background: var(--tp-c-white);
+  color: var(--tp-c-brand-dark);
+  font-size: 14px;
+  line-height: 24px;
+}
+
+.stub {
+  display: flex;
+  grid-area: stub;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 12px 16px;
+}
+
+/* Always dark on white, with the empty edge that readers need. */
+.qr {
+  background: var(--tp-c-white);
+}
+
+.code {
+  margin: 0;
+  color: var(--tp-c-muted);
+  font-size: 14px;
+  line-height: 20px;
+  text-align: center;
+
+  strong {
+    display: block;
+    color: var(--tp-c-brand-dark);
+    font-size: 18px;
+    line-height: 26px;
+  }
+}
+
+.tear {
+  position: relative;
+  grid-area: trip;
+  align-self: start;
+  height: 0;
+  margin-inline: 20px;
+  border-top: 1.5px dashed var(--tp-c-control);
+
+  &::before,
+  &::after {
+    position: absolute;
+    top: calc(-1 * var(--notch) - 1px);
+    width: calc(2 * var(--notch));
+    height: calc(2 * var(--notch));
+    border: 1px solid var(--tp-c-line);
+    border-radius: 50%;
+    background: var(--tp-c-white);
+    content: '';
+  }
+
+  &::before {
+    left: calc(-20px - var(--notch));
+  }
+
+  &::after {
+    right: calc(-20px - var(--notch));
+  }
+}
+
+.trip {
+  display: flex;
+  grid-area: trip;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+  padding: 20px;
+}
+
+.passenger {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 28px;
+  overflow-wrap: anywhere;
+}
+
+.times,
+.stops {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.times {
+  align-items: center;
+
+  time {
+    font-size: 26px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    line-height: 34px;
+  }
+}
+
+.line {
+  flex: 1;
+}
+
+.stops {
+  margin-top: 4px;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 22px;
+
+  > :last-child {
+    text-align: right;
+  }
+}
+
+.facts {
+  display: grid;
+  /* Names of providers are longer than the rest. */
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: 12px;
+  margin: 0;
+
+  dt {
+    color: var(--tp-c-muted);
+    font-size: 14px;
+    line-height: 20px;
+  }
+
+  dd {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 22px;
+    overflow-wrap: anywhere;
+  }
+}
+
+@container (min-width: 520px) {
+  .ticket {
+    grid-template-areas:
+      'head stub'
+      'trip stub';
+    grid-template-rows: auto 1fr;
+    grid-template-columns: minmax(0, 1fr) 216px;
+  }
+
+  .tear {
+    grid-area: stub;
+    justify-self: start;
+    align-self: stretch;
+    width: 0;
+    height: auto;
+    margin: 12px 0;
+    border-top: 0;
+    border-left: 1.5px dashed var(--tp-c-control);
+
+    &::before,
+    &::after {
+      left: calc(-1 * var(--notch) - 1px);
+    }
+
+    &::before {
+      top: calc(-12px - var(--notch));
+    }
+
+    &::after {
+      top: auto;
+      bottom: calc(-12px - var(--notch));
+    }
+  }
+}

@@ -1,0 +1,85 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* No box of its own, so the header can stay on top while the tickets scroll. */
+.screen {
+  display: contents;
+}
+
+.hint {
+  margin: 0;
+  color: var(--tp-c-muted);
+  font-size: 15px;
+  line-height: 22px;
+}
+
+.tickets {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 540px), 1fr));
+  gap: 16px 24px;
+}
+
+/* The head of the printed page. */
+.paper {
+  display: none;
+}
+
+.site {
+  color: var(--tp-c-brand);
+  font-size: 18px;
+  font-weight: 700;
+}
+
+@media (min-width: $mantine-breakpoint-sm) {
+  .hint {
+    font-size: 16px;
+  }
+}
+
+@page {
+  size: A4;
+  margin: 12mm;
+}
+
+@media print {
+  .page {
+    display: block;
+  }
+
+  .screen,
+  .print {
+    display: none;
+  }
+
+  .paper {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin: 0 0 4px;
+    font-size: 15px;
+    font-weight: 600;
+    print-color-adjust: exact;
+  }
+
+  .hint {
+    margin-bottom: 12px;
+    font-size: 14px;
+  }
+
+  .tickets {
+    display: block;
+
+    > * {
+      margin-bottom: 16px;
+      break-inside: avoid;
+    }
+
+    /* Its margin could start another, empty page. */
+    > :last-child {
+      margin-bottom: 0;
+    }
+  }
+}

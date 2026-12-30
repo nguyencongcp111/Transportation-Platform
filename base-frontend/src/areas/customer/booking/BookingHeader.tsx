@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { formatDate, formatTime } from '@/shared/lib/format'
 import { usePhone } from '@/shared/lib/usePhone'
 import { RouteName } from '@/areas/customer/route/RouteLine'
@@ -14,13 +15,15 @@ type Props = {
     /** Missing while the trip service cannot say. */
     providerName?: string
   }
-  step: 1 | 2 | 3
+  /** The step of booking this trip; without one there is room for `aside`. */
+  step?: 1 | 2 | 3
+  aside?: ReactNode
   /** The results when missing. */
   back?: { to: string; label: string }
 }
 
 /** Way back, the route and the step. On a phone it replaces the site's header and stays on top. */
-export function BookingHeader({ trip, step, back }: Props) {
+export function BookingHeader({ trip, step, aside, back }: Props) {
   const phone = usePhone()
   return (
     <header className={classes.header}>
@@ -28,7 +31,7 @@ export function BookingHeader({ trip, step, back }: Props) {
       <h1 className={classes.route}>
         <RouteName from={trip.origin.name} to={trip.destination.name} short={phone} />
       </h1>
-      <BookingSteps active={step} />
+      {step ? <BookingSteps active={step} /> : <div className={classes.aside}>{aside}</div>}
       {phone && (
         <p className={classes.trip}>
           {formatTime(trip.departureTime)}, {formatDate(trip.departureTime).slice(0, 5)}

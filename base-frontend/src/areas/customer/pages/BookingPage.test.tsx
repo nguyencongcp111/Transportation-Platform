@@ -6,8 +6,8 @@ import { bookingServer } from '@/test/bookingServer'
 import { renderRoute } from '@/test/render'
 import { json, STOP_A, STOP_B } from '@/areas/customer/trips/testData'
 import {
-  bookingItem,
   bookingResponse,
+  paidBooking,
   paymentResponse,
 } from '@/areas/customer/booking/order/testData'
 import type { BookingResponse } from '@/areas/customer/booking/order/types'
@@ -38,16 +38,6 @@ function open(booking: BookingResponse) {
 }
 const waiting = (overrides: Partial<BookingResponse> = {}) =>
   bookingResponse({ payment: paymentResponse(), ...overrides })
-const paid = () =>
-  waiting({
-    status: 'CONFIRMED',
-    confirmedAt: '2026-12-16T03:02:00Z',
-    payment: paymentResponse({ status: 'SUCCEEDED' }),
-    items: [
-      bookingItem('A01', { ticketCode: 'VE4K9TQ2XM7R' }),
-      bookingItem('A02', { passengerName: 'Trần Thị Bình', ticketCode: 'VEH8P3WN6YJ5' }),
-    ],
-  })
 
 beforeAll(async () => void (await import('./BookingPage')), 30_000)
 
@@ -99,7 +89,7 @@ it('tự chuyển sang thành công rồi ngừng hỏi', async () => {
   vi.useFakeTimers({ toFake: ['Date', 'performance', 'setInterval', 'clearInterval'] })
   const { server } = open(waiting())
   await waitFor(() => expect(qr()).toBeInTheDocument())
-  server.booking = paid()
+  server.booking = paidBooking()
   await pass(2_100)
   await heading('Đặt vé thành công')
   expect(screen.getByRole('status')).toHaveTextContent('Đặt vé thành công')
@@ -194,7 +184,10 @@ it.each(['PENDING', 'MANUAL_REVIEW'] as const)(
 )
 
 it('trả hai lần cho đơn đã thành công thì cũng báo hoàn phần thừa', async () => {
-  open({ ...paid(), refund: { status: 'PENDING', reason: 'DUPLICATE_PAYMENT', amount: 500000 } })
+  open({
+    ...paidBooking(),
+    refund: { status: 'PENDING', reason: 'DUPLICATE_PAYMENT', amount: 500000 },
+  })
   await heading('Đặt vé thành công')
   expect(screen.getByText(/^Bạn đã trả thừa\. 500\.000.₫ đang được hoàn\.$/)).toBeInTheDocument()
 })
@@ -243,7 +236,7 @@ it('không tải được chuyến thì trang vẫn chạy', async () => {
 
 it('đơn đã xong thì nút quay lại về Vé của tôi', async () => {
   const ended = waiting({ status: 'EXPIRED', payment: paymentResponse({ status: 'EXPIRED' }) })
-  for (const booking of [paid(), ended]) {
+  for (const booking of [paidBooking(), ended]) {
     const { unmount } = open(booking)
     const main = within(await screen.findByRole('main'))
     const back = await main.findByRole('link', { name: 'Vé của tôi' })
@@ -254,4 +247,12 @@ it('đơn đã xong thì nút quay lại về Vé của tôi', async () => {
   await waitFor(() => expect(qr()).toBeInTheDocument())
   const back = within(screen.getByRole('main')).getByRole('link', { name: 'Trang chủ' })
   expect(back).toHaveAttribute('href', '/')
+})
+
+it('đặt vé xong thì mở được vé điện tử', async () => {
+  open(paidBooking())
+  expect(await screen.findByRole('link', { name: 'Xem vé điện tử' })).toHaveAttribute(
+    'href',
+    '/bookings/booking-1/ticket',
+  )
 })

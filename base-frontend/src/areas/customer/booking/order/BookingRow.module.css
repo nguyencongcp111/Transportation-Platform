@@ -1,13 +1,15 @@
 .row {
   display: grid;
   grid-template-areas:
-    'day status'
-    'times times'
-    'details details'
-    'refund refund'
-    'total action';
-  grid-template-columns: minmax(0, 1fr) auto;
-  column-gap: 12px;
+    'day day status'
+    'times times times'
+    'details details details'
+    'refund refund refund'
+    'total action action';
+
+  /* The button is wider than the status above it; the date may use the difference. */
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  column-gap: 8px;
   align-items: center;
   padding: 14px 16px 10px;
   border: 1px solid var(--tp-c-line);
@@ -77,6 +79,7 @@
 
 .status {
   grid-area: status;
+  justify-self: end;
   padding: 1px 8px;
   border-radius: 6px;
   font-size: 14px;
@@ -123,6 +126,7 @@
 
 .action {
   grid-area: action;
+  justify-self: end;
   margin-top: 4px;
 }
 
@@ -195,10 +199,6 @@
 
   .total {
     font-size: 20px;
-  }
-
-  .action {
-    justify-self: end;
   }
 }
 

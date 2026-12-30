@@ -64,6 +64,24 @@ export function paymentResponse(overrides: Partial<PaymentResponse> = {}): Payme
   }
 }
 
+/** `bookingResponse()` once it is paid: each passenger has a ticket. */
+export function paidBooking(overrides: Partial<BookingResponse> = {}): BookingResponse {
+  return bookingResponse({
+    status: 'CONFIRMED',
+    confirmedAt: '2026-12-16T03:02:00Z',
+    payment: paymentResponse({ status: 'SUCCEEDED' }),
+    items: [
+      bookingItem('A01', { ticketCode: 'VE4K9TQ2XM7R' }),
+      bookingItem('A02', {
+        passengerName: 'Trần Thị Bình',
+        passengerPhone: null,
+        ticketCode: 'VEH8P3WN6YJ5',
+      }),
+    ],
+    ...overrides,
+  })
+}
+
 /** The same trip as `bookingResponse()`, as the list shows it. */
 export function bookingSummary(overrides: Partial<BookingSummary> = {}): BookingSummary {
   const { bookingId, bookingCode, pickup, dropoff, totalAmount, createdAt } = bookingResponse()

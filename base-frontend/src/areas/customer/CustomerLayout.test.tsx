@@ -18,6 +18,7 @@ it.each([
   ['/trips/t1', 'hidden', 'hidden'],
   ['/bookings', null, null],
   ['/bookings/b1', 'hidden', 'hidden'],
+  ['/bookings/b1/ticket', 'hidden', 'hidden'],
 ])('điện thoại ở %s: đầu trang %s, thanh dưới %s', async (path, header, nav) => {
   renderRoute(path, { signedInAs: 'customer' })
   await screen.findByRole('main')
@@ -29,6 +30,7 @@ it.each([
   ['/', 'Trang chủ'],
   ['/bookings', 'Vé của tôi'],
   ['/bookings?tab=ended', 'Vé của tôi'],
+  ['/bookings/b1/ticket', 'Vé của tôi'],
   // Paying is still part of the search that started on the home page.
   ['/bookings/b1', 'Trang chủ'],
 ])('Vé của tôi nằm trên cả hai thanh điều hướng; ở %s mục %s sáng', async (path, active) => {
