@@ -14,8 +14,9 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
+import org.springframework.web.client.RestClientResponseException;
 
-/** Asks the payment gateway for a payment (design §8.6). Never call it inside a transaction. */
+/** Asks the payment gateway for payments (design §8.6) and refunds (§8.10). Never call it inside a transaction. */
 @Component
 public class PaymentGatewayClient {
 
@@ -36,10 +37,29 @@ public class PaymentGatewayClient {
         }
     }
 
+    /** The same for a refund. */
+    public sealed interface RefundAnswer {
+
+        record Refunded(Integer httpStatus, String gatewayRefundRef) implements RefundAnswer {
+        }
+
+        record Refused(Integer httpStatus, String code) implements RefundAnswer {
+        }
+
+        record Unavailable(Integer httpStatus) implements RefundAnswer {
+        }
+    }
+
     record CreatePayment(UUID paymentId, long amount, String description, Instant deadline, String callbackUrl) {
     }
 
     record PaymentCreated(String gatewayTransactionRef, String qrPayload) {
+    }
+
+    record CreateRefund(String gatewayTransactionRef, long amount) {
+    }
+
+    record RefundCreated(String gatewayRefundRef) {
     }
 
     private final RestClient http;
@@ -84,6 +104,27 @@ public class PaymentGatewayClient {
         } catch (RestClientException e) {
             log.warn("The payment gateway did not answer for payment {}", request.paymentId(), e);
             return new Answer.Unavailable(null);
+        }
+    }
+
+    /** One attempt: the caller asks again later, with the same id. */
+    public RefundAnswer refund(UUID refundId, String gatewayTransactionRef, long amount) {
+        try {
+            var response = http.post().uri("/simulator/refunds").header("Idempotency-Key", refundId.toString())
+                    .body(new CreateRefund(gatewayTransactionRef, amount)).retrieve().toEntity(RefundCreated.class);
+            RefundCreated created = response.getBody();
+            if (created == null || created.gatewayRefundRef() == null) {
+                log.error("The payment gateway accepted refund {} without a reference", refundId);
+                return new RefundAnswer.Unavailable(response.getStatusCode().value());
+            }
+            return new RefundAnswer.Refunded(response.getStatusCode().value(), created.gatewayRefundRef());
+        } catch (HttpClientErrorException e) {
+            log.warn("The payment gateway refused refund {} with {}", refundId, e.getStatusCode());
+            return new RefundAnswer.Refused(e.getStatusCode().value(), code(e));
+        } catch (RestClientException e) {
+            log.warn("The payment gateway did not answer for refund {}", refundId, e);
+            return new RefundAnswer.Unavailable(e instanceof RestClientResponseException answered
+                    ? answered.getStatusCode().value() : null);
         }
     }
 
