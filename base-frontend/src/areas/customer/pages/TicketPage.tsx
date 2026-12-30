@@ -55,7 +55,11 @@ function LoadedTickets({ bookingId }: { bookingId: string }) {
       </>
     )
   }
-  if (query.data.status !== 'CONFIRMED') return <Navigate replace to={bookingUrl(bookingId)} />
+  if (query.data.status !== 'CONFIRMED') {
+    // An answer kept from the payment page may be older than the payment: wait for the new one.
+    if (query.isFetching) return <TicketSkeleton />
+    return <Navigate replace to={bookingUrl(bookingId)} />
+  }
   // Coming back to the page asks for the booking again, so this is as good as the clock.
   return <Tickets booking={query.data} now={query.dataUpdatedAt} />
 }

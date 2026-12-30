@@ -1,5 +1,5 @@
 import { QRCode } from '@mantine/core'
-import { screen, waitFor, within } from '@testing-library/react'
+import { act, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { problem } from '@/test/authServer'
 import { bookingServer } from '@/test/bookingServer'
@@ -96,6 +96,16 @@ it.each(['PENDING_PAYMENT', 'EXPIRED', 'CANCELLED'] as const)(
     expect(router.state.historyAction).toBe('REPLACE')
   },
 )
+
+it('vừa trả tiền ở nơi khác thì mở được vé ngay, không quay về trang quét mã', async () => {
+  const server = bookingServer({ booking: bookingResponse({ payment: paymentResponse() }) })
+  const { router } = renderRoute('/bookings/booking-1', { ...server, signedInAs: 'customer' })
+  await screen.findByRole('heading', { name: 'Quét mã để thanh toán' })
+  server.booking = paidBooking()
+  await act(() => router.navigate(URL))
+  await ticket('A01')
+  expect(router.state.location.pathname).toBe(URL)
+})
 
 it('không có thông tin nhà xe thì vé vẫn đủ dùng', async () => {
   const server = bookingServer({ booking: paidBooking() })
