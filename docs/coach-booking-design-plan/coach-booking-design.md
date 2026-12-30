@@ -408,12 +408,12 @@ Lượt giữ chưa thành đơn đã quá hạn được dọn theo cùng cách
 
 Chạy mỗi 30 giây:
 
-1. Nhận việc: `UPDATE Refund SET lease_until = now + 60s WHERE status = PENDING AND next_attempt_at ≤ now AND (lease_until IS NULL OR lease_until < now)` cho từng dòng.
+1. Nhận việc: `UPDATE Refund SET lease_until = now + 60s WHERE status = PENDING AND next_attempt_at ≤ now AND (lease_until IS NULL OR lease_until < now)`, lần lượt từng dòng một, tối đa 20 dòng mỗi lượt chạy.
 2. Gọi simulator `POST /simulator/refunds` với `Idempotency-Key: refundId`, `gatewayTransactionRef`, `amount`.
-3. `[T3: insert RefundTransaction → thành công hoặc "đã hoàn trước đó" → Refund SUCCEEDED, completedAt → lỗi/timeout → attemptCount + 1, nextAttemptAt theo backoff, lastError → hết số lần → MANUAL_REVIEW]`
-4. Timeout không rõ kết quả: lần thử sau gửi lại cùng key; simulator trả kết quả đã có. Có thể tra `GET /simulator/refunds/{refundId}`.
+3. `[T3: insert RefundTransaction → thành công hoặc "đã hoàn trước đó" → Refund SUCCEEDED, completedAt → timeout, lỗi kết nối hoặc 5xx → attemptCount + 1, nextAttemptAt theo backoff, lastError → hết số lần → MANUAL_REVIEW]`. Simulator từ chối (4xx) → `MANUAL_REVIEW` ngay, vì gửi lại không đổi kết quả.
+4. Timeout không rõ kết quả: lần thử sau gửi lại cùng key; simulator trả kết quả đã có.
 
-Backoff (Open, mặc định): 5 lần, cách 1, 2, 4, 8, 16 phút.
+Backoff (Open, mặc định): 5 lần, cách nhau 1, 2, 4, 8 phút.
 
 `Refund` ở `MANUAL_REVIEW` không được bỏ quên (anti-goal §1.4): admin và nhân viên hỗ trợ xem danh sách qua `GET /api/admin/refunds?status=MANUAL_REVIEW` và thử lại bằng `POST /api/admin/refunds/{refundId}/retry`, đưa lệnh về `PENDING` với cùng `refundId` (cùng khoá idempotency). Làm ở Sprint 3 (Designer call).
 
@@ -553,7 +553,7 @@ Isolation mặc định `READ COMMITTED` của PostgreSQL, kết hợp khoá tư
 | POST | `/api/holds` | booking | customer | 3 |
 | DELETE | `/api/holds/{holdId}` | booking | customer (chủ lượt giữ) | 3 |
 | POST | `/api/bookings` (`Idempotency-Key`) | booking | customer | 3 |
-| GET | `/api/bookings`, `/api/bookings/{bookingId}` | booking | customer (chủ đơn) | 3 |
+| GET | `/api/bookings?group=UPCOMING\|PAST\|ENDED&page&size` (sắp đi, đã đi theo giờ trả khách, đã huỷ hoặc hết hạn), `/api/bookings/{bookingId}` | booking | customer (chủ đơn) | 3 |
 | POST | `/api/bookings/{bookingId}/payments` | booking | customer (chủ đơn) | 3 |
 | POST | `/api/payment-callbacks/simulator` | booking | chữ ký simulator | 3 |
 | GET | `/api/bookings/{bookingId}/cancellation-quote` | booking | customer | 4 |
@@ -583,8 +583,7 @@ Phân loại lỗi khi Transport gọi Booking: `400`, `401`, `403`, `404`, `409
 | POST | `/simulator/payments` | Key = `paymentId`; trả `gatewayTransactionRef`, QR payload; từ chối sau `deadline` |
 | POST | `/api/simulator/payments/{gatewayTransactionRef}/result` | Trang ngân hàng mô phỏng chọn kết quả (`SUCCEEDED`, `FAILED`, `EXPIRED`); tuỳ chọn `delaySeconds`, `duplicateCallbacks` để demo |
 | GET | `/api/simulator/payments/{gatewayTransactionRef}` | Số tiền, nội dung, trạng thái cho trang ngân hàng mô phỏng |
-| POST | `/simulator/refunds` | `Idempotency-Key` bắt buộc; cùng key trả kết quả cũ |
-| GET | `/simulator/refunds/{refundId}` | Tra kết quả theo key |
+| POST | `/simulator/refunds` | `Idempotency-Key` bắt buộc; cùng key trả kết quả cũ. Lỗi: `PAYMENT_NOT_FOUND` (404), `PAYMENT_NOT_PAID`, `PAYMENT_ALREADY_REFUNDED` (409), `REFUND_TOO_LARGE` (422) |
 
 Simulator tự gửi callback `EXPIRED` khi quá `deadline` mà chưa có kết quả, ký mọi callback, lưu trạng thái trong bộ nhớ (mất khi khởi động lại – chấp nhận ở local).
 
@@ -670,7 +669,7 @@ Quản trị viên tìm, khoá/mở khoá tài khoản và gán vai trò ở ide
 | `booking.sale-cutoff-before-departure` | `30m` | Accepted (PC13) |
 | `booking.max-passengers-per-booking` | `5` | Accepted |
 | `booking.expiry-job.interval` | `30s` | Designer call |
-| `booking.refund.max-attempts`, `booking.refund.backoff` | `5`, `1m,2m,4m,8m,16m` | Open |
+| `booking.refund.backoff` (số lần thử = số khoảng chờ + 1) | `1m,2m,4m,8m` | Open |
 | `transport.trip-cancellation.max-attempts`, `.backoff` | `12`, `30s,1m,2m,5m,10m,15m…` | Accepted (PC8) |
 | `transport.booking-client.timeout` | `2s` (tìm chuyến), `8s` (huỷ chuyến, khởi tạo kho, đóng/mở bán) | Designer call |
 | `TRANSPORT_INTERNAL_TOKEN`, `PAYMENT_SIMULATOR_SECRET`, `TRANSPORT_DB_PASSWORD`, `BOOKING_DB_PASSWORD` | không có | Biến môi trường, ghi trong `.env.example` |

@@ -27,11 +27,11 @@ export function RoadPicture({
   return <img {...crops[crop]} sizes={sizes} alt="" className={className} fetchPriority="high" />
 }
 
-/** A band of the scene across the page; on phones close enough to make out the bus and its passengers. */
+/** A band of the scene above a form on phones, close enough to make out the bus and its passengers. */
 export function RoadStrip({ className }: { className?: string }) {
   return (
     <div className={[classes.strip, className].filter(Boolean).join(' ')}>
-      <RoadPicture crop="wide" sizes="(max-width: 47.9375em) 155vw, 100vw" />
+      <RoadPicture crop="wide" sizes="155vw" />
     </div>
   )
 }

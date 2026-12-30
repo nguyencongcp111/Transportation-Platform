@@ -1,7 +1,11 @@
 import { authResponse, fakeUser, problem } from './authServer'
 import { detail, json, page, trip } from '@/areas/customer/trips/testData'
-import { bookingResponse } from '@/areas/customer/booking/order/testData'
-import type { BookingResponse } from '@/areas/customer/booking/order/types'
+import { bookingResponse, summaryPage } from '@/areas/customer/booking/order/testData'
+import type {
+  BookingGroup,
+  BookingResponse,
+  BookingSummary,
+} from '@/areas/customer/booking/order/types'
 import { holdResponse, seatMap, withStatus } from '@/areas/customer/booking/testData'
 import type { SeatHoldResponse } from '@/areas/customer/booking/types'
 
@@ -32,6 +36,9 @@ export function bookingServer(
     onCreate: null as (() => Response | Promise<Response>) | null,
     onBooking: null as (() => Response | Promise<Response>) | null,
     onPay: null as (() => Response | Promise<Response>) | null,
+    /** The customer's bookings, by group. */
+    list: {} as Partial<Record<BookingGroup, BookingSummary[]>>,
+    onList: null as ((query: URLSearchParams) => Response | Promise<Response>) | null,
     /** The trip itself, as the trip service has it. */
     trip: detail(),
     called: (method: string, part: string) =>
@@ -46,6 +53,11 @@ export function bookingServer(
         const body: unknown = init.body ? JSON.parse(String(init.body)) : undefined
         server.calls.push({ method, url, body, key: headers.get('Idempotency-Key') })
         if (url.endsWith('/payments')) return server.onPay?.()
+        if (method === 'GET' && url.includes('/bookings?')) {
+          const query = new globalThis.URL(url, 'http://x').searchParams
+          if (server.onList) return server.onList(query)
+          return json(summaryPage(server.list[query.get('group') as BookingGroup] ?? []))
+        }
         if (method === 'GET') {
           if (server.onBooking) return server.onBooking()
           return server.booking ? json(server.booking) : problem(404, 'BOOKING_NOT_FOUND')

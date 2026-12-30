@@ -3,6 +3,7 @@ import { IconCheck } from '@tabler/icons-react'
 import { Link } from 'react-router'
 import { formatTime, formatVnd, todayInVietnam } from '@/shared/lib/format'
 import { travelDateLabel } from '@/shared/lib/travelDate'
+import { ticketUrl } from '@/areas/customer/booking/bookingLinks'
 import { Message } from '@/areas/customer/message/Message'
 import classes from './BookingPanel.module.css'
 import { STAGE_TITLE } from './bookingStage'
@@ -10,7 +11,7 @@ import type { Booking } from './types'
 
 /** The booking is paid: what the customer needs on the day. */
 export function BookingConfirmed({ booking }: { booking: Booking }) {
-  const { bookingCode, pickup, refund } = booking
+  const { bookingId, bookingCode, pickup, refund } = booking
   const day = travelDateLabel(todayInVietnam(new Date(pickup.time)))
   return (
     <div className={classes.panel}>
@@ -42,6 +43,9 @@ export function BookingConfirmed({ booking }: { booking: Booking }) {
         </div>
       </dl>
       <div className={classes.actions}>
+        <Button component={Link} to={ticketUrl(bookingId)}>
+          Xem vé điện tử
+        </Button>
         <Button component={Link} to="/" variant="default">
           Về trang chủ
         </Button>

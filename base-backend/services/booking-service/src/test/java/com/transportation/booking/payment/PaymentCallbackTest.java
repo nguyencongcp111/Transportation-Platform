@@ -53,6 +53,17 @@ class PaymentCallbackTest extends CallbackTestSupport {
         assertThat(refunds(booking)).isEmpty();
     }
 
+    /** Our request may time out although the gateway took it; without the reference no refund is possible. */
+    @Test
+    void aCallbackBringsTheReferenceWeNeverGot() throws Exception {
+        UUID booking = booked(customer, openTrip(), "A01");
+        UUID payment = payment(customer, booking);
+        jdbc.update("update payment set gateway_transaction_ref = null, qr_payload = null where id = ?", payment);
+        callback(payment, "SUCCEEDED").andExpect(status().isOk());
+        assertThat(jdbc.queryForObject("select gateway_transaction_ref from payment where id = ?", String.class,
+                payment)).isEqualTo("SIM-" + payment);
+    }
+
     @Test
     void failureKeepsTheBookingPayable() throws Exception {
         UUID trip = openTrip();

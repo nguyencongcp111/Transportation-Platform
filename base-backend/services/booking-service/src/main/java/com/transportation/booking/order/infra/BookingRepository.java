@@ -1,7 +1,10 @@
 package com.transportation.booking.order.infra;
 
 import com.transportation.booking.order.api.BookingResponse.Item;
+import com.transportation.booking.order.api.BookingResponse.Refund;
 import com.transportation.booking.order.api.BookingResponse.Stop;
+import com.transportation.booking.order.api.BookingSummary;
+import com.transportation.booking.order.domain.BookingGroup;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.Instant;
@@ -69,7 +72,56 @@ public class BookingRepository {
                 .param("id", bookingId).param("userId", userId).query(BOOKING).optional();
     }
 
-    /** The same, locked until the transaction ends. */
+    /** One page of the customer's bookings, with their seats and latest refund. */
+    public List<BookingSummary> findPage(UUID userId, BookingGroup group, Instant now, int page, int size) {
+        return jdbc.sql("""
+                        select b.*, r.status as refund_status, r.reason as refund_reason, r.amount as refund_amount,
+                            array(select i.seat_code from booking_item i join trip_seat s on s.id = i.trip_seat_id
+                                where i.booking_id = b.id order by s.deck, s.row_no, s.col_no) as seat_codes
+                        from booking b
+                        left join lateral (select status, reason, amount from refund where booking_id = b.id
+                            order by created_at desc, id limit 1) r on true
+                        where b.user_id = :userId and %s
+                        order by %s, b.id limit :size offset :offset""".formatted(within(group), order(group)))
+                .param("userId", userId).param("now", utc(now)).param("size", size)
+                .param("offset", (long) page * size)
+                .query((rs, row) -> summary(rs, BOOKING.mapRow(rs, row), now))
+                .list();
+    }
+
+    public long count(UUID userId, BookingGroup group, Instant now) {
+        return jdbc.sql("select count(*) from booking b where b.user_id = :userId and " + within(group))
+                .param("userId", userId).param("now", utc(now)).query(Long.class).single();
+    }
+
+    /** Together the groups cover every booking once; overdue ones have ended, see {@link BookingRow#statusAt}. */
+    private static String within(BookingGroup group) {
+        return switch (group) {
+            case UPCOMING -> "(b.status = 'PENDING_PAYMENT' and b.expires_at > :now"
+                    + " or b.status = 'CONFIRMED' and b.dropoff_time > :now)";
+            case PAST -> "b.status = 'CONFIRMED' and b.dropoff_time <= :now";
+            case ENDED -> "(b.status in ('CANCELLED', 'EXPIRED')"
+                    + " or b.status = 'PENDING_PAYMENT' and b.expires_at <= :now)";
+        };
+    }
+
+    private static String order(BookingGroup group) {
+        return switch (group) {
+            case UPCOMING -> "b.status = 'PENDING_PAYMENT' desc, b.pickup_time";
+            case PAST -> "b.pickup_time desc";
+            case ENDED -> "b.created_at desc";
+        };
+    }
+
+    private static BookingSummary summary(ResultSet rs, BookingRow booking, Instant now) throws SQLException {
+        String refundStatus = rs.getString("refund_status");
+        return new BookingSummary(booking.id(), booking.code(), booking.statusAt(now), booking.pickup(),
+                booking.dropoff(), List.of((String[]) rs.getArray("seat_codes").getArray()), booking.totalAmount(),
+                booking.createdAt(), refundStatus == null ? null
+                        : new Refund(refundStatus, rs.getString("refund_reason"), rs.getLong("refund_amount")));
+    }
+
+    /** {@link #findOwned}, locked until the transaction ends. */
     public Optional<BookingRow> lockOwned(UUID bookingId, UUID userId) {
         return jdbc.sql(COLUMNS + " where id = :id and user_id = :userId for update")
                 .param("id", bookingId).param("userId", userId).query(BOOKING).optional();

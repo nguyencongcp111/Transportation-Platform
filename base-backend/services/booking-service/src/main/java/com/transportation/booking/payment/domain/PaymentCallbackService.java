@@ -74,7 +74,8 @@ public class PaymentCallbackService {
         Instant now = now(); // after the locks: waiting must not make a late payment look punctual
 
         boolean changed = switch (callback.result()) {
-            case SUCCEEDED -> payments.succeed(payment.id(), callback.occurredAt(), now);
+            case SUCCEEDED -> payments.succeed(payment.id(), callback.gatewayTransactionRef(),
+                    callback.occurredAt(), now);
             case FAILED -> payments.end(payment.id(), "FAILED", "DECLINED", now);
             case EXPIRED -> payments.end(payment.id(), "EXPIRED", null, now);
         };

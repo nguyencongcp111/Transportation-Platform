@@ -1,3 +1,20 @@
+.picture {
+  flex: none;
+  height: 200px;
+  overflow: hidden;
+  background: var(--tp-c-held);
+
+  /* Taller than its frame on phones: close enough to make out the bus and its passengers. */
+  img {
+    display: block;
+    width: 100%;
+    height: 250px;
+    margin-top: -38px;
+    object-fit: cover;
+    object-position: 60% 50%;
+  }
+}
+
 .card {
   position: relative;
   padding: 20px var(--tp-gutter) 24px;
@@ -19,6 +36,17 @@
 }
 
 @media (min-width: $mantine-breakpoint-sm) {
+  .picture {
+    height: min(450px, 50vh);
+
+    /* The roof stays in view on wide screens; the card hides the lower edge. */
+    img {
+      height: 100%;
+      margin-top: 0;
+      object-position: 60% 55%;
+    }
+  }
+
   /* Lies over the lower edge of the picture. */
   .card {
     width: calc(100% - 2 * var(--tp-gutter));

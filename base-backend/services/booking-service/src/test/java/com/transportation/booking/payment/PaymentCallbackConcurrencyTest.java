@@ -64,4 +64,39 @@ class PaymentCallbackConcurrencyTest extends CallbackTestSupport {
         assertThat(refunds(booking)).singleElement()
                 .satisfies(refund -> assertThat(refund).containsEntry("reason", "DUPLICATE_PAYMENT"));
     }
+
+    /** Old money and new money for one seat: the seat goes to who holds it now, the old money goes back. */
+    @RepeatedTest(20)
+    void lateMoneyAgainstTheNewBuyer() throws Exception {
+        UUID trip = openTrip();
+        UUID old = booked(customer, trip, "A01");
+        UUID oldPayment = payment(customer, old);
+        endsAt(old, NOW);
+        UUID rival = UUID.randomUUID();
+        UUID fresh = booked(rival, trip, "A01");
+        UUID freshPayment = payment(rival, fresh);
+        assertThat(Together.run(List.of(sending(success(oldPayment)), sending(success(freshPayment)))))
+                .containsExactly(200, 200);
+        assertThat(bookingStatus(fresh)).isEqualTo("CONFIRMED");
+        assertThat(seatStatus(trip, "A01")).isEqualTo("SOLD");
+        assertThat(seatHold(trip, "A01")).isEqualTo(holdOf(fresh));
+        assertThat(refunds(fresh)).isEmpty();
+        assertThat(tickets(old)).containsOnlyNulls();
+        assertThat(refunds(old)).singleElement()
+                .satisfies(refund -> assertThat(refund).containsEntry("reason", "LATE_PAYMENT"));
+    }
+
+    @RepeatedTest(20)
+    void threeCopiesOfOneResult() throws Exception {
+        UUID booking = booked(customer, openTrip(), "A01");
+        UUID payment = payment(customer, booking);
+        Callable<Integer> copy = sending(success(payment));
+        assertThat(Together.run(List.of(copy, copy, copy))).containsExactly(200, 200, 200);
+        List<String> tickets = tickets(booking);
+        assertThat(tickets).singleElement().asString().startsWith("VE");
+        assertThat(copy.call()).isEqualTo(200);
+        assertThat(tickets(booking)).as("a ticket code never changes").isEqualTo(tickets);
+        assertThat(callbacksLogged(payment)).isEqualTo(1);
+        assertThat(refunds(booking)).isEmpty();
+    }
 }

@@ -31,6 +31,11 @@
   white-space: nowrap;
 }
 
+.aside {
+  color: var(--tp-c-muted);
+  font-size: 14px;
+}
+
 @media (min-width: $mantine-breakpoint-sm) {
   .header {
     position: static;
@@ -50,6 +55,12 @@
     border-left: 1px solid var(--tp-c-line);
     font-size: 20px;
     line-height: 28px;
+  }
+}
+
+@media (min-width: $mantine-breakpoint-sm) {
+  .header:has(.aside) {
+    grid-template-columns: auto minmax(0, 1fr) auto;
   }
 }
 

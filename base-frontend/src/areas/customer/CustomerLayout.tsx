@@ -1,13 +1,17 @@
 import { Group } from '@mantine/core'
-import { IconHome } from '@tabler/icons-react'
+import { IconHome, IconTicket } from '@tabler/icons-react'
 import { Link, NavLink, Outlet, ScrollRestoration, useLocation, useMatch } from 'react-router'
 import { useCustomerArea } from '@/shared/theme/useCustomerArea'
 import { AccountMenu, AreaSwitcher } from '@/shared/ui'
+import { MY_BOOKINGS } from './booking/bookingLinks'
 import classes from './CustomerLayout.module.css'
 
-const navItems = [{ label: 'Trang chủ', to: '/', icon: IconHome }]
+const navItems = [
+  { label: 'Trang chủ', to: '/', icon: IconHome },
+  { ...MY_BOOKINGS, icon: IconTicket },
+]
 
-const GUEST_HINT = 'Đăng nhập để giữ ghế và xem hồ sơ.'
+const GUEST_HINT = 'Đăng nhập để giữ ghế và xem vé của bạn.'
 
 // Consumer experience: mobile-first, header + bottom nav on phones, no sidebar.
 export function CustomerLayout() {
@@ -16,17 +20,19 @@ export function CustomerLayout() {
   const isSearch = useMatch('/search') !== null
   const isTrip = useMatch('/trips/:tripId/*') !== null
   const isBooking = useMatch('/bookings/:bookingId') !== null
+  const isTicket = useMatch('/bookings/:bookingId/ticket') !== null
   const isStep = isTrip || isBooking
   // Results and the booking steps belong to the search that starts on the home page.
-  const isActive = (to: string) => pathname === to || (to === '/' && (isSearch || isStep))
+  const isActive = (to: string) =>
+    pathname === to || (to === '/' && (isSearch || isStep)) || (to === MY_BOOKINGS.to && isTicket)
 
   return (
     <div
       className={classes.layout}
       data-layout="customer"
       // On phones these pages bring a header of their own, and picking seats needs the whole height.
-      data-phone-header={isSearch || isStep ? 'hidden' : undefined}
-      data-phone-nav={isStep ? 'hidden' : undefined}
+      data-phone-header={isSearch || isStep || isTicket ? 'hidden' : undefined}
+      data-phone-nav={isStep || isTicket ? 'hidden' : undefined}
     >
       <header className={classes.header}>
         <div className={classes.headerInner}>

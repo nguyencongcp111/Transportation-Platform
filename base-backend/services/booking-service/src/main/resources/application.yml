@@ -23,6 +23,11 @@ spring:
   mvc:
     problemdetails:
       enabled: true
+  task:
+    scheduling:
+      pool:
+        # Refunds wait for the payment gateway; a slow one must not hold up the expiry jobs.
+        size: 2
 
 booking:
   security:
@@ -55,6 +60,15 @@ booking:
     timeout: 3s
     # Signs the callbacks; the same value as in the simulator. No default: required at startup.
     secret: ${PAYMENT_SIMULATOR_SECRET:}
+
+  refund:
+    # Sends waiting refunds to the payment gateway (design §8.10).
+    enabled: true
+    interval: 30s
+    # How long one worker keeps a refund to itself; longer than payment.timeout.
+    lease: 60s
+    # Waits between attempts; after the last attempt a person has to look at the refund.
+    backoff: 1m,2m,4m,8m
 
 server:
   port: 8083

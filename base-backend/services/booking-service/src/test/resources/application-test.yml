@@ -8,6 +8,9 @@ booking:
   expiry-job:
     # Tests call HoldExpiryService themselves, with a fixed clock.
     enabled: false
+  refund:
+    # Tests call RefundService themselves.
+    enabled: false
   internal:
     transport-token: test-internal-token
   payment:
