@@ -72,11 +72,16 @@ public class PaymentRepository {
                 .param("reason", reason).param("id", paymentId).update() == 1;
     }
 
-    /** PENDING or EXPIRED → SUCCEEDED: money may arrive after the gateway gave up. False when already ended. */
-    public boolean succeed(UUID paymentId, Instant paidAt, Instant now) {
-        return jdbc.sql("update payment set status = 'SUCCEEDED', paid_at = :paidAt, callback_received_at = :now"
+    /**
+     * PENDING or EXPIRED → SUCCEEDED: money may arrive after the gateway gave up. False when already ended. Keeps the
+     * reference if we never got it from the gateway's answer: a refund needs it.
+     */
+    public boolean succeed(UUID paymentId, String gatewayTransactionRef, Instant paidAt, Instant now) {
+        return jdbc.sql("update payment set status = 'SUCCEEDED', paid_at = :paidAt, callback_received_at = :now,"
+                        + " gateway_transaction_ref = coalesce(gateway_transaction_ref, :ref)"
                         + " where id = :id and status in ('PENDING', 'EXPIRED')")
-                .param("paidAt", utc(paidAt)).param("now", utc(now)).param("id", paymentId).update() == 1;
+                .param("paidAt", utc(paidAt)).param("now", utc(now)).param("ref", gatewayTransactionRef)
+                .param("id", paymentId).update() == 1;
     }
 
     /** PENDING → FAILED or EXPIRED, as reported by the gateway; false when the payment already had a result. */
