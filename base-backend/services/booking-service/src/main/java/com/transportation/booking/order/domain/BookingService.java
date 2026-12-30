@@ -1,23 +1,25 @@
 package com.transportation.booking.order.domain;
 
+import com.transportation.booking.common.api.PageResponse;
 import com.transportation.booking.common.error.ApiException;
 import com.transportation.booking.common.error.ErrorCodes;
 import com.transportation.booking.hold.HoldErrorCodes;
 import com.transportation.booking.hold.api.HoldResponse.Seat;
-import com.transportation.booking.hold.infra.HoldRepository;
 import com.transportation.booking.hold.infra.HoldRepository.HoldRow;
+import com.transportation.booking.hold.infra.HoldRepository;
 import com.transportation.booking.inventory.api.InitInventoryRequest.RouteStopDto;
 import com.transportation.booking.inventory.domain.TripInventory;
 import com.transportation.booking.inventory.domain.TripInventoryStatus;
 import com.transportation.booking.inventory.infra.TripInventoryRepository;
 import com.transportation.booking.order.BookingErrorCodes;
-import com.transportation.booking.order.api.BookingResponse;
 import com.transportation.booking.order.api.BookingResponse.Item;
 import com.transportation.booking.order.api.BookingResponse.Stop;
-import com.transportation.booking.order.api.CreateBookingRequest;
+import com.transportation.booking.order.api.BookingResponse;
+import com.transportation.booking.order.api.BookingSummary;
 import com.transportation.booking.order.api.CreateBookingRequest.Passenger;
-import com.transportation.booking.order.infra.BookingRepository;
+import com.transportation.booking.order.api.CreateBookingRequest;
 import com.transportation.booking.order.infra.BookingRepository.BookingRow;
+import com.transportation.booking.order.infra.BookingRepository;
 import com.transportation.booking.payment.domain.PaymentService;
 import com.transportation.booking.payment.infra.PaymentRepository;
 import com.transportation.booking.refund.infra.RefundRepository;
@@ -119,6 +121,13 @@ public class BookingService {
     @Transactional(readOnly = true)
     public BookingResponse get(UUID userId, UUID bookingId) {
         return respond(bookings.findOwned(bookingId, userId).orElseThrow(BookingService::notFound), now());
+    }
+
+    @Transactional(readOnly = true)
+    public PageResponse<BookingSummary> list(UUID userId, BookingGroup group, int page, int size) {
+        Instant now = now();
+        return PageResponse.of(bookings.findPage(userId, group, now, page, size), page, size,
+                bookings.count(userId, group, now));
     }
 
     /** Also the answer for other people's bookings. */
