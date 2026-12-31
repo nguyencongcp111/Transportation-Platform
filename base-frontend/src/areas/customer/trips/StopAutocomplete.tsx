@@ -19,7 +19,18 @@ export function StopAutocomplete({ label, value, onChange, originStopId, error }
   const [search, setSearch] = useState('')
   const [debounced] = useDebouncedValue(search, 250)
   const query = value && search === value.name ? '' : debounced
-  const { data = [], isFetching } = useStopSuggestions(query, originStopId)
+  const { data = [], isFetching, isError, isPaused } = useStopSuggestions(query, originStopId)
+  const typed = value && search === value.name ? '' : search
+
+  // Shown while there is no suggestion. "Nothing matches" only once the server said so about this text.
+  const nothing =
+    typed.trim().length < 2 && !originStopId
+      ? 'Gõ ít nhất 2 ký tự để tìm điểm.'
+      : typed.trim() !== query.trim() || isFetching
+        ? 'Đang tìm…'
+        : isError || isPaused // paused: the browser is offline
+          ? 'Chưa tải được gợi ý, vui lòng gõ lại.'
+          : 'Không có điểm phù hợp'
 
   const options = useMemo(() => {
     const byId = new Map(data.map((s) => [s.stopId, s]))
@@ -32,7 +43,10 @@ export function StopAutocomplete({ label, value, onChange, originStopId, error }
       label={label}
       placeholder="Nhập tên bến xe, điểm đón"
       searchable
+      // Opens on click or typing, not when a form just gave the field the focus.
+      openOnFocus={false}
       clearable
+      clearSectionMode="clear"
       value={value?.stopId ?? null}
       searchValue={search}
       onSearchChange={setSearch}
@@ -42,9 +56,9 @@ export function StopAutocomplete({ label, value, onChange, originStopId, error }
         const place = stop ? placeOf(stop) : ''
         return (
           <Stack gap={0}>
-            <Text size="sm">{option.label}</Text>
+            <Text fz={16}>{option.label}</Text>
             {place && (
-              <Text size="xs" c="dimmed">
+              <Text fz={14} c="dimmed">
                 {place}
               </Text>
             )}
@@ -53,7 +67,9 @@ export function StopAutocomplete({ label, value, onChange, originStopId, error }
       }}
       // The server already filtered by the typed text.
       filter={({ options: items }) => items}
-      nothingFoundMessage={isFetching ? 'Đang tìm…' : 'Không có điểm phù hợp'}
+      nothingFoundMessage={nothing}
+      // Typing opens the list; an arrow would promise a full list to scroll through.
+      rightSection={value ? undefined : <span />}
       onChange={(id) => onChange(options.find((s) => s.stopId === id) ?? null)}
       error={error}
     />

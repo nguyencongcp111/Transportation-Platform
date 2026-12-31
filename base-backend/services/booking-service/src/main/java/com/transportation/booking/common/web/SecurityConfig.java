@@ -20,9 +20,9 @@ import org.springframework.security.web.util.matcher.OrRequestMatcher;
 import org.springframework.security.web.util.matcher.RequestMatcher;
 
 /**
- * Stateless JSON API: the seat map and health are public, /internal/** is guarded by {@link InternalTokenFilter},
- * holding seats needs a customer, everything else needs an access token issued by identity-service (design
- * §12.1). CSRF is disabled because the API uses bearer tokens.
+ * Stateless JSON API: the seat map and health are public, /internal/** is guarded by {@link InternalTokenFilter}
+ * and payment callbacks by their signature, holding and booking seats needs a customer, everything else needs an
+ * access token issued by identity-service (design §12.1). CSRF is disabled because the API uses bearer tokens.
  */
 @Configuration(proxyBeanMethods = false)
 public class SecurityConfig {
@@ -30,6 +30,7 @@ public class SecurityConfig {
     /** Paths that never look at an access token. */
     static final RequestMatcher TOKEN_FREE = new OrRequestMatcher(
             PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.GET, "/api/trips/{tripId}/seats"),
+            PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.POST, "/api/payment-callbacks/**"),
             PathPatternRequestMatcher.withDefaults().matcher("/internal/**"));
 
     @Bean
@@ -40,7 +41,7 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/actuator/health", "/actuator/health/**").permitAll()
                         .requestMatchers(TOKEN_FREE).permitAll()
-                        .requestMatchers("/api/holds", "/api/holds/**").hasRole("CUSTOMER")
+                        .requestMatchers("/api/holds", "/api/holds/**", "/api/bookings", "/api/bookings/**").hasRole("CUSTOMER")
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(rs -> rs
                         .bearerTokenResolver(ignoreTokensWhereNotNeeded())

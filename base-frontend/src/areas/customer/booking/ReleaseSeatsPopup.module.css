@@ -2,12 +2,12 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  height: 42px;
-  padding: 0 14px;
-  border: 1px solid var(--mantine-color-default-border);
-  border-radius: 8px;
-  background: var(--mantine-color-body);
-  color: var(--mantine-color-brand-light-color);
+  height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--tp-c-control);
+  border-radius: 10px;
+  background: var(--tp-c-white);
+  color: var(--tp-c-brand-dark);
   font: inherit;
   font-size: 15px;
   font-weight: 600;
@@ -16,18 +16,25 @@
   transition: background-color 160ms ease;
 
   &:hover {
-    background: var(--mantine-color-brand-0);
+    background: var(--tp-c-brand-pale);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--tp-c-brand);
+    outline-offset: 2px;
   }
 
   &:disabled {
-    opacity: 0.6;
+    border-color: transparent;
+    background: var(--tp-c-held);
+    color: var(--tp-c-held-text);
     cursor: default;
   }
 }
 
 .root[data-open] .button {
-  border-color: transparent;
-  background: var(--mantine-color-brand-0);
+  border-color: var(--tp-c-brand);
+  background: var(--tp-c-brand-pale);
 }
 
 /* The panel opens upwards, so the arrow points up once it is open. */
@@ -41,34 +48,50 @@
 }
 
 .list {
-  width: 252px;
+  width: 268px;
 }
 
 .seat {
-  padding: 6px;
+  padding: 0 8px;
   border-radius: 8px;
 
   &[data-checked],
   &:has(input:checked) {
-    background: var(--mantine-color-brand-0);
+    background: var(--tp-c-brand-pale);
     font-weight: 600;
+  }
+
+  /* The whole row is the target. */
+  label {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    font-size: 15px;
   }
 }
 
-/* Phones: the button is in the middle of the bar; the panel lines up with the bar's right edge instead. */
-@media (max-width: $mantine-breakpoint-sm) {
-  div.root {
+.seatBody {
+  align-items: center;
+}
+
+.seatLabel {
+  flex: 1;
+}
+
+/* Phones: as wide as the bar, above it. */
+@media (max-width: 47.9375em) {
+  .root[data-side][data-align] {
     position: static;
+
+    > .panel {
+      right: 16px;
+      left: 16px;
+      width: auto;
+    }
   }
 
-  .panel {
-    margin-right: 16px;
-  }
-
-  .button {
-    gap: 4px;
-    padding: 0 10px;
-    font-size: 14px;
+  .list {
+    width: auto;
   }
 }
 

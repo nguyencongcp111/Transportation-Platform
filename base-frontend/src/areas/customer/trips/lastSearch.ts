@@ -11,12 +11,22 @@ export function rememberSearch(search: string): void {
   }
 }
 
+/** The conditions of that search, to fill the form in again. */
+export function lastSearchParams(): URLSearchParams | null {
+  const search = readLastSearch()
+  return search ? new URLSearchParams(search) : null
+}
+
 /** The results page as it was, filters included, or the home page when nothing was searched here. */
 export function lastSearchUrl(): string {
+  const search = readLastSearch()
+  return search ? `/search${search}` : '/'
+}
+
+function readLastSearch(): string | null {
   try {
-    const search = sessionStorage.getItem(STORAGE_KEY)
-    return search ? `/search${search}` : '/'
+    return sessionStorage.getItem(STORAGE_KEY)
   } catch {
-    return '/'
+    return null
   }
 }

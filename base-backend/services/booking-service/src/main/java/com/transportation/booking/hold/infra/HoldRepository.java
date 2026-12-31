@@ -64,9 +64,14 @@ public class HoldRepository {
                 .param("userId", userId).param("tripId", tripId).param("now", utc(now)).query(HOLD).optional();
     }
 
-    /** ACTIVE holds whose deadline has passed, oldest first. */
+    /**
+     * ACTIVE holds whose deadline has passed, oldest first. A hold behind a booking that waits for payment ends
+     * with that booking, whose lock comes first (design §9.1).
+     */
     public List<HoldRow> findDue(Instant now, int limit) {
-        return jdbc.sql(HOLD_COLUMNS + " where status = 'ACTIVE' and expires_at <= :now"
+        return jdbc.sql(HOLD_COLUMNS + " where status = 'ACTIVE' and expires_at <= :now and not exists"
+                        + " (select 1 from booking b where b.inventory_hold_id = inventory_hold.id"
+                        + " and b.status = 'PENDING_PAYMENT')"
                         + " order by expires_at limit :limit")
                 .param("now", utc(now)).param("limit", limit).query(HOLD).list();
     }
@@ -86,6 +91,18 @@ public class HoldRepository {
         return jdbc.sql("update inventory_hold set status = 'EXPIRED'"
                         + " where id = :id and status = 'ACTIVE' and expires_at <= :now")
                 .param("id", holdId).param("now", utc(now)).update() == 1;
+    }
+
+    /** The booking was paid: ACTIVE → CONVERTED, and every seat of the hold is sold. */
+    public void convert(UUID holdId) {
+        int converted = jdbc.sql("update inventory_hold set status = 'CONVERTED' where id = :id and status = 'ACTIVE'")
+                .param("id", holdId).update();
+        if (converted != 1) {
+            throw new IllegalStateException("Hold " + holdId + " is not active any more");
+        }
+        jdbc.sql("update trip_seat set status = 'SOLD', version = version + 1"
+                        + " where inventory_hold_id = :holdId and status = 'HELD'")
+                .param("holdId", holdId).update();
     }
 
     public void setSeatCount(UUID holdId, int seatCount) {

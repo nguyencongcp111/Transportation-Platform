@@ -1,5 +1,6 @@
 .calendar {
-  width: 276px;
+  /* An area can ask for larger days (touch targets) and labels. */
+  width: var(--tp-calendar-width, 276px);
 }
 
 .grid {
@@ -12,14 +13,14 @@
 .weekday {
   padding-bottom: 4px;
   color: var(--mantine-color-dimmed);
-  font-size: 12px;
+  font-size: var(--tp-calendar-label-size, 12px);
   font-weight: 600;
   line-height: 24px;
 }
 
 .day {
-  width: 32px;
-  height: 32px;
+  width: var(--tp-calendar-day-size, 32px);
+  height: var(--tp-calendar-day-size, 32px);
   margin: 2px 0;
   border: 0;
   border-radius: 50%;

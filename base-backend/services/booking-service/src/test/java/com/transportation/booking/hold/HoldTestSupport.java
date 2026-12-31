@@ -12,6 +12,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.jayway.jsonpath.JsonPath;
 import com.transportation.booking.FixedClockConfig;
 import com.transportation.booking.TestcontainersConfiguration;
+import com.transportation.booking.support.StubGateway;
 import com.transportation.booking.support.TestJwtConfig;
 import com.transportation.booking.support.TestTokens;
 import java.time.Duration;
@@ -26,6 +27,8 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
@@ -34,19 +37,27 @@ import org.springframework.test.web.servlet.ResultActions;
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 @Import({TestcontainersConfiguration.class, FixedClockConfig.class, TestJwtConfig.class})
-abstract class HoldTestSupport {
+public abstract class HoldTestSupport {
+
+    /** One for all tests, declared here so that they share one application context. */
+    protected static final StubGateway GATEWAY = new StubGateway();
+
+    @DynamicPropertySource
+    static void paymentGateway(DynamicPropertyRegistry registry) {
+        registry.add("booking.payment.gateway-url", GATEWAY::url);
+    }
 
     @Autowired
-    MockMvc mvc;
+    protected MockMvc mvc;
 
     @Autowired
-    JdbcTemplate jdbc;
+    protected JdbcTemplate jdbc;
 
-    UUID openTrip() throws Exception {
+    protected UUID openTrip() throws Exception {
         return openTrip(Duration.ofDays(1));
     }
 
-    UUID openTrip(Duration fromNow) throws Exception {
+    protected UUID openTrip(Duration fromNow) throws Exception {
         UUID tripId = UUID.randomUUID();
         String lower = IntStream.rangeClosed(1, 6)
                 .mapToObj(i -> seat("A0" + i, 1, (i + 1) / 2, 2 - i % 2, "Tầng dưới", 200_000))
@@ -66,20 +77,20 @@ abstract class HoldTestSupport {
                 .formatted(UUID.randomUUID(), code, deck, row, col, deck, className, price);
     }
 
-    UUID seatId(UUID tripId, String code) {
+    protected UUID seatId(UUID tripId, String code) {
         return jdbc.queryForObject("select id from trip_seat where trip_id = ? and seat_code = ?", UUID.class,
                 tripId, code);
     }
 
-    List<UUID> seatIds(UUID tripId, String... codes) {
+    protected List<UUID> seatIds(UUID tripId, String... codes) {
         return Arrays.stream(codes).map(code -> seatId(tripId, code)).toList();
     }
 
-    ResultActions hold(UUID customer, UUID tripId, String... codes) throws Exception {
+    protected ResultActions hold(UUID customer, UUID tripId, String... codes) throws Exception {
         return holdIds(customer, tripId, seatIds(tripId, codes));
     }
 
-    ResultActions holdIds(UUID customer, UUID tripId, List<UUID> seatIds) throws Exception {
+    protected ResultActions holdIds(UUID customer, UUID tripId, List<UUID> seatIds) throws Exception {
         String ids = seatIds.stream().map(id -> "\"" + id + "\"").collect(Collectors.joining(","));
         return mvc.perform(post("/api/holds").header("Authorization", TestTokens.bearer(customer, "customer"))
                 .contentType(APPLICATION_JSON)
@@ -87,43 +98,43 @@ abstract class HoldTestSupport {
     }
 
     /** Holds the seats and returns the new hold's id. */
-    UUID held(UUID customer, UUID tripId, String... codes) throws Exception {
+    protected UUID held(UUID customer, UUID tripId, String... codes) throws Exception {
         String body = hold(customer, tripId, codes).andExpect(status().isCreated())
                 .andReturn().getResponse().getContentAsString();
         return UUID.fromString(JsonPath.read(body, "$.holdId"));
     }
 
-    ResultActions current(UUID customer, UUID tripId) throws Exception {
+    protected ResultActions current(UUID customer, UUID tripId) throws Exception {
         return mvc.perform(get("/api/holds/current").param("tripId", tripId.toString())
                 .header("Authorization", TestTokens.bearer(customer, "customer")));
     }
 
-    ResultActions release(UUID customer, UUID holdId) throws Exception {
+    protected ResultActions release(UUID customer, UUID holdId) throws Exception {
         return mvc.perform(delete("/api/holds/{holdId}", holdId)
                 .header("Authorization", TestTokens.bearer(customer, "customer")));
     }
 
-    ResultActions releaseSeats(UUID customer, UUID holdId, List<UUID> seatIds) throws Exception {
+    protected ResultActions releaseSeats(UUID customer, UUID holdId, List<UUID> seatIds) throws Exception {
         return mvc.perform(delete("/api/holds/{holdId}/seats", holdId)
                 .param("tripSeatId", seatIds.stream().map(UUID::toString).toArray(String[]::new))
                 .header("Authorization", TestTokens.bearer(customer, "customer")));
     }
 
-    String seatStatus(UUID tripId, String code) {
+    protected String seatStatus(UUID tripId, String code) {
         return jdbc.queryForObject("select status from trip_seat where trip_id = ? and seat_code = ?", String.class,
                 tripId, code);
     }
 
-    UUID seatHold(UUID tripId, String code) {
+    protected UUID seatHold(UUID tripId, String code) {
         return jdbc.queryForObject("select inventory_hold_id from trip_seat where trip_id = ? and seat_code = ?",
                 UUID.class, tripId, code);
     }
 
-    String holdStatus(UUID holdId) {
+    protected String holdStatus(UUID holdId) {
         return jdbc.queryForObject("select status from inventory_hold where id = ?", String.class, holdId);
     }
 
-    int activeHolds(UUID customer, UUID tripId) {
+    protected int activeHolds(UUID customer, UUID tripId) {
         return jdbc.queryForObject("select count(*) from inventory_hold where user_id = ? and trip_id = ?"
                 + " and status = 'ACTIVE'", Integer.class, customer, tripId);
     }

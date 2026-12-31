@@ -1,0 +1,11 @@
+spring:
+  main:
+    banner-mode: off
+
+simulator:
+  secret: test-simulator-secret
+  allowed-callback-prefix: http://localhost
+  callback:
+    retry-delays: 10ms,10ms,10ms
+  # Tests call SimulatedPayments.expireDue themselves.
+  expiry-interval: 1h

@@ -42,7 +42,11 @@ export type SeatHoldResponse = {
   /** In layout order. */
   seats: HeldSeat[]
   subtotal: number
+  /** Paying closes a little earlier than the hold ends. */
+  paySecondsLeft: number
+  /** The booking these seats wait in for payment; null before there is one. */
+  bookingId: string | null
 }
 
-/** `deadline` is on the page's own `performance.now()` clock, so a wrong device clock does not matter. */
-export type SeatHold = SeatHoldResponse & { deadline: number }
+/** The deadlines are on the page's own `performance.now()` clock, so a wrong device clock does not matter. */
+export type SeatHold = SeatHoldResponse & { deadline: number; payDeadline: number }

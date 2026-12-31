@@ -1,0 +1,50 @@
+/* The bottom padding keeps the end of the page clear of the fixed bar, which is taller while seats are held. */
+.columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+  padding-bottom: 136px;
+
+  &[data-holding] {
+    padding-bottom: 184px;
+  }
+
+  &[data-no-bar] {
+    padding-bottom: 0;
+  }
+}
+
+.messages {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* Phones: the review itself says everything the ticket would. */
+@media (max-width: 47.9375em) {
+  .ticket[data-reviewing] {
+    display: none;
+  }
+}
+
+@media (min-width: $mantine-breakpoint-sm) {
+  .columns,
+  .columns[data-holding] {
+    padding-bottom: 88px;
+  }
+}
+
+@media (min-width: $mantine-breakpoint-md) {
+  .columns {
+    grid-template-columns: minmax(0, 765px) minmax(320px, 378px);
+    gap: 32px;
+    justify-content: space-between;
+  }
+
+  /* Beside a long map the ticket stays in view, below the site's header. */
+  .ticket {
+    position: sticky;
+    top: 96px;
+  }
+}

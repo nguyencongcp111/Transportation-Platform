@@ -1,0 +1,148 @@
+/* Shared by "Tài khoản" and "Đăng ký nhà xe". */
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.narrow {
+  width: 100%;
+  max-width: 640px;
+  margin-inline: auto;
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+
+.narrow .head {
+  justify-content: flex-start;
+}
+
+.title {
+  margin: 0;
+  font-size: 30px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.intro {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--tp-c-muted);
+  font-size: 16px;
+}
+
+.status {
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 700;
+
+  &[data-tone='success'] {
+    background: var(--tp-c-green-pale);
+    color: var(--tp-c-green);
+  }
+
+  &[data-tone='warning'] {
+    background: var(--tp-c-amber-pale);
+    color: var(--tp-c-amber);
+  }
+
+  &[data-tone='error'] {
+    background: var(--tp-c-brand-pale);
+    color: var(--tp-c-brand-dark);
+  }
+
+  &[data-tone='neutral'] {
+    background: var(--tp-c-held);
+    color: var(--tp-c-held-text);
+  }
+}
+
+.forms {
+  display: grid;
+  gap: 24px;
+  align-items: start;
+}
+
+/* On phones a line between two forms is enough; a frame would only cost width. */
+.card + .card {
+  padding-top: 24px;
+  border-top: 1px solid var(--tp-c-line);
+}
+
+.fields {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.sectionTitle {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 28px;
+}
+
+.email {
+  margin: -8px 0 0;
+  color: var(--tp-c-muted);
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+
+.partner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--tp-c-line);
+}
+
+.partnerText {
+  flex: 1 1 320px;
+
+  h3 {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 700;
+    line-height: 24px;
+  }
+
+  p {
+    margin: 4px 0 0;
+    color: var(--tp-c-muted);
+    font-size: 15px;
+  }
+}
+
+.partnerError {
+  flex-basis: 100%;
+}
+
+@media (min-width: $mantine-breakpoint-sm) {
+  .card,
+  .card + .card {
+    padding: 28px;
+    border: 1px solid var(--tp-c-line);
+    border-radius: 14px;
+  }
+
+  .submit {
+    align-self: flex-end;
+  }
+}
+
+@media (min-width: $mantine-breakpoint-md) {
+  .forms {
+    grid-template-columns: 1fr 1fr;
+  }
+}

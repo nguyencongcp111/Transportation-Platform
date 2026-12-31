@@ -1,0 +1,108 @@
+/* Phones: the top of the page, full width; it stays while the list scrolls. */
+.bar {
+  position: sticky;
+  top: 0;
+  z-index: 60;
+  margin-inline: calc(-1 * var(--tp-gutter));
+  padding: 10px var(--tp-gutter) 4px;
+  border-bottom: 1px solid var(--tp-c-line);
+  background: var(--tp-c-white);
+}
+
+.bar[data-editing] {
+  position: static;
+  padding-bottom: 20px;
+}
+
+.route {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 24px;
+
+  > span {
+    display: flex;
+  }
+}
+
+.conditions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.passengers {
+  font-size: 16px;
+}
+
+.edit {
+  margin-left: auto;
+}
+
+.formHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.formTitle {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+@media (max-width: 47.9375em) {
+  /* The line takes what the two names leave. */
+  .route [aria-hidden] {
+    flex: 1 1 44px;
+  }
+
+  .edit {
+    padding-inline: 12px;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+    margin-right: -12px;
+  }
+}
+
+@media (min-width: $mantine-breakpoint-sm) {
+  .bar {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px 12px;
+    margin-inline: 0;
+    padding: 12px 16px;
+    border: 1px solid var(--tp-c-line);
+    border-radius: 14px;
+  }
+
+  .bar[data-editing] {
+    display: block;
+    padding: 16px 24px 24px;
+  }
+
+  .route {
+    min-width: 0;
+    font-size: 18px;
+  }
+
+  /* Two rows, always: with long names the day and "Sửa" would wrap anyway. */
+  .conditions {
+    flex: 1 0 100%;
+  }
+}
+
+@media (min-width: $mantine-breakpoint-md) {
+  .bar:not([data-editing]) {
+    padding-left: 24px;
+  }
+
+  .conditions {
+    flex: none;
+    gap: 20px;
+  }
+}

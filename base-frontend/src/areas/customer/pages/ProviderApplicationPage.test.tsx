@@ -142,3 +142,29 @@ it('chưa đăng nhập thì mời đăng nhập', async () => {
     '/login?redirectTo=%2Fprovider-application',
   )
 })
+
+it('hồ sơ mới có câu giải thích, hồ sơ đã gửi thì không', async () => {
+  const intro = 'Gửi hồ sơ nhà xe để được duyệt trước khi bán vé.'
+  const { unmount } = renderRoute('/provider-application', {
+    signedInAs: 'customer',
+    extra: backend(null),
+  })
+  expect(await screen.findByText(intro)).toBeInTheDocument()
+  unmount()
+  renderRoute('/provider-application', {
+    signedInAs: 'customer',
+    extra: backend(providerApplication()),
+  })
+  expect(await screen.findByText('Chờ duyệt')).toBeInTheDocument()
+  expect(screen.queryByText(intro)).not.toBeInTheDocument()
+})
+
+it('hồ sơ tải lỗi thì vẫn có tên trang', async () => {
+  renderRoute('/provider-application', {
+    signedInAs: 'customer',
+    extra: (url) =>
+      url.endsWith('/providers/me/application') ? problemJson(400, 'BAD_REQUEST') : undefined,
+  })
+  expect(await screen.findByRole('button', { name: 'Thử lại' })).toBeInTheDocument()
+  expect(screen.getByRole('heading', { level: 1, name: 'Đăng ký nhà xe' })).toBeInTheDocument()
+})

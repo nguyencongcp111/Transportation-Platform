@@ -1,0 +1,39 @@
+.root {
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 10px;
+
+  &[data-tone='success'] {
+    background: var(--tp-c-green-pale);
+    color: var(--tp-c-green);
+  }
+
+  &[data-tone='warning'] {
+    background: var(--tp-c-amber-pale);
+    color: var(--tp-c-amber);
+  }
+
+  &[data-tone='error'] {
+    background: var(--tp-c-brand-pale);
+    color: var(--tp-c-brand-dark);
+  }
+
+  &[data-tone='neutral'] {
+    background: var(--tp-c-held);
+    color: var(--tp-c-held-text);
+  }
+}
+
+.message {
+  color: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 24px;
+}
+
+.root .close {
+  width: 44px;
+  height: 44px;
+  margin: -10px -12px -10px 0;
+  color: inherit;
+}

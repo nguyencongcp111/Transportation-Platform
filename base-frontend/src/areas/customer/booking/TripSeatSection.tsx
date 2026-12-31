@@ -1,207 +1,158 @@
-import { Alert, Center, Loader, Stack } from '@mantine/core'
-import { useEffect, useReducer, useState } from 'react'
-import { useLocation, useNavigate } from 'react-router'
-import { ApiError, getErrorMessage } from '@/shared/api/ApiError'
-import { useAuth } from '@/shared/auth'
+import { Button } from '@mantine/core'
+import { Link, useLocation, useNavigate } from 'react-router'
+import { getErrorMessage } from '@/shared/api/ApiError'
 import { EmptyState, ErrorFallback } from '@/shared/ui'
-import { useCurrentHold, useForgetHold, useHoldSeats, useReleaseSeats, useTripSeatMap } from './api'
+import { Message } from '@/areas/customer/message/Message'
+import { lastSearchUrl } from '@/areas/customer/trips/lastSearch'
+import type { TripDetail } from '@/areas/customer/trips/types'
+import { bookingUrl, detailsUrl } from './bookingLinks'
 import { CustomerSeatMap } from './CustomerSeatMap'
-import { holdErrorMessage, unavailableFrom, withMyHold } from './holds'
-import {
-  clearPendingSelection,
-  readPendingSelection,
-  savePendingSelection,
-} from './pendingSelection'
-import { picking } from './picking'
 import { ReleaseSeatsPopup } from './ReleaseSeatsPopup'
 import { SeatNotice } from './SeatNotice'
+import { SeatPageSkeleton } from './SeatPageSkeleton'
 import { SeatSelectionBar } from './SeatSelectionBar'
-import type { SeatHold, TripSeatMap } from './types'
-import { useCountdown } from './useCountdown'
+import { TicketCard } from './TicketCard'
+import { ticketState } from './ticketState'
+import classes from './TripSeatSection.module.css'
+import { useSeatBooking, type SeatBooking } from './useSeatBooking'
 
-/**
- * Step 1 of booking: pick seats, hold them for a while, change or give them back. The map and the hold
- * reload on their own; whatever happens to the customer's seats is said on the map (U6, G4, G5).
- */
-export function TripSeatSection({ tripId }: { tripId: string }) {
-  const { status, user } = useAuth()
-  const isCustomer = user?.roles.includes('customer') ?? false
+type Props = {
+  trip: TripDetail
+  /** How many the customer searched for, when known. */
+  passengers: number | null
+}
+
+/** Step 1 of booking on screen: the seat map, the ticket it fills in, and the bar with the next step. */
+export function TripSeatSection({ trip, passengers }: Props) {
+  const booking = useSeatBooking(trip.tripId)
+
+  switch (booking.status) {
+    case 'loading':
+      return <SeatPageSkeleton label="Đang tải sơ đồ ghế" />
+    case 'missing':
+      return (
+        <div className={classes.columns} data-no-bar>
+          <EmptyState
+            title="Chuyến này chưa mở chọn ghế"
+            titleOrder={2}
+            description="Nhà xe chưa mở bán vé cho chuyến này trên nền tảng."
+            action={
+              <Button component={Link} to={lastSearchUrl()} variant="default">
+                Tìm chuyến khác
+              </Button>
+            }
+          />
+          <div className={classes.ticket}>
+            <TicketCard
+              trip={trip}
+              status="Chưa mở bán"
+              note="Chuyến này chưa bán vé trên nền tảng."
+              seats={[]}
+              empty={null}
+            />
+          </div>
+        </div>
+      )
+    case 'error':
+      return (
+        <div className={classes.columns} data-no-bar>
+          <ErrorFallback
+            title="Chưa tải được sơ đồ ghế"
+            message={getErrorMessage(booking.error)}
+            onRetry={booking.retry}
+          />
+          <div className={classes.ticket}>
+            <TicketCard trip={trip} seats={[]} empty={null} />
+          </div>
+        </div>
+      )
+    case 'ready':
+      return <ReadySeats trip={trip} passengers={passengers} booking={booking} />
+  }
+}
+
+function ReadySeats({
+  trip,
+  passengers,
+  booking,
+}: Props & { booking: Extract<SeatBooking, { status: 'ready' }> }) {
+  const { map, selected, notice, hold, holding, releasing, stale, pendingBookingId } = booking
   const navigate = useNavigate()
-  const { pathname, search } = useLocation()
+  const { search } = useLocation()
+  const seatOf = new Map(map.seats.map((s) => [s.tripSeatId, s]))
+  const seats = selected.flatMap((id) => seatOf.get(id) ?? [])
 
-  const query = useTripSeatMap(tripId)
-  const current = useCurrentHold(tripId, isCustomer)
-  const holding = useHoldSeats(tripId)
-  const releasing = useReleaseSeats(tripId)
-  const forgetHold = useForgetHold(tripId)
-
-  const secondsLeft = useCountdown(current.data?.deadline ?? null)
-  const expired = secondsLeft !== null && secondsLeft < 0
-  const hold = current.data && !expired ? current.data : null
-
-  const [{ selected, notice }, dispatch] = useReducer(picking, tripId, (id) => ({
-    selected: readPendingSelection(id),
-    notice: null,
-  }))
-  const [seen, setSeen] = useState<{ map?: TripSeatMap; hold: SeatHold | null }>({ hold: null })
-  const [endedHoldId, setEndedHoldId] = useState<string | null>(null)
-
-  useEffect(() => clearPendingSelection(tripId), [tripId])
-
-  if (expired && current.data && current.data.holdId !== endedHoldId) {
-    setEndedHoldId(current.data.holdId)
-    dispatch({ type: 'expired' })
-  }
-  useEffect(() => {
-    if (expired) void forgetHold()
-  }, [expired, forgetHold])
-
-  if (status === 'anonymous' && seen.hold) {
-    setSeen({ map: seen.map, hold: null })
-    dispatch({ type: 'signedOut' })
-  }
-
-  // The map says HELD without saying by whom, and it comes separately from the hold. Only judge the picks
-  // when both answers are in and nothing is changing; otherwise the customer's own seats could look taken
-  // by someone else. Until then the last map stays on screen.
-  const holdKnown =
-    status !== 'loading' &&
-    !query.isFetching &&
-    !current.isFetching &&
-    !holding.isPending &&
-    !releasing.isPending
-  // Each new answer from the server is checked against the selection while rendering, not in an effect.
-  if (query.data && holdKnown && (query.data !== seen.map || hold !== seen.hold)) {
-    setSeen({ map: query.data, hold })
-    dispatch({
-      type: 'sync',
-      map: withMyHold(query.data, hold),
-      hold,
-      firstSeen: hold !== null && hold.holdId !== seen.hold?.holdId,
-    })
-  }
-
-  if (query.isPending) {
-    return (
-      <Center py="xl">
-        <Loader aria-label="Đang tải sơ đồ ghế" />
-      </Center>
-    )
-  }
-  // Only a first load that fails replaces the map; a failed background refresh keeps the last map.
-  if (!query.data) {
-    return query.error instanceof ApiError && query.error.status === 404 ? (
-      <EmptyState
-        title="Chuyến này chưa mở chọn ghế"
-        description="Nhà xe chưa mở bán vé cho chuyến này trên nền tảng."
-      />
-    ) : (
-      <ErrorFallback message={getErrorMessage(query.error)} onRetry={() => void query.refetch()} />
-    )
-  }
-
-  const map = withMyHold(holdKnown ? query.data : (seen.map ?? query.data), hold)
-
-  function signIn() {
-    savePendingSelection(tripId, selected)
-    void navigate(`/login?redirectTo=${encodeURIComponent(pathname + search)}`)
-  }
-
-  function holdSelected() {
-    if (!user) return signIn()
-    if (!isCustomer) {
-      return dispatch({
-        type: 'failed',
-        text: 'Hãy đăng nhập bằng tài khoản khách hàng để giữ chỗ.',
-      })
-    }
-    holding.mutate(selected, {
-      onSuccess: () => dispatch({ type: 'dismiss' }),
-      onError: (error) => {
-        const taken = unavailableFrom(error).map(({ tripSeatId, seatCode }) => ({
-          tripSeatId,
-          seatCode:
-            seatCode ?? map.seats.find((s) => s.tripSeatId === tripSeatId)?.seatCode ?? 'đã chọn',
-        }))
-        if (taken.length) dispatch({ type: 'taken', seats: taken })
-        else
-          dispatch({
-            type: 'failed',
-            text: `Chưa giữ được chỗ. ${holdErrorMessage(error)}`,
-          })
-      },
-    })
-  }
-
-  function release(holdId: string, tripSeatIds: string[] | null) {
-    releasing.mutate(
-      { holdId, tripSeatIds: tripSeatIds ?? undefined },
-      {
-        onSuccess: () => dispatch({ type: 'released', tripSeatIds }),
-        onError: (error) => {
-          // The hold ended or lost these seats meanwhile (another tab): its reload shows what is left.
-          if (error instanceof ApiError && [404, 409, 422].includes(error.status)) return
-          dispatch({ type: 'failed', text: `Chưa bỏ được ghế. ${holdErrorMessage(error)}` })
-        },
-      },
-    )
-  }
-
-  const holdsSelection =
-    hold !== null &&
-    hold.seats.length === selected.length &&
-    hold.seats.every((s) => selected.includes(s.tripSeatId))
-
-  const message = !map.onSale ? (
-    <Alert color="gray" variant="light">
+  const message = pendingBookingId ? (
+    <Message tone="warning">Bạn có đơn đang chờ thanh toán.</Message>
+  ) : !map.onSale ? (
+    <Message tone="neutral">
       Chuyến đã ngừng bán vé.{hold && ' Các ghế bạn đang giữ vẫn còn hiệu lực.'}
-    </Alert>
+    </Message>
   ) : notice ? (
-    <SeatNotice notice={notice} onClose={() => dispatch({ type: 'dismiss' })} onSignIn={signIn} />
+    <SeatNotice notice={notice} onClose={booking.dismiss} onSignIn={booking.signIn} />
   ) : null
+
+  const next = pendingBookingId
+    ? { label: 'Thanh toán tiếp', onClick: () => void navigate(bookingUrl(pendingBookingId)) }
+    : booking.holdsSelection
+      ? {
+          label: 'Tiếp tục',
+          disabled: releasing,
+          onClick: () => void navigate(detailsUrl(trip.tripId, search)),
+        }
+      : {
+          label: hold ? 'Giữ lại' : 'Tiếp tục',
+          disabled: !booking.canHold,
+          loading: holding,
+          onClick: booking.holdSelected,
+        }
 
   return (
     <>
-      <CustomerSeatMap
-        seats={map.seats}
-        selected={selected}
-        onToggle={(seat) => dispatch({ type: 'toggle', seat, max: map.maxSeatsPerBooking })}
-        disabled={!map.onSale}
-        notice={
-          query.isError || message ? (
-            <Stack gap="xs">
-              {query.isError && (
-                <Alert color="orange" variant="light">
-                  Không cập nhật được tình trạng ghế, đang thử lại…
-                </Alert>
-              )}
-              {message}
-            </Stack>
-          ) : null
-        }
-      />
+      <div className={classes.columns} data-holding={hold !== null || undefined}>
+        <CustomerSeatMap
+          seats={map.seats}
+          selected={selected}
+          onToggle={booking.toggle}
+          disabled={!map.onSale}
+          locked={holding || pendingBookingId !== null}
+          dimmed={pendingBookingId !== null}
+          notice={
+            stale || message ? (
+              <div className={classes.messages}>
+                {stale && (
+                  <Message tone="warning">
+                    Không cập nhật được tình trạng ghế, đang thử lại…
+                  </Message>
+                )}
+                {message}
+              </div>
+            ) : null
+          }
+        />
+        <div className={classes.ticket}>
+          <TicketCard
+            trip={trip}
+            {...ticketState({ hold, selected: seats, notice, onSale: map.onSale })}
+            seats={seats}
+            empty={map.onSale ? undefined : null}
+          />
+        </div>
+      </div>
       <SeatSelectionBar
         seats={map.seats}
         selected={selected}
-        secondsLeft={hold && secondsLeft}
-        next={{
-          // Day 8 opens step 2 ("Đón/trả") for the seats being held.
-          label: holdsSelection ? 'Tiếp tục (sắp có)' : hold ? 'Giữ lại' : 'Tiếp tục',
-          disabled:
-            holdsSelection ||
-            !map.onSale ||
-            !selected.length ||
-            status === 'loading' ||
-            releasing.isPending,
-          loading: holding.isPending,
-          onClick: holdSelected,
-        }}
-        release={
-          hold && (
+        passengers={passengers}
+        secondsLeft={booking.secondsLeft}
+        clockLabel={pendingBookingId ? 'Thanh toán trong' : undefined}
+        next={next}
+        secondary={
+          hold &&
+          !pendingBookingId && (
             <ReleaseSeatsPopup
               seats={hold.seats}
-              busy={releasing.isPending || holding.isPending}
-              onRelease={(tripSeatIds) => release(hold.holdId, tripSeatIds)}
+              busy={releasing || holding}
+              onRelease={booking.release}
             />
           )
         }

@@ -1,0 +1,216 @@
+.ticket {
+  /* Radius of the notches where the ticket would be torn. */
+  --notch: 11px;
+
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--tp-c-line);
+  border-radius: 14px;
+  background: var(--tp-c-white);
+}
+
+.head {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 60px;
+  padding: 0 20px;
+  background: var(--tp-c-brand);
+  color: var(--tp-c-white);
+
+  &::before {
+    position: absolute;
+    inset: 0;
+    background: var(--tp-c-brand-dark);
+    content: '';
+    mask: url('../../../shared/assets/triangle-pattern.svg') center / 240px auto;
+  }
+
+  > * {
+    position: relative;
+  }
+}
+
+.title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.status {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.trip {
+  padding: 16px 20px 14px;
+}
+
+.times {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 4px 12px;
+  align-items: center;
+  margin-bottom: 8px;
+  font-size: 15px;
+  font-weight: 600;
+
+  time {
+    font-size: 24px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    line-height: 32px;
+  }
+
+  > :nth-child(3n) {
+    text-align: right;
+  }
+
+  /* No room for the duration between two full stop names: it moves up beside the line. */
+  @media (max-width: 47.9375em) {
+    grid-template-columns: auto 1fr auto auto;
+
+    > :nth-child(3) {
+      grid-area: 1 / 4;
+    }
+
+    > :nth-child(4) {
+      grid-area: 2 / 1 / auto / span 2;
+    }
+
+    > .duration {
+      grid-area: 1 / 3;
+    }
+
+    > :nth-child(6) {
+      grid-area: 2 / 3 / auto / span 2;
+    }
+  }
+}
+
+.duration {
+  color: var(--tp-c-muted);
+  font-size: 14px;
+  font-weight: 400;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.detail {
+  margin: 0;
+  color: var(--tp-c-muted);
+  font-size: 14px;
+  line-height: 22px;
+}
+
+.trip .detail + .detail {
+  margin-top: 4px;
+}
+
+.tear {
+  position: relative;
+  height: 0;
+  margin-inline: 20px;
+  border-top: 1.5px dashed var(--tp-c-control);
+
+  &::before,
+  &::after {
+    position: absolute;
+    top: calc(-1 * var(--notch) - 1px);
+    width: calc(2 * var(--notch));
+    height: calc(2 * var(--notch));
+    border: 1px solid var(--tp-c-line);
+    border-radius: 50%;
+    background: var(--tp-c-white);
+    content: '';
+  }
+
+  &::before {
+    left: calc(-20px - var(--notch));
+  }
+
+  &::after {
+    right: calc(-20px - var(--notch));
+  }
+}
+
+.stub {
+  padding: 14px 20px 18px;
+}
+
+.seats {
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 10px;
+    padding: 4px 0;
+    font-size: 15px;
+  }
+
+  strong {
+    font-size: 17px;
+  }
+}
+
+.seatClass {
+  flex: 1;
+  min-width: 0;
+  color: var(--tp-c-muted);
+  font-size: 14px;
+}
+
+.price {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.passenger,
+.code {
+  flex: 0 0 100%;
+  overflow-wrap: anywhere;
+}
+
+.code {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 6px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--tp-c-brand-pale);
+  color: var(--tp-c-brand-dark);
+  font-size: 14px;
+}
+
+.total {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--tp-c-line);
+  color: var(--tp-c-muted);
+  font-size: 14px;
+
+  strong {
+    color: var(--tp-c-brand);
+    font-size: 22px;
+    font-variant-numeric: tabular-nums;
+    line-height: 28px;
+  }
+}
+
+.empty {
+  margin: 0 0 8px;
+  font-size: 15px;
+}

@@ -4,12 +4,20 @@ import type { ReactNode } from 'react'
 
 type EmptyStateProps = {
   title: string
+  /** Makes the title a heading of this level, for a page whose content it replaces. */
+  titleOrder?: 1 | 2 | 3
   description?: string
   icon?: Icon
   action?: ReactNode
 }
 
-export function EmptyState({ title, description, icon: StateIcon, action }: EmptyStateProps) {
+export function EmptyState({
+  title,
+  titleOrder,
+  description,
+  icon: StateIcon,
+  action,
+}: EmptyStateProps) {
   return (
     <Stack align="center" gap="xs" py="xl" ta="center">
       {StateIcon && (
@@ -17,7 +25,7 @@ export function EmptyState({ title, description, icon: StateIcon, action }: Empt
           <StateIcon size={28} stroke={1.6} aria-hidden />
         </ThemeIcon>
       )}
-      <Text fw={600} size="lg">
+      <Text component={titleOrder ? `h${titleOrder}` : 'p'} fw={600} size="lg" data-message-title>
         {title}
       </Text>
       {description && <Text c="dimmed">{description}</Text>}

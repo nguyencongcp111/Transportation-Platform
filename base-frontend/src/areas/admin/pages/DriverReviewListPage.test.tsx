@@ -34,7 +34,7 @@ it('đổi sang Bị từ chối gọi lại với status=REJECTED', async () =>
 
 it('customer vào /admin/drivers thì về trang chủ', async () => {
   renderRoute('/admin/drivers', { signedInAs: 'customer', extra: listing })
-  expect(await screen.findByRole('heading', { name: 'Tìm chuyến xe' })).toBeInTheDocument()
+  expect(await screen.findByRole('heading', { name: 'Bạn muốn đi đâu?' })).toBeInTheDocument()
 })
 
 it('hiện tên loại xe thay cho mã', async () => {

@@ -1,0 +1,114 @@
+/*
+ * Mantine in the customer area and on the sign-in pages: stronger edges, larger text and touch targets.
+ * Scoped by an attribute on <html> (useCustomerArea), so dialogs and dropdowns drawn outside the page tree
+ * follow it too, and the other areas keep their look.
+ */
+:root[data-area='customer'] {
+  --tp-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --tp-ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --tp-ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  --tp-label-size: 14px;
+  --tp-calendar-day-size: min(44px, (100vw - 58px) / 7);
+  --tp-calendar-width: calc(7 * var(--tp-calendar-day-size));
+  --tp-calendar-label-size: 14px;
+  --mantine-color-error: var(--tp-c-error);
+  --mantine-color-placeholder: var(--tp-c-placeholder);
+
+  .mantine-Input-wrapper {
+    --input-height-sm: 44px;
+    --input-height-xs: 44px;
+  }
+
+  .mantine-Input-wrapper[data-variant='default']:not([data-error]) {
+    --input-bd: var(--tp-c-control);
+  }
+
+  /* An empty field with an error is not filled in: only its edge and message turn red. */
+  .mantine-Input-wrapper[data-error] {
+    --input-color: var(--tp-c-text);
+    --input-placeholder-color: var(--tp-c-placeholder);
+  }
+
+  /* 16px also keeps iPhones from zooming into the field. */
+  .mantine-Input-input {
+    border-radius: 10px;
+    font-size: 16px;
+  }
+
+  .mantine-InputWrapper-error,
+  .mantine-InputWrapper-description {
+    font-size: 14px;
+  }
+
+  .mantine-Button-root {
+    --button-height-xs: 44px;
+    --button-height-sm: 44px;
+
+    border-radius: 10px;
+    font-size: 15px;
+  }
+
+  /* One look for every second-rank button, also those of shared components ("Thử lại", "Đăng xuất"). */
+  .mantine-Button-root[data-variant='default'],
+  .mantine-Button-root[data-variant='light'] {
+    border-color: var(--tp-c-control);
+    background: var(--tp-c-white);
+    color: var(--tp-c-brand-dark);
+
+    &:hover:not([data-disabled], :disabled) {
+      background: var(--tp-c-brand-pale);
+    }
+  }
+
+  /* Nothing found and something broke: the same size. */
+  [data-message-title] {
+    font-size: 20px;
+    font-weight: 600;
+    line-height: 28px;
+  }
+
+  .mantine-Skeleton-root::after {
+    background: var(--tp-c-held);
+  }
+
+  /* The eye fills the end of the field instead of floating in it. */
+  .mantine-PasswordInput-wrapper {
+    --input-right-section-width: 44px;
+  }
+
+  .mantine-PasswordInput-visibilityToggle {
+    --psi-button-size: 44px;
+  }
+
+  p {
+    /* Only the style: `text-wrap` would also undo `white-space: nowrap`. */
+    text-wrap-style: pretty;
+  }
+
+  .mantine-Button-root[data-disabled]:not([data-loading]),
+  .mantine-Button-root:disabled:not([data-loading]) {
+    border-color: transparent;
+    background: var(--tp-c-held);
+    color: var(--tp-c-held-text);
+  }
+
+  .mantine-Checkbox-input:not(:checked) {
+    border-color: var(--tp-c-control);
+  }
+
+  .mantine-Select-option {
+    min-height: 44px;
+  }
+
+  .mantine-Select-empty {
+    padding: 12px;
+    color: var(--tp-c-muted);
+    font-size: 16px;
+    text-align: left;
+  }
+
+  ::selection {
+    background: var(--tp-c-brand-pale);
+    color: var(--tp-c-brand-dark);
+  }
+}

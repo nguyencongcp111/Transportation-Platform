@@ -22,6 +22,24 @@ export const customerRoutes: RouteObject = {
       }),
     },
     {
+      path: 'trips/:tripId/details',
+      lazy: async () => ({
+        Component: (await import('./pages/BookingDetailsPage')).BookingDetailsPage,
+      }),
+    },
+    {
+      path: 'bookings',
+      lazy: async () => ({ Component: (await import('./pages/MyBookingsPage')).MyBookingsPage }),
+    },
+    {
+      path: 'bookings/:bookingId',
+      lazy: async () => ({ Component: (await import('./pages/BookingPage')).BookingPage }),
+    },
+    {
+      path: 'bookings/:bookingId/ticket',
+      lazy: async () => ({ Component: (await import('./pages/TicketPage')).TicketPage }),
+    },
+    {
       path: 'provider-application',
       lazy: async () => ({
         Component: (await import('./pages/ProviderApplicationPage')).ProviderApplicationPage,

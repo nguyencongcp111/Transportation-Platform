@@ -1,0 +1,42 @@
+.clock {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 4px 16px;
+  border-radius: 10px;
+  background: var(--tp-c-brand-pale);
+  color: var(--tp-c-brand-dark);
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+
+  strong {
+    font-size: 20px;
+
+    /* Digits of one width: the clock does not wobble as it counts. */
+    font-variant-numeric: tabular-nums;
+  }
+
+  &[data-urgent] {
+    background: var(--tp-c-brand);
+    color: var(--tp-c-white);
+  }
+}
+
+@media (min-width: $mantine-breakpoint-sm) {
+  .clock {
+    min-height: 48px;
+  }
+}
+
+@media (min-width: $mantine-breakpoint-sm) and (max-width: 61.9375em) {
+  .clock[data-compact] .text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}

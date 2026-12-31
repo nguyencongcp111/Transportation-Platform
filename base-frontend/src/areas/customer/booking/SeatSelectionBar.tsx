@@ -1,27 +1,39 @@
-import { Box, Button, Group, Stack, Text } from '@mantine/core'
-import { IconClock } from '@tabler/icons-react'
+import { Button } from '@mantine/core'
 import type { ReactNode } from 'react'
 import { formatVnd } from '@/shared/lib/format'
-import { formatCountdown } from './holds'
 import classes from './SeatSelectionBar.module.css'
-import { selectionTotal } from './seatSelection'
+import { seatCount, selectionTotal } from './seatSelection'
+import { TimeLeft } from './TimeLeft'
 import type { TripSeatView } from './types'
 
-/** From here on the clock turns red (G3). */
-const URGENT_SECONDS = 60
-
 type Props = {
-  seats: TripSeatView[]
+  seats: Pick<TripSeatView, 'tripSeatId' | 'seatCode' | 'price'>[]
   selected: readonly string[]
+  /** How many the customer searched for, when known. */
+  passengers: number | null
   /** Seconds left of the customer's hold; null while nothing is held. */
   secondsLeft: number | null
-  next: { label: string; disabled: boolean; loading: boolean; onClick: () => void }
-  /** The "Bỏ ghế" button while seats are held. */
-  release?: ReactNode
+  /** What the seconds count down to. */
+  clockLabel?: string
+  /** Without `onClick` the button submits the form around the bar. */
+  next: { label: string; disabled?: boolean; loading?: boolean; onClick?: () => void }
+  /** The second button: "Bỏ ghế" while seats are held, "Sửa" while reviewing. */
+  secondary?: ReactNode
 }
 
-/** Fixed to the bottom of the window (U3): picked seats in picking order, the hold, the total, the next step. */
-export function SeatSelectionBar({ seats, selected, secondsLeft, next, release }: Props) {
+/**
+ * Fixed to the bottom of the window (U3): the hold, how many seats, the total, the next step. The ticket
+ * names the seats; a phone names them here too, where the ticket is out of sight.
+ */
+export function SeatSelectionBar({
+  seats,
+  selected,
+  passengers,
+  secondsLeft,
+  clockLabel = 'Đang giữ ghế, còn',
+  next,
+  secondary,
+}: Props) {
   const codeOf = new Map(seats.map((s) => [s.tripSeatId, s.seatCode]))
   const codes = selected.map((id) => codeOf.get(id)).filter(Boolean)
   return (
@@ -30,52 +42,32 @@ export function SeatSelectionBar({ seats, selected, secondsLeft, next, release }
       className={classes.bar}
       data-holding={secondsLeft !== null || undefined}
     >
-      <Stack gap={2} className={classes.picked}>
-        <Text size="sm" c="dimmed" className={classes.codes}>
-          <Box component="span" visibleFrom="sm">
-            Ghế đã chọn
-          </Box>
-          <Box component="span" hiddenFrom="sm">
-            Đã chọn
-          </Box>
-          {codes.length > 0 && ` (${codes.length})`}
-        </Text>
-        <Text fz={18} fw={700} c={codes.length ? undefined : 'dimmed'} className={classes.codes}>
-          {codes.length ? codes.join(', ') : 'Chưa chọn ghế'}
-        </Text>
-      </Stack>
-      {secondsLeft !== null && (
-        <div
-          role="timer"
-          className={classes.clock}
-          data-urgent={secondsLeft < URGENT_SECONDS || undefined}
-        >
-          <IconClock size={18} stroke={1.8} aria-hidden />
-          <span className={classes.clockText}>Đang giữ chỗ · còn </span>
-          <strong>{formatCountdown(secondsLeft)}</strong>
+      <div className={classes.inner}>
+        <div className={classes.picked}>
+          <p className={classes.label}>Ghế đã chọn</p>
+          <p className={classes.codes}>{codes.length ? codes.join(', ') : 'Chưa chọn ghế'}</p>
+          <p className={classes.count}>{seatCount(codes.length, passengers)}</p>
         </div>
-      )}
-      <Group gap="md" wrap="nowrap" className={classes.side}>
-        <Stack gap={0} align="flex-end" className={classes.total}>
-          <Text size="sm" c="dimmed">
-            Tổng tiền
-          </Text>
-          <Text fz={{ base: 18, sm: 22 }} fw={700} c="brand">
-            {formatVnd(selectionTotal(seats, selected))}
-          </Text>
-        </Stack>
-        {release}
+        {secondsLeft !== null && (
+          <div className={classes.clock}>
+            <TimeLeft label={clockLabel} secondsLeft={secondsLeft} compact />
+          </div>
+        )}
+        <div className={classes.total}>
+          <p className={classes.label}>Tổng tiền</p>
+          <p className={classes.amount}>{formatVnd(selectionTotal(seats, selected))}</p>
+        </div>
+        {secondary && <div className={classes.secondary}>{secondary}</div>}
         <Button
-          size="md"
-          px={{ base: 10, sm: 'lg' }}
-          fz={{ base: 14, sm: 'md' }}
+          type={next.onClick ? 'button' : 'submit'}
+          className={classes.next}
           disabled={next.disabled}
           loading={next.loading}
           onClick={next.onClick}
         >
           {next.label}
         </Button>
-      </Group>
+      </div>
     </section>
   )
 }

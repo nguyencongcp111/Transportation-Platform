@@ -35,6 +35,19 @@ it('ErrorFallback có tiêu đề mặc định và gọi onRetry', async () => 
   expect(onRetry).toHaveBeenCalledOnce()
 })
 
+it('EmptyState và ErrorFallback nhận cấp tiêu đề của trang', () => {
+  renderWithProviders(
+    <>
+      <EmptyState title="Trống" titleOrder={2} />
+      <EmptyState title="Trống thường" />
+      <ErrorFallback title="Lỗi" message="Lỗi mạng" titleOrder={1} />
+    </>,
+  )
+  expect(screen.getByRole('heading', { level: 2, name: 'Trống' })).toBeInTheDocument()
+  expect(screen.queryByRole('heading', { name: 'Trống thường' })).not.toBeInTheDocument()
+  expect(screen.getByRole('heading', { level: 1, name: 'Lỗi' })).toBeInTheDocument()
+})
+
 it('ErrorFallback không có nút khi thiếu onRetry', () => {
   renderWithProviders(<ErrorFallback message="Lỗi" />)
   expect(screen.queryByRole('button', { name: 'Thử lại' })).not.toBeInTheDocument()

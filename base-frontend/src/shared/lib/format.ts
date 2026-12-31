@@ -46,6 +46,14 @@ export function formatDuration(minutes: number): string {
   return rest === 0 ? `${hours} giờ` : `${hours} giờ ${rest} phút`
 }
 
+/** Where there is no room for words: 170 → "2g50", 120 → "2g", 45 → "45p". */
+export function formatShortDuration(minutes: number): string {
+  const hours = Math.floor(minutes / 60)
+  const rest = minutes % 60
+  if (hours === 0) return `${rest}p`
+  return rest === 0 ? `${hours}g` : `${hours}g${String(rest).padStart(2, '0')}`
+}
+
 /** Today's date in Vietnam as yyyy-MM-dd (the format of <input type="date"> and the search API). */
 export function todayInVietnam(now: Date = new Date()): string {
   return isoDate.format(now)

@@ -23,6 +23,11 @@ spring:
   mvc:
     problemdetails:
       enabled: true
+  task:
+    scheduling:
+      pool:
+        # Refunds wait for the payment gateway; a slow one must not hold up the expiry jobs.
+        size: 2
 
 booking:
   security:
@@ -37,12 +42,33 @@ booking:
   sale-cutoff-before-departure: 30m
   # How long a customer keeps the seats before paying; shorten it locally to demo a hold that runs out.
   hold-duration: ${BOOKING_HOLD_DURATION:10m}
+  # Paying closes this long before the hold ends, so a last-second payment still finds its seats held.
+  # Must be shorter than hold-duration.
+  payment-deadline-margin: ${BOOKING_PAYMENT_DEADLINE_MARGIN:1m}
   expiry-job:
     # Tidies up holds past their deadline; they count as free before it runs.
     enabled: true
     interval: 30s
   # Seats one customer may pick for one booking (design §7.2, §13).
   max-passengers-per-booking: 5
+
+  payment:
+    # The payment gateway (simulated, ADR-002 §8), called directly; it reports results through the API gateway.
+    gateway-url: ${PAYMENT_SIMULATOR_URL:http://localhost:8090}
+    callback-url: ${PAYMENT_CALLBACK_URL:http://localhost:8080/api/payment-callbacks/simulator}
+    # Per attempt; a lost answer is asked for once more, still within the gateway's 10s response timeout.
+    timeout: 3s
+    # Signs the callbacks; the same value as in the simulator. No default: required at startup.
+    secret: ${PAYMENT_SIMULATOR_SECRET:}
+
+  refund:
+    # Sends waiting refunds to the payment gateway (design §8.10).
+    enabled: true
+    interval: 30s
+    # How long one worker keeps a refund to itself; longer than payment.timeout.
+    lease: 60s
+    # Waits between attempts; after the last attempt a person has to look at the refund.
+    backoff: 1m,2m,4m,8m
 
 server:
   port: 8083

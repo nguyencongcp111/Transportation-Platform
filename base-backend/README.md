@@ -1,14 +1,15 @@
 # Transportation Platform – Backend
 
-Nền tảng backend theo kiến trúc microservices, tăng dần theo nhu cầu. Hiện có năm application:
+Nền tảng backend theo kiến trúc microservices, tăng dần theo nhu cầu. Hiện có sáu application:
 
 | Application | Công nghệ | Cổng | Vai trò |
 | --- | --- | --- | --- |
 | `api-gateway` | Spring Cloud Gateway Server WebFlux | 8080 | Điểm vào duy nhất `/api/**`, định tuyến, request ID, lỗi tại gateway |
 | `identity-service` | Spring Boot + Spring MVC + Spring Security | 8081 | Đăng ký, đăng nhập (JWT RS256), refresh token, hồ sơ, vai trò |
 | `transport-service` | Spring Boot + Spring MVC | 8082 | Danh mục nhà xe, tuyến, xe, chuyến; mở bán; tìm chuyến, chi tiết, gợi ý điểm |
-| `booking-service` | Spring Boot + Spring MVC | 8083 | Kho ghế theo chuyến (`TripInventory`, `TripSeat`); API nội bộ khởi tạo kho, đếm ghế trống |
+| `booking-service` | Spring Boot + Spring MVC | 8083 | Kho ghế theo chuyến (`TripInventory`, `TripSeat`); API nội bộ khởi tạo kho, đếm ghế trống; giữ chỗ, đơn đặt vé, thanh toán |
 | `ride-service` | Spring Boot + Spring MVC + Spring Security | 8084 | Taxi: hồ sơ tài xế và xe, duyệt tài xế, sẵn sàng, loại xe chuẩn và bảng giá ([ADR-003](../docs/architecture/decisions/ADR-003-ride-service-and-taxi-base.md)) |
+| `payment-gateway-simulator` | Spring Boot + Spring MVC | 8090 | Đóng vai cổng thanh toán ở local và khi demo: nhận yêu cầu, chờ chọn kết quả, gọi lại booking bằng HTTP có chữ ký. Lưu trong bộ nhớ |
 
 Thiết kế và các quyết định:
 
@@ -32,7 +33,8 @@ docker compose up -d             # chỉ chạy PostgreSQL
 
 Mỗi service chạy trong một terminal riêng, **theo thứ tự booking → transport → ride → identity → gateway**
 (transport mở bán chuyến mẫu qua booking ngay khi khởi động; ride-service lấy khoá công khai của identity khi
-nhận request đầu tiên nên chạy trước identity cũng được). Nạp `.env` vào terminal trước khi chạy:
+nhận request đầu tiên nên chạy trước identity cũng được). `payment-gateway-simulator` chạy lúc nào cũng được, chỉ cần khi
+thanh toán. Nạp `.env` vào terminal trước khi chạy:
 
 ```powershell
 Get-Content .env | Where-Object { $_ -match '^\s*[^#].*=' } | ForEach-Object { $k, $v = $_ -split '=', 2; Set-Item "env:$($k.Trim())" $v.Trim() }
@@ -44,6 +46,7 @@ Get-Content .env | Where-Object { $_ -match '^\s*[^#].*=' } | ForEach-Object { $
 .\mvnw.cmd -pl services/ride-service spring-boot:run         # terminal 3
 .\mvnw.cmd -pl services/identity-service spring-boot:run     # terminal 4
 .\mvnw.cmd -pl api-gateway spring-boot:run                   # terminal 5
+.\mvnw.cmd -pl payment-gateway-simulator spring-boot:run     # terminal 6
 ```
 
 Kiểm tra (trong PowerShell phải gõ `curl.exe`: `curl` là alias của `Invoke-WebRequest` và sẽ hỏi `Uri`):
@@ -53,13 +56,14 @@ curl.exe -i http://localhost:8080/api/health/identity
 curl.exe -i http://localhost:8080/api/health/transport
 curl.exe -i http://localhost:8080/api/health/booking
 curl.exe -i http://localhost:8080/api/health/ride
+curl.exe -i http://localhost:8080/api/health/simulator
 ```
 
 Kết quả mong đợi: `HTTP/1.1 200 OK`, header `X-Request-Id` và body `{"status":"UP",...}`.
 
 Frontend (`base-frontend`, `npm run dev`) gọi `/api/...` qua Vite proxy tới gateway ở cổng 8080.
 
-Trong IntelliJ: tạo Run Configuration cho năm class `*Application`, đặt biến môi trường như bảng dưới.
+Trong IntelliJ: tạo Run Configuration cho sáu class `*Application`, đặt biến môi trường như bảng dưới.
 Profile mặc định là `local`.
 
 ### Volume PostgreSQL tạo từ trước
@@ -110,7 +114,13 @@ các biến vào `.env` rồi chạy `docker compose up -d` (tạo lại contain
 | `BOOKING_SERVICE_URL` | api-gateway, transport-service | `http://localhost:8083` | Địa chỉ booking-service |
 | `RIDE_SERVICE_URL` | api-gateway | `http://localhost:8084` | Địa chỉ ride-service |
 | `IDENTITY_JWKS_URI` | ride-service, transport-service, booking-service | `http://localhost:8081/api/auth/jwks` | Nơi lấy khoá công khai để kiểm tra access token |
-| `BOOKING_HOLD_DURATION` | booking-service | `10m` | Thời gian giữ chỗ tạm thời. Đặt `1m` ở local để demo giữ chỗ hết hạn |
+| `PAYMENT_SIMULATOR_SECRET` | payment-gateway-simulator, booking-service | (bắt buộc) | Secret ký kết quả thanh toán. Hai bên phải giống nhau; thiếu thì cả hai dừng khi khởi động |
+| `PAYMENT_SIMULATOR_URL` | api-gateway, booking-service | `http://localhost:8090` | Địa chỉ cổng thanh toán giả lập |
+| `PAYMENT_CALLBACK_URL` | booking-service | `http://localhost:8080/api/payment-callbacks/simulator` | Nơi cổng thanh toán gửi kết quả |
+| `SIMULATOR_CALLBACK_PREFIX` | payment-gateway-simulator | `http://localhost:8080/api/` | Simulator chỉ gửi kết quả tới địa chỉ bắt đầu bằng chuỗi này |
+| `SIMULATOR_BANK_PAGE_URL` | payment-gateway-simulator | `http://localhost:5173/bank-simulator` | Trang ngân hàng mô phỏng, nằm trong mã QR |
+| `BOOKING_HOLD_DURATION` | booking-service | `10m` | Thời gian giữ chỗ tạm thời, cũng là hạn của đơn. Để demo hết hạn: đặt `2m` cùng `BOOKING_PAYMENT_DEADLINE_MARGIN=30s` |
+| `BOOKING_PAYMENT_DEADLINE_MARGIN` | booking-service | `1m` | Ngừng nhận thanh toán trước khi hết giờ giữ chỗ bao lâu. Phải ngắn hơn `BOOKING_HOLD_DURATION`, nếu không booking dừng khi khởi động |
 
 Sinh khoá RS256 cho môi trường không phải `local` (đưa nội dung file vào `IDENTITY_JWT_PRIVATE_KEY`, không commit):
 
@@ -147,6 +157,7 @@ openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out jwt-private.pe
 .\mvnw.cmd -pl services/transport-service verify
 .\mvnw.cmd -pl services/booking-service verify
 .\mvnw.cmd -pl services/ride-service verify
+.\mvnw.cmd -pl payment-gateway-simulator verify
 ```
 
 - Test chạm database dùng **Testcontainers PostgreSQL** (`postgres:19-alpine`), không cần PostgreSQL local.
@@ -162,11 +173,13 @@ openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out jwt-private.pe
 | --- | --- |
 | `/api/auth/**`, `/api/users/**` | identity-service |
 | `/api/trips/**`, `/api/stops/**`, `/api/providers/**`, `/api/routes/**`, `/api/vehicles/**` | transport-service |
+| `/api/trips/{tripId}/seats`, `/api/holds/**`, `/api/bookings/**`, `/api/payment-callbacks/**` | booking-service |
 | `/api/drivers/**`, `/api/taxi/**` | ride-service |
-| `/api/health/identity`, `/api/health/transport`, `/api/health/booking`, `/api/health/ride` | `/actuator/health` của service tương ứng (rewrite) |
+| `/api/simulator/**` | payment-gateway-simulator (trang ngân hàng mô phỏng) |
+| `/api/health/identity`, `/api/health/transport`, `/api/health/booking`, `/api/health/ride`, `/api/health/simulator` | `/actuator/health` của service tương ứng (rewrite) |
 
 `/internal/**` **không** có route ở gateway (gọi qua gateway trả `404 ROUTE_NOT_FOUND`); chỉ service gọi nhau
-trực tiếp, kèm header `X-Internal-Token`.
+trực tiếp, kèm header `X-Internal-Token`. `/simulator/**` của cổng giả lập cũng không có route: chỉ booking gọi trực tiếp.
 
 ### Endpoint tuần Base
 
@@ -190,6 +203,23 @@ trực tiếp, kèm header `X-Internal-Token`.
 | `POST /internal/inventory/availability/batch` | `X-Internal-Token` | booking: đếm ghế trống cho nhiều chuyến |
 
 - Khi booking không phản hồi, tìm chuyến vẫn trả danh sách với `availabilityKnown: false` và không lọc theo số khách.
+
+### Endpoint đặt vé và thanh toán
+
+| Method và path | Quyền | Mô tả |
+| --- | --- | --- |
+| `POST /api/bookings` | `customer` | Tạo đơn từ lượt giữ chỗ. Header `Idempotency-Key` (UUID) bắt buộc: `201` đơn mới, `200` khi gửi lặp |
+| `GET /api/bookings?group=&page=&size=` | `customer` | Đơn của chính khách theo nhóm: `UPCOMING` (sắp đi, chờ thanh toán trước), `PAST` (đã đi), `ENDED` (đã huỷ, hết hạn); `size` 1–50, mặc định 10 |
+| `GET /api/bookings/{bookingId}` | `customer` | Đơn của chính khách, kèm lượt thanh toán mới nhất và lệnh hoàn (nếu có) |
+| `POST /api/bookings/{bookingId}/payments` | `customer` | `{"method": "QR"}`: `201` lượt mới, `200` lượt đang chờ |
+| `POST /api/payment-callbacks/simulator` | chữ ký | Cổng thanh toán báo kết quả; `X-Simulator-Signature` = HMAC-SHA256(secret, `X-Simulator-Timestamp` + `.` + body) |
+| `GET /api/simulator/payments/{ref}` | công khai | Giao dịch cho trang ngân hàng mô phỏng |
+| `POST /api/simulator/payments/{ref}/result` | công khai | `{"result": "SUCCEEDED"\|"FAILED"\|"EXPIRED", "delaySeconds": 0–900, "duplicateCallbacks": 0–3}` |
+
+- Tiền về sau khi đơn hết hạn không làm đơn sống lại: booking ghi lệnh hoàn 100% (`refund`, trạng thái `PENDING`).
+- Mỗi 30 giây booking gửi các lệnh hoàn đang chờ sang cổng (`POST /simulator/refunds`, `Idempotency-Key` = mã lệnh hoàn) và ghi từng lần thử vào `refund_transaction`. Cổng không phản hồi: thử lại sau 1, 2, 4, 8 phút. Hết 5 lần, hoặc cổng từ chối: `MANUAL_REVIEW`.
+- Cổng giả lập lưu trong bộ nhớ: khởi động lại là quên các giao dịch cũ, nên lệnh hoàn của chúng chuyển `MANUAL_REVIEW`.
+- Demo tiền về trễ: chọn kết quả kèm `delaySeconds` dài hơn thời gian còn lại của đơn.
 
 ### Endpoint taxi base ([ADR-003](../docs/architecture/decisions/ADR-003-ride-service-and-taxi-base.md))
 
@@ -272,6 +302,14 @@ trực tiếp, kèm header `X-Internal-Token`.
 | transport: chuyến không mở bán được (sai trạng thái, thiếu dữ liệu, đã khởi hành) | 409 | `TRIP_NOT_OPENABLE` |
 | transport, booking: kho ghế của chuyến đã huỷ | 409 | `TRIP_INVENTORY_CANCELLED` |
 | booking: `/internal/**` thiếu hoặc sai `X-Internal-Token` | 401 | `UNAUTHORIZED` |
+| booking: lượt giữ đã hết hạn, đã nhả, hoặc còn quá ít thời gian để trả tiền | 409 | `HOLD_EXPIRED` |
+| booking: ghế đang nằm trong đơn chờ thanh toán (kèm `bookingId`) | 409 | `BOOKING_PENDING` |
+| booking: không có đơn, hoặc đơn của người khác | 404 | `BOOKING_NOT_FOUND` |
+| booking: quá hạn trả tiền | 409 | `BOOKING_EXPIRED` |
+| booking: đơn đã thanh toán hoặc đã huỷ | 409 | `BOOKING_NOT_PAYABLE` |
+| booking: cổng thanh toán không phản hồi (gọi lại được, vẫn là lượt cũ) | 503 | `PAYMENT_GATEWAY_UNAVAILABLE` |
+| booking: kết quả thanh toán sai chữ ký hoặc quá 5 phút / không khớp giao dịch | 401 / 400 | `INVALID_CALLBACK_SIGNATURE` / `CALLBACK_MISMATCH` |
+| simulator: giao dịch không có / đã có kết quả / quá hạn | 404 / 409 / 409 | `PAYMENT_NOT_FOUND` / `PAYMENT_ALREADY_DECIDED` / `PAYMENT_DEADLINE_PASSED` |
 | ride: thiếu, hết hạn, sai issuer access token / không đủ vai trò | 401 / 403 | `UNAUTHORIZED` / `FORBIDDEN` |
 | ride: chưa có hồ sơ tài xế | 404 | `DRIVER_PROFILE_NOT_FOUND` |
 | ride: biển số đã được tài xế khác đăng ký | 409 | `PLATE_ALREADY_REGISTERED` |
@@ -310,6 +348,7 @@ base-backend/
 ├── docker-compose.yml       # chỉ PostgreSQL
 ├── docker/postgres/init/    # tạo database + user cho từng service
 ├── api-gateway/
+├── payment-gateway-simulator/  # com.transportation.simulator, chỉ cho local và demo
 └── services/
     ├── identity-service/    # com.transportation.identity
     ├── transport-service/   # com.transportation.transport

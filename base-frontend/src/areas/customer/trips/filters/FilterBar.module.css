@@ -1,0 +1,140 @@
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* A long sorting name gives way to the filters and the count. */
+.pillRoot {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+.pill {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  height: 44px;
+  padding-inline: 14px;
+  border: 1px solid var(--tp-c-control);
+  border-radius: 999px;
+  background: var(--tp-c-white);
+  color: var(--tp-c-text);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 160ms ease,
+    border-color 160ms ease;
+
+  svg {
+    flex: none;
+  }
+
+  &:hover {
+    background: var(--tp-c-brand-pale);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--tp-c-brand);
+    outline-offset: 2px;
+  }
+
+  &[aria-expanded='true'] {
+    border-color: var(--tp-c-brand);
+  }
+
+  &[data-active] {
+    border-color: var(--tp-c-brand);
+    background: var(--tp-c-brand-pale);
+    color: var(--tp-c-brand-dark);
+  }
+}
+
+.pillText {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.chevron {
+  transition: transform 220ms ease;
+}
+
+.pillRoot[data-open] .chevron {
+  transform: rotate(180deg);
+}
+
+.divider {
+  flex: none;
+  width: 1px;
+  height: 24px;
+  background: var(--tp-c-line);
+}
+
+.clear {
+  padding-inline: 12px;
+}
+
+.total {
+  flex: none;
+  margin: 0 0 0 auto;
+  color: var(--tp-c-muted);
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+
+.waiting {
+  margin: 0;
+  font-size: 15px;
+}
+
+.price {
+  width: 320px;
+}
+
+.providers {
+  display: flex;
+  flex-direction: column;
+}
+
+.pillRoot .providers {
+  width: 320px;
+  max-height: 320px;
+  overflow-y: auto;
+}
+
+/* The whole row is the target. */
+.providerBody {
+  align-items: center;
+  min-height: 44px;
+}
+
+.providerLabel {
+  flex: 1;
+
+  label {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    font-size: 15px;
+    line-height: 1.35;
+    cursor: pointer;
+  }
+}
+
+@media (min-width: $mantine-breakpoint-sm) {
+  .bar {
+    flex-wrap: wrap;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pill,
+  .chevron {
+    transition: none;
+  }
+}
